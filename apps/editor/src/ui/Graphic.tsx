@@ -16,7 +16,7 @@ const T = {
   tile: l('Tile', 'Tile'),
 };
 /** Suma los personajes de una hoja: uno por fila y por bloque a lo ancho. */
-async function addSheet(): Promise<string | undefined> {
+export async function addSheet(): Promise<string | undefined> {
   const file = (await bring('image', 'characters'))?.[0], { project, assetsAt } = useStore.getState(), img = file && await loadImage(file, assetsAt);
   if (!project || !file || !img) return undefined;
   const { frame, layout, characters } = project.data.graphics, per = (layout.framesPerDir ?? 3) * 4, blocks = Math.max(1, Math.floor(img.width / (frame.w * per))), rows = Math.max(1, Math.floor(img.height / frame.h)), base = slug(file.split('/').pop()!.replace(/\.\w+$/, ''), 'personaje'), made: Record<string, CharacterArt> = {};

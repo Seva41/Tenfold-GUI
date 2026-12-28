@@ -3,7 +3,7 @@
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Backpack, Ban, Bed, Bell, BookOpen, Box, Brush, Clapperboard, Coins, CopyCheck, CornerDownRight, DoorOpen, Eraser, EyeOff, Film, Ghost, GitBranch, GraduationCap, Heart, HeartPulse, House,
   LayoutDashboard, List, ListChecks, ListPlus, Lock, Map as MapIcon, MapPin, MessageCircle, MessageSquare, Move, Music, OctagonX, Package, PackageOpen, Palette, PanelsTopLeft, PanelTopOpen, Puzzle, Repeat, RotateCw, Route, Save, Settings, ShieldHalf,
-  Signpost, Skull, SquareDashed, SquareDot, StickyNote, Store, Sun, Swords, TextCursorInput, Timer, ToggleLeft, ToggleRight, User, UserCheck, UserPlus, Users, Variable, Vibrate, type LucideIcon,
+  Signpost, Skull, SquareDashed, SquareDot, StickyNote, Store, Sun, Swords, TextCursorInput, Timer, ToggleLeft, ToggleRight, User, UserCheck, UserPlus, Users, Variable, Vibrate, Droplet, Hand, HeartCrack, Megaphone, ScanSearch, Sparkles, Sunrise, Sword, TrendingUp, Zap, type LucideIcon,
 } from 'lucide-react';
 
 export const ICONS: Readonly<Record<string, LucideIcon>> = {
@@ -13,4 +13,5 @@ export const ICONS: Readonly<Record<string, LucideIcon>> = {
   package: Package, 'package-open': PackageOpen, palette: Palette, 'panels-top-left': PanelsTopLeft, 'panel-top-open': PanelTopOpen, puzzle: Puzzle, repeat: Repeat, 'rotate-cw': RotateCw, route: Route, save: Save, settings: Settings, 'shield-half': ShieldHalf,
   signpost: Signpost, skull: Skull, 'square-dashed': SquareDashed, 'square-dot': SquareDot, 'sticky-note': StickyNote, store: Store, sun: Sun, swords: Swords, 'text-cursor-input': TextCursorInput, timer: Timer, 'toggle-left': ToggleLeft,
   'toggle-right': ToggleRight, user: User, 'user-check': UserCheck, 'user-plus': UserPlus, users: Users, variable: Variable, vibrate: Vibrate,
+  droplet: Droplet, hand: Hand, 'heart-crack': HeartCrack, megaphone: Megaphone, 'scan-search': ScanSearch, sparkles: Sparkles, sunrise: Sunrise, sword: Sword, 'trending-up': TrendingUp, zap: Zap,
 };

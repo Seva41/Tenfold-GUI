@@ -3,9 +3,9 @@
 A visual editor for [Tenfold Engine](https://github.com/Seva41/tenfold) games: maps, characters, turn-based battles and
 story, without writing code. A desktop app for macOS and Windows.
 
-> **Status: phase 2 of 6.** You can build a small game from scratch: tilesets, maps, events, switches and game settings.
-> Characters, battles, items, interface and sound show what a project contains; their editors arrive in the next phases
-> (see [Roadmap](#roadmap)).
+> **Status: phase 3 of 6.** You can build a game from scratch: tilesets, maps, events, characters, items and battles, and
+> balance it with a simulator. Interface, sound, cinematics and plugins show what a project contains; their editors arrive in
+> the next phase (see [Roadmap](#roadmap)).
 
 ## Run it
 
@@ -40,6 +40,25 @@ the arrows move, Alt with the arrows reorders, and copy, cut, paste and Delete w
 Automatic brushes take a 47-piece template of 10 × 5 tiles.
 
 **Story** holds common events, and lists every switch and variable with the places that use it. Renaming one updates them all.
+
+**Characters** have stats that grow by level, skills to learn and starting equipment. *Levels* holds the experience curve,
+and *Artwork* cuts characters, faces and icons out of your images.
+
+**Items** are consumables, weapons, armor and accessories, plus any equipment slot of your own.
+
+**Battle** covers the whole database:
+
+| Tab | What it holds |
+| --- | --- |
+| Skills | Cost, target and effects, with a chart of what the skill does as its user levels up. |
+| Enemies | Artwork, weaknesses, actions with their odds, phases, rewards, and their stats at any level. |
+| Troops | Who fights together. Drag each enemy to its place on the battle screen. |
+| Statuses, Elements, Rules | Everything the engine lets you tune. A changed value shows a button to restore it. |
+| Screen | Positions, background and effects of the battle screen, with a preview. |
+| Simulator | Fights hundreds or thousands of battles in the background: wins, rounds, health left, wins by level and what each member did. |
+
+*Try the battle* plays any troop on the real engine, without reaching it in the game. Renaming an id updates every place that
+uses it, and each entry lists those places.
 
 **Importing from Tiled** reads `.tmx` and `.json` maps (embedded or external tilesets, any encoding except Zstandard,
 infinite maps, layer groups), with their images. If a `.meta.json` or `.events.json` in the engine's format sits beside
@@ -91,7 +110,7 @@ runs in the editor's process.
 | --- | --- |
 | `npm run check` | Types and unit tests. |
 | `npm run check:player` | Plays the example village from start to finish in Chromium, at several resolutions, and compares a seeded battle with the engine's own example. |
-| `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
+| `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, edits, simulates and plays battle data, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
 
 The two browser checks leave screenshots in `player-shots/` and `editor-shots/`. They need `npx playwright install chromium`.
 
@@ -99,7 +118,7 @@ The two browser checks leave screenshots in `player-shots/` and `editor-shots/`.
 
 1. **Base and player** (done)
 2. **Maps and events, Tiled importer** (done)
-3. Data and battle, balance simulator
+3. **Data and battle, balance simulator** (done)
 4. Interface, sound, cinematics, localization, plugins
 5. Export for web, Windows and macOS; installers
 6. Migration of an existing game

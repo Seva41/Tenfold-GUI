@@ -1,5 +1,6 @@
 // Los demás documentos del proyecto (progresión, gráficos, sonido, interfaz, título, cinemáticas…) descritos para el
 // editor. `DOCS` dice qué forma tiene cada archivo de `data/`: una ficha suelta o un registro de fichas por id.
+import type { BattleSceneConfig } from 'tenfold-engine/scenes/battle';
 import { DEFAULT_THEME } from 'tenfold-engine/ui/theme';
 import { f, l, type Field, type Fields, type FieldsOf, type L, type Option, type RefKind } from '../fields';
 import type {
@@ -7,6 +8,7 @@ import type {
   OptionId, OptionsData, ProgressionData, ShapeKind, TilesetEntry, TitleData, TutorialEntry,
 } from '../project';
 import { ACTOR_FIELDS, ELEMENT_FIELDS, ENEMY_FIELDS, IMAGE_FIELDS, ITEM_FIELDS, ITEM_KINDS, RULE_FIELDS, SKILL_FIELDS, STAT_LABELS, STATUS_FIELDS, TROOP_FIELDS } from './battle';
+import { BATTLE_SCREEN, FX_NAMES } from './screen';
 
 const opt = (value: string | number, es: string, en: string): Option => ({ value, label: l(es, en) });
 const ms = (es: string, en: string, init: number, o: { advanced?: boolean; optional?: boolean } = {}): Field => f.int(l(es, en), init, { unit: 'ms', min: 0, ...o });
@@ -49,12 +51,37 @@ export const PROGRESSION_FIELDS = {
 const point = (es: string, en: string): Field => f.numbers(l(es, en), { length: 2, labels: [l('x', 'x'), l('y', 'y')] });
 const C = (es: string, en: string, init: string): Field => f.color(l(es, en), 'css', init, { optional: true });
 const N = (es: string, en: string, init: number): Field => f.color(l(es, en), 'number', init, { optional: true });
+/** Cuándo ofrece el combate un tutorial. También `status_<estado>`, la primera vez que alguien lo sufre. */
+export const LESSONS = [
+  opt('battle', 'El primer combate', 'The first battle'), opt('boss', 'El primer jefe', 'The first boss'), opt('weakness', 'Al descubrir una debilidad', 'On finding a weakness'), opt('break', 'Al romper a un enemigo', 'On breaking an enemy'),
+  opt('charge', 'Al anunciarse un ataque cargado', 'On a charged attack'), opt('buffs', 'Con la primera mejora', 'On the first buff'), opt('fallen', 'Cuando cae alguien', 'When someone falls'),
+  opt('status_poison', 'Con el veneno', 'On poison'), opt('status_sleep', 'Con el sueño', 'On sleep'), opt('status_mute', 'Con la mudez', 'On silence'), opt('status_stun', 'Con el aturdimiento', 'On stun'),
+] as const;
+
+const B = BATTLE_SCREEN, size = (es: string, en: string, init: number, o: { min?: number; max?: number } = {}): Field => f.int(l(es, en), init, { optional: true, unit: 'px', min: 1, ...o });
+/** La pantalla de combate, medida para 1152×648. */
+export const BATTLE_CONFIG_FIELDS = {
+  heroScale: f.int(l('Cuánto se amplía el equipo', 'Party sprite scale'), B.heroScale, { optional: true, min: 1, max: 12 }),
+  rankHeight: f.object(l('Alto de los enemigos', 'Enemy height'), { common: size('Común', 'Common', B.rankHeight.common), mini: size('Mini-jefe', 'Mini-boss', B.rankHeight.mini), boss: size('Jefe', 'Boss', B.rankHeight.boss), final: size('Jefe final', 'Final boss', B.rankHeight.final) }, { help: l('Los dibujos se amplían por enteros hasta acercarse a este alto.', 'Art is scaled by whole numbers until it gets close to this height.') }),
+  colors: f.object(l('Colores', 'Colors'), {
+    panel: N('Paneles', 'Panels', B.colors.panel), panel2: N('Paneles, segundo tono', 'Panels, second tone', B.colors.panel2), line: N('Bordes', 'Borders', B.colors.line), accent: N('Acento', 'Accent', B.colors.accent), select: N('Elegido', 'Selected', B.colors.select),
+    hp: N('Vida', 'HP', B.colors.hp), hpMid: N('Vida a medias', 'HP, medium', B.colors.hpMid), hpLow: N('Vida baja', 'HP, low', B.colors.hpLow), mp: N('Magia', 'MP', B.colors.mp),
+    shield: N('Escudo', 'Shield', B.colors.shield), broken: N('Roto', 'Broken', B.colors.broken), charge: N('Ataque cargado', 'Charged attack', B.colors.charge),
+  } satisfies FieldsOf<BattleSceneConfig['colors']>),
+  font: f.text(l('Letra', 'Font'), { optional: true, advanced: true, placeholder: l('Trebuchet MS', 'Trebuchet MS') }),
+  cardSlots: f.int(l('Tarjetas con lugar reservado', 'Cards with reserved room'), B.cardSlots, { optional: true, min: 1, max: 4, advanced: true, placeholder: l('Según el equipo', 'From the party') }),
+  cardY: { ...size('Tarjetas: desde arriba', 'Cards: from the top', B.cardY), advanced: true }, cardH: { ...size('Tarjetas: alto', 'Cards: height', B.cardH), advanced: true }, cardW: { ...size('Tarjetas: ancho', 'Cards: width', B.cardW), advanced: true }, plateW: { ...size('Placa de un enemigo: ancho', 'Enemy plate: width', B.plateW), advanced: true },
+  // Los colores salen de los elementos y los estados; dónde pisa cada uno se arrastra en la pantalla.
+  elementColor: f.internal(), statusColor: f.internal(), partyFeet: f.internal(),
+} as const satisfies FieldsOf<BattleSceneConfig>;
+
 export const BATTLE_FIELDS = {
   background: f.ref(l('Fondo', 'Background'), 'battleback', { optional: true }),
   onDefeat: f.object(l('Al perder', 'On defeat'), { mode: f.choice(l('Qué pasa', 'What happens'), [opt('heal', 'El equipo se recupera y sigue', 'The party recovers and goes on'), opt('title', 'Vuelve al título', 'Back to the title')]), text: f.rich(l('Texto', 'Text'), { optional: true }) }),
-  lessons: f.record(l('Tutoriales del combate', 'Battle tutorials'), 'text', f.ref(l('Tutorial', 'Tutorial'), 'tutorial')),
-  fx: f.record(l('Efectos visuales', 'Visual effects'), 'text', f.object(l('Animación', 'Animation'), IMAGE_FIELDS), { advanced: true }),
-  slots: f.internal(), config: f.internal({}),
+  lessons: f.record(l('Tutoriales del combate', 'Battle tutorials'), 'text', f.ref(l('Tutorial', 'Tutorial'), 'tutorial'), { known: LESSONS }),
+  fx: f.record(l('Efectos visuales', 'Visual effects'), 'text', f.object(l('Animación', 'Animation'), IMAGE_FIELDS), { known: FX_NAMES }),
+  // Dónde se para cada uno se arrastra en la pantalla de combate.
+  slots: f.internal(), config: f.object(l('Aspecto', 'Look'), BATTLE_CONFIG_FIELDS),
 } as const satisfies FieldsOf<BattleData>;
 
 export const CHARACTER_FIELDS: Fields = {

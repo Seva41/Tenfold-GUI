@@ -21,6 +21,12 @@ documentación (`README.md`) va en inglés. Presentación y estructura en `READM
   pruebas. Una casilla hereda paso, región y maleza del tile de más arriba que diga algo; lo marcado a mano se respeta.
 - En qué se está trabajando (mapa, modo, herramienta, evento abierto) vive en `lib/work.ts` y no se deshace. `reveal(ruta)` lleva
   a cualquier lugar del proyecto: la usan los problemas, la búsqueda y los usos de un interruptor.
+- Base de datos: crear, copiar, renombrar y recortar dibujos está en `core/dataedit.ts`; el combate de prueba y la simulación, en
+  `core/trial.ts` (los corre `lib/sim.worker.ts` con el jugador automático del motor y semilla fija). Las medidas de la pantalla de
+  combate del motor están en `core/descriptors/screen.ts`. Una ficha se arma con `ui/Records.tsx` (lista, detalle y costado).
+- Un ajuste igual al de fábrica no se escribe en el proyecto (`put` lo quita) y un grupo de campos se escribe entero: el motor
+  reemplaza el suyo, no los mezcla.
+- Gráficos en `ui/Chart.tsx`: una serie, un color (`--mark`), con tabla para lectores de pantalla.
 - El resumen de cada comando lo escribe `core/describe.ts` con el `summary` de su descriptor.
 - Un ícono nuevo de un descriptor se agrega en `ui/icons.ts` (`tests/icons.test.ts` avisa si falta).
 - Seguridad: la interfaz no toca el disco, lo pide por `electron/api.ts`; toda ruta pasa por `ProjectFolder.resolve`. La ventana

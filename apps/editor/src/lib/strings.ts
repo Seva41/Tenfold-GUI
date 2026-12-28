@@ -15,15 +15,16 @@ export const S = {
   cancel: l('Cancelar', 'Cancel'), close: l('Cerrar', 'Close'), advanced: l('Avanzado', 'Advanced'), restore: l('Volver al valor de fábrica', 'Back to the factory value'), changed: l('Cambiado respecto de fábrica', 'Changed from the factory value'), none: l('Ninguno', 'None'), choose: l('Elegir…', 'Choose…'), add: l('Agregar', 'Add'), remove: l('Quitar', 'Remove'), missing: l('no existe', 'doesn’t exist'),
   pickCell: l('Haz clic en el mapa para elegir la casilla.', 'Click the map to choose the tile.'), place: l('Lugar', 'Place'),
   nothing: l('Nada con ese nombre.', 'Nothing by that name.'), up: l('Subir', 'Move up'), down: l('Bajar', 'Move down'), copy: l('Duplicar', 'Duplicate'), del: l('Borrar', 'Delete'), rename: l('Cambiar el nombre', 'Rename'), done: l('Listo', 'Done'),
+  byDefault: (name: string): L => l(`Por defecto (${name})`, `Default (${name})`), other: l('Otro…', 'Other…'), bring: l('Traer un archivo…', 'Import a file…'), share: l('Sale', 'Chosen'),
   yes: l('Sí', 'Yes'), no: l('No', 'No'),
 } as const;
 
 export const SECTIONS: Record<SectionId, { name: L; icon: string; docs: readonly DocName[]; later?: L }> = {
   project: { name: l('Resumen', 'Overview'), icon: 'layout-dashboard', docs: [] },
   maps: { name: l('Mapas', 'Maps'), icon: 'map', docs: ['tilesets'] },
-  actors: { name: l('Personajes', 'Characters'), icon: 'users', docs: ['actors', 'progression', 'graphics'], later: l('Editar personajes llega con la fase de datos y combate.', 'Editing characters comes with the data and battle phase.') },
-  battle: { name: l('Combate', 'Battle'), icon: 'swords', docs: ['skills', 'enemies', 'troops', 'statuses', 'elements', 'rules', 'battle'], later: l('Editar el combate llega con la fase de datos y combate.', 'Editing battles comes with the data and battle phase.') },
-  items: { name: l('Objetos', 'Items'), icon: 'backpack', docs: ['items'], later: l('Editar objetos llega con la fase de datos y combate.', 'Editing items comes with the data and battle phase.') },
+  actors: { name: l('Personajes', 'Characters'), icon: 'users', docs: ['actors', 'progression', 'graphics'] },
+  battle: { name: l('Combate', 'Battle'), icon: 'swords', docs: ['skills', 'enemies', 'troops', 'statuses', 'elements', 'rules', 'battle'] },
+  items: { name: l('Objetos', 'Items'), icon: 'backpack', docs: ['items'] },
   story: { name: l('Historia', 'Story'), icon: 'book-open', docs: ['common'] },
   interface: { name: l('Interfaz', 'Interface'), icon: 'panels-top-left', docs: ['interface', 'title', 'credits', 'tutorials', 'texts', 'world'], later: l('El tema, los menús y el título llegan en la fase 4.', 'The theme, menus and title come in phase 4.') },
   sound: { name: l('Sonido', 'Sound'), icon: 'music', docs: ['audio'], later: l('La música y el compositor llegan en la fase 4.', 'Music and the composer come in phase 4.') },

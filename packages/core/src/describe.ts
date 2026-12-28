@@ -1,5 +1,7 @@
 // Un comando, una condición o una ruta en una línea legible, y el nombre de un lugar del proyecto. Lo que se ve en las listas
 // del editor sale del `summary` de cada descriptor.
+import type { Effect } from 'tenfold-engine/battle/types';
+import { EFFECTS } from './descriptors/battle';
 import { CONDITIONS, ROUTE_STEPS } from './descriptors/events';
 import { DOCS } from './descriptors/system';
 import type { Field, Lang, RefKind, Variant } from './fields';
@@ -60,6 +62,14 @@ export class Describe {
     return v.summary[this.lang].replace(/\{(\w+)\}/g, (_, k: string) => (v.fields[k] ? this.value(resolveField(v.fields[k], owner), owner[k], String(owner.k ?? k)) : '')).replace(/^[\s:]+|[\s:]+$/g, '');
   }
   cond(c: unknown): string { const v = (CONDITIONS as Readonly<Record<string, Variant>>)[String((c as Bag | null)?.k)]; return v ? this.variant(v, c as Bag) : this.w.none; }
+  /** Un efecto con lo que de verdad hace: solo nombra lo que está puesto. */
+  effect(e: Effect): string {
+    const es = this.lang === 'es', pct = (n: number) => `${Math.round(n * 100)} %`, name = EFFECTS[e.e]?.label[this.lang] ?? e.e;
+    if (e.e === 'dmg') return [`${name} ×${e.power}`, e.element && nameOf(this.p, 'element', e.element), (e.hits ?? 1) > 1 && (es ? `${e.hits} golpes` : `${e.hits} hits`), e.pierce && (es ? 'ignora la defensa' : 'ignores defense'), e.drain && (es ? `absorbe ${pct(e.drain)}` : `drains ${pct(e.drain)}`)].filter(Boolean).join(', ');
+    if (e.e === 'heal') return `${name} ${[e.flat && String(e.flat), e.power && (es ? `×${e.power} de magia` : `×${e.power} magic`), e.pct && (es ? `${pct(e.pct)} de la vida` : `${pct(e.pct)} of HP`)].filter(Boolean).join(' + ') || this.w.none}`;
+    const v = (EFFECTS as Readonly<Record<string, Variant>>)[e.e];
+    return v ? this.variant(v, e as unknown as Bag) : e.e;
+  }
   /** Una ruta como flechas; lo que no es un paso, con su nombre. */
   steps(list: readonly unknown[]): string {
     const parts = list.map(s => { const o = s as Bag; return o.m === 'move' ? ARROWS[String(o.dir)] ?? '?' : ` ${this.variant((ROUTE_STEPS as Readonly<Record<string, Variant>>)[String(o.m)] ?? ROUTE_STEPS.forward, o).toLowerCase()} `; });

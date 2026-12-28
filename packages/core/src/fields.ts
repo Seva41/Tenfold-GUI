@@ -32,7 +32,7 @@ interface Base {
 }
 
 export type Field = Base & (
-  | { kind: 'text'; init?: string; multiline?: boolean; max?: number }
+  | { kind: 'text'; init?: string; multiline?: boolean; max?: number; /** Nombres que ya existen: se elige uno en vez de escribirlo. */ suggest?: readonly Option[] }
   /** Texto del juego, con códigos de color y botones. */
   | { kind: 'rich'; init?: string }
   /** `scale`: cómo se muestra (100 para porcentajes guardados como fracción; 1/60 para cuadros en segundos). */
@@ -51,7 +51,7 @@ export type Field = Base & (
   | { kind: 'list'; fields: Fields; itemLabel?: L; init?: readonly unknown[] }
   | { kind: 'numbers'; init?: readonly number[]; length?: number; labels?: readonly L[] }
   /** Un registro: clave (id de `ref`, si se sabe de qué) → valor. */
-  | { kind: 'record'; key: RefKind | 'text'; value: Field }
+  | { kind: 'record'; key: RefKind | 'text'; value: Field; /** Claves que se ofrecen por su nombre (se puede escribir otra). */ known?: readonly Option[] }
   /** Listas de los lenguajes del motor, cada una con su registro de variantes. */
   | { kind: 'commands' } | { kind: 'conds' } | { kind: 'cond' } | { kind: 'steps' } | { kind: 'effects' }
   /** Casos especiales con su propio control: ramas de una elección, objetivo, lugar en un mapa, aprendizaje. */
@@ -102,7 +102,7 @@ export const f = {
   object: (label: L, fields: Fields, o: Extra = {}): Field => ({ kind: 'object', label, fields, ...o }),
   list: (label: L, fields: Fields, o: Opts<'list'> = {}): Field => ({ kind: 'list', label, fields, ...o }),
   numbers: (label: L, o: Opts<'numbers'> = {}): Field => ({ kind: 'numbers', label, ...o }),
-  record: (label: L, key: Of<'record'>['key'], value: Field, o: Extra = {}): Field => ({ kind: 'record', label, key, value, ...o }),
+  record: (label: L, key: Of<'record'>['key'], value: Field, o: Extra & { known?: readonly Option[] } = {}): Field => ({ kind: 'record', label, key, value, ...o }),
   is: (kind: 'commands' | 'conds' | 'cond' | 'steps' | 'effects' | 'branches' | 'options' | 'target' | 'learn' | 'graphic', label: L, o: Extra = {}): Field => ({ kind, label, ...o }),
   internal: (init?: unknown): Field => ({ kind: 'internal', label: l('', ''), init }),
 };

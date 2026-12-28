@@ -6,8 +6,9 @@ import { TitleScene } from 'tenfold-engine/scenes/title';
 import { canQuit, quitGame } from 'tenfold-engine/platform/desktop';
 import logo from 'tenfold-engine/brand/logo-256.png';
 import { buildCharacters, imageKey, loadCommon, loadImage } from '../art';
-import { credits, ui } from '../flow';
+import { credits, tryBattle, ui } from '../flow';
 import { options, pickSlot } from '../menus';
+import { fail } from '../problem';
 import { Save } from '../save';
 import { AUTO_SLOT, session } from '../session';
 
@@ -28,6 +29,7 @@ class ImageSplash extends SplashScene {
 
 /** Las escenas de presentación, en orden; la última lleva a la carga. */
 export function splashes(): Phaser.Scene[] {
+  if (session().bundle.trial) return [];
   const { title } = session().project.data, own = title.splashes.filter(s => s.image), engine = title.engine.style !== 'none', out: Phaser.Scene[] = [];
   own.forEach((s, i) => { out.push(new ImageSplash(`splash${i}`, s.image, i < own.length - 1 ? `splash${i + 1}` : engine ? 'splash' : 'boot', s.ms, s.background)); });
   if (engine) out.push(new SplashScene('splash', { next: 'boot', logoUrl: logo, ms: title.engine.ms, style: title.engine.style === 'seal' ? 'seal' : 'logo' }));
@@ -53,8 +55,9 @@ export class Boot extends Phaser.Scene {
     loadCommon(this);
   }
   create() {
-    const { from } = session().bundle;
+    const { from, trial } = session().bundle;
     buildCharacters(this);
+    if (trial) { this.scene.launch('ui'); this.time.delayedCall(50, () => { this.scene.stop('boot'); void tryBattle(trial).catch(fail); }); return; }
     if (!from) { this.scene.start('title'); return; }
     // «Jugar desde aquí»: una partida nueva en esa casilla, sin pasar por el título.
     this.scene.launch('ui');

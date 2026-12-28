@@ -1,6 +1,6 @@
 // Lo que pasa entre los eventos y las escenas: el puente del motor (`createHost`), los combates, guardar, los comandos que
 // suma el reproductor y volver al título.
-import { foeLabel, zoneLevel, type AnyCmd, type PlayerCmd } from '@tenfold-gui/core';
+import { foeLabel, setTrial, zoneLevel, type AnyCmd, type PlayerCmd, type Trial } from '@tenfold-gui/core';
 import { Battle, makeEnemy, rankOf, seeded } from 'tenfold-engine/battle/battle';
 import { runGauntlet } from 'tenfold-engine/battle/gauntlet';
 import type { Cmd, CustomCmd } from 'tenfold-engine/events/dsl';
@@ -16,6 +16,7 @@ import { drawFace, imageKey } from './art';
 import { openMenu, saveSlot } from './menus';
 import type { MapView } from './scenes/map';
 import type { Ui } from './scenes/ui';
+import { Save } from './save';
 import { session } from './session';
 
 export const ui = () => session().game.scene.getScene('ui') as Ui;
@@ -103,7 +104,7 @@ export async function fight(troop: string, canEscape: boolean, canLose = false):
   return r;
 }
 
-async function gauntlet(c: Extract<PlayerCmd, { t: 'gauntlet' }>): Promise<boolean> {
+async function gauntlet(c: { troops: string[]; noRest?: string[] }): Promise<boolean> {
   const { project, save, book } = session(), { troops, enemies } = project.data;
   const fights = c.troops.filter(id => troops[id]?.members.length).map(troop => ({ troop, boss: troops[troop].members.some(m => enemies[m.enemy]?.boss) }));
   let last = '';
@@ -113,6 +114,21 @@ async function gauntlet(c: Extract<PlayerCmd, { t: 'gauntlet' }>): Promise<boole
     sync: b => { save.syncFrom(b); tidy(); }, heal: () => { save.healAll(); },
   }, { active: save.maxActive, noRest: c.noRest });
   return r.won;
+}
+
+/** Un combate suelto, las veces que se quiera: para probarlo desde el editor sin llegar a él jugando. */
+export async function tryBattle(t: Trial) {
+  const s = session(), { project, text } = s;
+  for (;;) {
+    s.save = Save.fresh(project);
+    s.save.map = project.maps[t.map] ? t.map : s.save.map;
+    setTrial(s.save, project, t);
+    const troops = t.troops.filter(id => project.data.troops[id]?.members.length);
+    if (!troops.length || !s.save.party.length) { console.error('La prueba necesita un grupo con enemigos y alguien en el equipo'); return; }
+    const r = troops.length > 1 ? (await gauntlet({ troops }) ? 'win' : 'lose') : await show(troops[0], build(troops[0], true), true);
+    await ui().say({ text: text.trial[r], hold: true });
+    if (await ui().choice([text.trial.again, text.trial.close], 1) !== 0) { window.close(); return; }
+  }
 }
 
 // ---------- Eventos ----------

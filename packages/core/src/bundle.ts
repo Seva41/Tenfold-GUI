@@ -1,11 +1,14 @@
 // Lo que recibe el reproductor: el proyecto entero en un solo archivo. El editor lo arma con lo que hay en pantalla (aunque
 // no esté guardado) y la exportación lo escribe junto al juego.
 import type { Project, StartPoint } from './project';
+import type { Trial } from './trial';
 
 export interface Bundle {
   project: Project;
   /** Dónde empezar, sin pasar por el título («Jugar desde aquí»). */
   from?: StartPoint;
+  /** Solo este combate, sin mapa («Probar el combate»). */
+  trial?: Trial;
   /** Se juega desde el editor: enciende el menú de depuración. */
   dev?: boolean;
 }

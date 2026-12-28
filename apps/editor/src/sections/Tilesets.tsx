@@ -9,7 +9,7 @@ import { choicesOf, put } from '../lib/values';
 import { now, setWork, useWork } from '../lib/work';
 import { useProject, useT } from '../ui/bits';
 import { SheetView, type Pick } from '../ui/SheetView';
-import { Side } from './Maps';
+import { Side } from '../ui/Side';
 
 const T = {
   title: l('Tilesets', 'Tilesets'), fresh: l('Traer un tileset', 'Import a tileset'), none: l('Trae una imagen con tus tiles para empezar.', 'Import an image with your tiles to begin.'), drop: l('Borrar el tileset', 'Delete the tileset'), inUse: (n: number): L => l(n === 1 ? 'Lo usa 1 mapa: quítalo de ahí primero.' : `Lo usan ${n} mapas: quítalo de ahí primero.`, n === 1 ? '1 map uses it: remove it there first.' : `${n} maps use it: remove it there first.`),

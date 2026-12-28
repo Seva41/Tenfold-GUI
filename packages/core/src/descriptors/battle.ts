@@ -2,6 +2,7 @@
 import type { Effect, EnemyAction, EnemyPhase, SkillDef } from 'tenfold-engine/battle/types';
 import { DEFAULT_RULES, DEFAULT_TEXT, EN_TEXT, type BattleRules, type BattleText } from 'tenfold-engine/battle/rules';
 import { f, l, type Field, type Fields, type FieldsOf, type L, type Option, type Variant } from '../fields';
+import { FX_NAMES } from './screen';
 import type { ActorEntry, ElementEntry, EnemyEntry, ItemEntry, StatusEntry, TroopEntry } from '../project';
 
 const opt = (value: string | number, es: string, en: string): Option => ({ value, label: l(es, en) });
@@ -37,9 +38,9 @@ export const EFFECTS = {
   heal: {
     label: l('Curar', 'Heal'), icon: 'heart', group: 'help', summary: l('Curar {flat} {power} {pct}', 'Heal {flat} {power} {pct}'),
     fields: {
-      flat: f.int(l('Cantidad fija', 'Fixed amount'), 30, { optional: true, min: 0 }),
-      power: f.num(l('Potencia por magia', 'Magic power'), 1, { optional: true, min: 0, step: 0.05 }),
-      pct: f.pct(l('Parte de la vida máxima', 'Share of max HP'), 0.25, { optional: true }),
+      flat: f.int(l('Cantidad fija', 'Fixed amount'), 0, { optional: true, min: 0 }),
+      power: f.num(l('Potencia por magia', 'Magic power'), 0, { optional: true, min: 0, step: 0.05 }),
+      pct: f.pct(l('Parte de la vida máxima', 'Share of max HP'), 0, { optional: true }),
     },
   },
   mp: { label: l('Recuperar magia', 'Restore MP'), icon: 'droplet', group: 'help', summary: l('Magia +{flat}', 'MP +{flat}'), fields: { flat: f.int(l('Cantidad', 'Amount'), 10) } },
@@ -71,16 +72,16 @@ export const SKILL_FIELDS = {
   mp: f.int(l('Costo de magia', 'MP cost'), 0, { min: 0 }),
   effects: f.is('effects', l('Efectos', 'Effects')),
   magic: f.bool(l('Es magia (la mudez la impide)', 'Is magic (silence blocks it)'), false, { optional: true }),
-  breaks: f.int(l('Escudo extra que quita', 'Extra shield damage'), 1, { optional: true, min: 0, max: 20 }),
+  breaks: f.int(l('Escudo extra que quita', 'Extra shield damage'), 0, { optional: true, min: 0, max: 20 }),
   charge: f.bool(l('Se carga un turno', 'Charges for a turn'), false, { optional: true, advanced: true, help: l('Se anuncia y sale en el turno siguiente. Se puede interrumpir.', 'It is announced and goes off next turn. It can be interrupted.') }),
   itemCost: f.ref(l('Gasta un objeto', 'Uses up an item'), 'item', { optional: true, advanced: true }),
-  fx: f.text(l('Efecto visual', 'Visual effect'), { optional: true, advanced: true, placeholder: l('Según el elemento', 'From its element') }),
+  fx: f.text(l('Efecto visual', 'Visual effect'), { optional: true, advanced: true, placeholder: l('Según el elemento', 'From its element'), suggest: FX_NAMES }),
 } as const satisfies FieldsOf<SkillDef>;
 
 const ACTION_FIELDS = {
   skill: f.ref(l('Habilidad', 'Skill'), 'skill', { init: 'attack' }),
-  weight: f.num(l('Peso', 'Weight'), 1, { min: 0, help: l('Con el doble de peso, sale el doble de veces.', 'Twice the weight, twice as often.') }),
-  hpBelow: f.pct(l('Solo con la vida bajo', 'Only below this HP'), 0.5, { optional: true, advanced: true }),
+  weight: f.num(l('Peso', 'Weight'), 1, { min: 0 }),
+  hpBelow: f.pct(l('Solo con la vida bajo', 'Only below this HP'), 0.5, { optional: true, advanced: true, placeholder: l('Siempre', 'Always') }),
   charge: f.bool(l('Ataque cargado', 'Charged attack'), false, { optional: true, advanced: true }),
 } as const satisfies FieldsOf<EnemyAction>;
 
@@ -88,10 +89,10 @@ const PHASE_FIELDS = {
   below: f.pct(l('Empieza con la vida bajo', 'Starts below this HP'), 0.5),
   say: f.rich(l('Lo que dice', 'What it says')),
   actions: f.list(l('Acciones nuevas', 'New actions'), ACTION_FIELDS, { optional: true }),
-  actionsPerTurn: f.int(l('Acciones por turno', 'Actions per turn'), 2, { optional: true, min: 1, max: 5 }),
+  actionsPerTurn: f.int(l('Acciones por turno', 'Actions per turn'), 2, { optional: true, min: 1, max: 5, placeholder: l('Las mismas', 'The same') }),
   summon: f.refs(l('Llama refuerzos', 'Calls reinforcements'), 'enemy', { optional: true }),
   buffs: f.list(l('Se mejora', 'Buffs itself'), { stat: f.choice(l('Estadística', 'Stat'), BUFF_STATS), mult: f.num(l('Multiplica por', 'Multiplier'), 1.25, { step: 0.05, min: 0.1, max: 4 }) }, { optional: true }),
-  shield: f.int(l('Escudo nuevo', 'New shield'), 5, { optional: true, min: 1 }),
+  shield: f.int(l('Escudo nuevo', 'New shield'), 5, { optional: true, min: 1, placeholder: l('El mismo', 'The same') }),
   weak: f.refs(l('Debilidades nuevas', 'New weaknesses'), 'element', { optional: true, advanced: true }),
   resist: f.refs(l('Resistencias nuevas', 'New resistances'), 'element', { optional: true, advanced: true }),
 } as const satisfies FieldsOf<EnemyPhase>;
@@ -114,10 +115,10 @@ export const ENEMY_FIELDS = {
   weak: f.refs(l('Debilidades', 'Weaknesses'), 'element', { optional: true }),
   resist: f.refs(l('Resistencias', 'Resistances'), 'element', { optional: true }),
   immune: f.refs(l('Inmune a', 'Immune to'), 'status', { optional: true }),
-  actions: f.list(l('Acciones', 'Actions'), ACTION_FIELDS, { init: [{ skill: 'attack', weight: 1 }] }),
+  actions: f.list(l('Acciones en su turno', 'Actions on its turn'), ACTION_FIELDS, { init: [{ skill: 'attack', weight: 1 }], help: l('Elige al azar entre las que puede usar: con el doble de peso, sale el doble de veces.', 'It picks at random among the ones it can use: twice the weight, twice as often.') }),
   actionsPerTurn: f.int(l('Acciones por turno', 'Actions per turn'), 1, { optional: true, min: 1, max: 5, advanced: true }),
   boss: f.bool(l('Es un jefe', 'Is a boss'), false, { optional: true, help: l('Nivel propio y sin huida posible.', 'Its own level, and no escaping.') }),
-  rank: f.choice(l('Rango', 'Rank'), [opt('mini', 'Mini-jefe', 'Mini-boss'), opt('boss', 'Jefe', 'Boss'), opt('final', 'Jefe final', 'Final boss')], { optional: true, when: o => !!o.boss }),
+  rank: f.choice(l('Rango', 'Rank'), [opt('mini', 'Mini-jefe', 'Mini-boss'), opt('boss', 'Jefe', 'Boss'), opt('final', 'Jefe final', 'Final boss')], { optional: true, placeholder: l('Jefe', 'Boss'), when: o => !!o.boss }),
   title: f.text(l('Epíteto', 'Epithet'), { optional: true, when: o => !!o.boss }),
   phases: f.list(l('Fases', 'Phases'), PHASE_FIELDS, { optional: true, when: o => !!o.boss }),
   shield: f.int(l('Escudo', 'Shield'), 3, { optional: true, min: 1, advanced: true, placeholder: l('Según rango y nivel', 'From rank and level') }),
@@ -139,7 +140,7 @@ export const ITEM_FIELDS = {
   target: f.choice(l('Objetivo', 'Target'), TARGETS, { init: 'ally', optional: true, when: usable }),
   effects: f.is('effects', l('Efectos', 'Effects'), { optional: true, when: usable }),
   battleOnly: f.bool(l('Solo en combate', 'Battle only'), false, { optional: true, when: usable }),
-  bonus: f.object(l('Bonificación', 'Bonus'), perStat(label => f.int(label, 1, { optional: true })), { optional: true, when: wearable }),
+  bonus: f.object(l('Bonificación', 'Bonus'), perStat(label => f.int(label, 0, { optional: true })), { optional: true, when: wearable }),
   users: f.refs(l('Quién puede usarlo', 'Who can use it'), 'actor', { optional: true, placeholder: l('Todos', 'Everyone') }),
   color: f.color(l('Color en las listas', 'Color in lists'), 'css', '#ffffff', { optional: true, advanced: true }),
   msg: f.text(l('Mensaje al usarlo en combate', 'Message when used in battle'), { optional: true, advanced: true, when: usable }),
@@ -170,7 +171,7 @@ export const STATUS_FIELDS = {
   color: f.color(l('Color', 'Color'), 'css', '#c9a0ff', { optional: true }),
   skip: f.template(l('Pierde el turno: mensaje', 'Loses the turn: message'), ['name'], '{name} no puede moverse.', { optional: true }),
   blocksMagic: f.bool(l('No deja usar magia', 'Blocks magic'), false, { optional: true }),
-  dot: f.object(l('Daño cada turno', 'Damage every turn'), { pct: f.pct(l('Parte de la vida máxima', 'Share of max HP'), 0.06), bossPct: f.pct(l('A los jefes', 'For bosses'), 0.02, { optional: true }) }, { optional: true }),
+  dot: f.object(l('Daño cada turno', 'Damage every turn'), { pct: f.pct(l('Parte de la vida máxima', 'Share of max HP'), 0.06), bossPct: f.pct(l('A los jefes', 'For bosses'), 0.02, { optional: true, placeholder: l('La misma', 'The same') }) }, { optional: true }),
   wakesOnHit: f.bool(l('Un golpe lo quita', 'A hit removes it'), false, { optional: true }),
   interrupts: f.bool(l('Interrumpe un ataque cargado', 'Interrupts a charged attack'), false, { optional: true, advanced: true }),
   guardAfter: f.bool(l('Los jefes quedan protegidos un tiempo', 'Bosses are protected for a while after'), false, { optional: true, advanced: true }),
@@ -182,7 +183,8 @@ export const TROOP_FIELDS = {
   name: f.text(l('Nombre', 'Name')),
   members: f.list(l('Enemigos', 'Enemies'), {
     enemy: f.ref(l('Enemigo', 'Enemy'), 'enemy'),
-    x: f.int(l('Posición x', 'Position x'), 300, { optional: true, advanced: true }), y: f.int(l('Posición y', 'Position y'), 470, { optional: true, advanced: true }),
+    // Dónde se para se arrastra sobre la pantalla de combate.
+    x: f.internal(), y: f.internal(),
   }),
   background: f.ref(l('Fondo', 'Background'), 'battleback', { optional: true }),
   music: f.ref(l('Música', 'Music'), 'music', { optional: true }),

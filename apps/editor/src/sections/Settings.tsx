@@ -1,10 +1,10 @@
 // Ajustes: los del juego (el manifiesto), las opciones con que se juega y los de este editor.
 import { l, MANIFEST_FIELDS, OPTIONS_FIELDS, type Field, type Fields, type L, type Path } from '@tenfold-gui/core';
 import { FolderOpen } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { api } from '../lib/api';
 import { setLang, setTheme, useStore, type SettingsTab, type Theme } from '../lib/store';
 import { FieldSet } from '../ui/Form';
+import { Group } from '../ui/Group';
 import { useT } from '../ui/bits';
 
 const T = {
@@ -18,10 +18,6 @@ const HELP: Record<string, L> = {
   map: l('Qué tan rápido se camina y cuánto se acerca la cámara. En blanco vale el valor del motor, que se ve en gris.', 'How fast walking is and how close the camera gets. Left blank, the engine’s value applies, shown in gray.'), defaults: l('Quien juega los puede cambiar después en el menú de opciones.', 'Players can change them later in the options menu.'),
 };
 
-function Group({ title, help, children }: { title: L; help?: L; children: ReactNode }) {
-  const t = useT();
-  return <section className="setting"><div><h2>{t(title)}</h2>{help && <p>{t(help)}</p>}</div><div className="panel">{children}</div></section>;
-}
 const isGroup = (f: Field): f is Extract<Field, { kind: 'object' }> => f.kind === 'object';
 
 function Groups({ fields, path, title, help }: { fields: Fields; path: Path; title: L; help: L }) {

@@ -4,7 +4,7 @@ import { EFFECTS } from './descriptors/battle';
 import { COMMANDS, CONDITIONS, EVENT_FIELDS, PAGE_FIELDS, ROUTE_STEPS } from './descriptors/events';
 import { CUES, DOC_NAMES, DOCS, MANIFEST_FIELDS, META_FIELDS, SHAPES } from './descriptors/system';
 import { f, l, type Field, type Fields, type RefKind, type Variant } from './fields';
-import { mapIds, type PluginCommand, type PluginManifest, type Project } from './project';
+import { mapIds, type DocName, type PluginCommand, type PluginManifest, type Project } from './project';
 
 export type Path = readonly (string | number)[];
 type Bag = Record<string, unknown>;
@@ -114,3 +114,15 @@ export class Walk {
 }
 
 export const walkProject = (p: Project, visit: Visit): void => { new Walk(p, visit).all(); };
+
+/** El campo que hay en una ruta del manifiesto o de la base de datos. Dentro de un lenguaje (comandos, efectos) no se busca. */
+export function fieldAt(path: Path): Field | undefined {
+  const doc = path[0] === 'data' ? DOCS[path[1] as DocName] : undefined, fields = path[0] === 'manifest' ? MANIFEST_FIELDS : doc?.fields;
+  if (!fields) return undefined;
+  let at: Field | undefined = f.object(l('', ''), fields);
+  for (const k of path.slice(doc ? (doc.shape === 'many' ? 3 : 2) : 1)) {
+    at = at.kind === 'object' ? at.fields[k] : at.kind === 'list' ? f.object(at.label, at.fields) : at.kind === 'record' ? at.value : undefined;
+    if (!at) return undefined;
+  }
+  return at;
+}

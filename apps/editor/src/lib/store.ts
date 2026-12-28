@@ -1,6 +1,6 @@
 // El estado del editor: el proyecto abierto, su historia para deshacer y dónde está mirando quien lo usa. Todo cambio al
 // proyecto pasa por `change`: así se puede deshacer, se revisa y queda en la copia de recuperación.
-import { changes, makeBundle, parse, ProjectError, serialize, validate, type Files, type L, type Lang, type Problem, type Project, type StartPoint } from '@tenfold-gui/core';
+import { changes, type DocName, makeBundle, parse, ProjectError, serialize, validate, type Files, type L, type Lang, type Problem, type Project, type StartPoint, type Trial } from '@tenfold-gui/core';
 import { applyPatches, enablePatches, produceWithPatches, setAutoFreeze, type Draft, type Patch } from 'immer';
 import { create } from 'zustand';
 import type { Opened, Recent, Template } from '../../electron/api';
@@ -13,6 +13,8 @@ setAutoFreeze(true);
 export type SectionId = 'project' | 'maps' | 'actors' | 'battle' | 'items' | 'story' | 'interface' | 'sound' | 'cutaways' | 'plugins' | 'settings';
 export type SettingsTab = 'game' | 'options' | 'editor';
 export type StoryTab = 'common' | 'flags' | 'vars';
+/** Las pestañas de las secciones de datos: casi siempre, el documento que editan. */
+export type DataTab = DocName | 'simulator';
 export type Theme = 'system' | 'light' | 'dark';
 /** Un cambio en la historia. Los seguidos con la misma `key` (escribir en un campo) son uno solo. */
 interface Entry { label: L; patches: Patch[]; inverse: Patch[]; key?: string; at: number }
@@ -36,7 +38,7 @@ interface State {
   playErrors: string[];
   outside: string[];
   recovery: Opened['recovery'];
-  section: SectionId; tab: SettingsTab | StoryTab;
+  section: SectionId; tab: SettingsTab | StoryTab | DataTab;
   /** La ficha elegida en una lista de la sección. */
   pick: string;
   /** Campo al que hay que llevar la vista (`manifest/start/map`). */
@@ -127,11 +129,14 @@ export const save = (force = false): Promise<boolean> => attempt(async () => {
 }).then(ok => ok ?? false);
 
 /** `from`: empieza en esa casilla, sin pasar por el título. */
-export const play = (from?: StartPoint) => attempt(async () => {
+export const play = (from?: StartPoint) => launch({ from });
+/** Solo un combate, con el equipo que se diga. `edit`: algo que se suma al proyecto para esta prueba y no queda en él. */
+export const playTrial = (trial: Trial, edit?: (p: Project) => Project) => launch({ trial }, edit);
+const launch = (o: { from?: StartPoint; trial?: Trial }, edit?: (p: Project) => Project) => attempt(async () => {
   const { project } = get();
   if (!project) return;
   set({ playErrors: [] });
-  await api.play(makeBundle(project, { dev: true, ...(from ? { from } : {}) }));
+  await api.play(makeBundle(edit ? edit(project) : project, { dev: true, ...(o.from ? { from: o.from } : {}), ...(o.trial ? { trial: o.trial } : {}) }));
 });
 
 export function recover() {

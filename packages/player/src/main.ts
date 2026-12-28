@@ -41,7 +41,7 @@ async function start() {
   s.sound.unlock();
   // Para las pruebas, las vistas previas del editor y la consola.
   (window as unknown as { tenfold: unknown }).tenfold = {
-    session, save: () => session().save, map, ui, cutaway: () => (game.scene.getScene('cutaway') as Cinematics).second,
+    session, save: () => session().save, map, ui, battling: () => game.scene.isActive('battle'), cutaway: () => (game.scene.getScene('cutaway') as Cinematics).second,
     fight: async (troop: string) => { const m = map(); if (m) m.busy = true; try { return await fight(troop, true, true); } finally { if (m) m.busy = false; } },
     playCutaway: cutaway,
   };

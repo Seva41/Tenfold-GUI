@@ -8,6 +8,7 @@ import { addMap, duplicateMap, mapUses, openMap, removeMap, setWork, useWork, ZO
 import { Dialog, useProject, useT } from '../ui/bits';
 import { MapCanvas } from '../ui/MapCanvas';
 import { SheetView } from '../ui/SheetView';
+import { Side } from '../ui/Side';
 import { EventPanel } from './EventPanel';
 import { CellPanel, MapPanel, PaintPanel, SolidPanel, ZonesPanel } from './MapPanels';
 import { Tilesets } from './Tilesets';
@@ -95,18 +96,6 @@ function Toolbar() {
       <span className="zoom"><button type="button" className="icon" aria-label={t(T.out)} title={`${t(T.out)} (−)`} disabled={i <= 0} onClick={() => { setWork({ zoom: ZOOMS[i - 1] }); }}><Minus size={14} /></button><button type="button" className="quiet num" title={`${t(T.fit)} (0)`} onClick={() => { setWork({ zoom: 0 }); }}>{Math.round((w.zoom || 1) * 100)}%</button><button type="button" className="icon" aria-label={t(T.in)} title={`${t(T.in)} (+)`} disabled={i >= ZOOMS.length - 1} onClick={() => { setWork({ zoom: ZOOMS[i + 1] }); }}><Plus size={14} /></button></span>
       <button type="button" className="here" aria-pressed={w.aim?.kind === 'play'} title={`${t(T.here)} (P)`} onClick={() => { setWork({ aim: w.aim?.kind === 'play' ? null : { kind: 'play' } }); }}><Play size={14} strokeWidth={1.6} /><span>{t(T.here)}</span></button>
     </div>
-  );
-}
-
-const SIDE = 'side-width', [MIN, MAX] = [320, 760];
-/** El panel de la derecha, que se ensancha arrastrando su borde. */
-export function Side({ children }: { children: ReactNode }) {
-  const [width, setWidth] = useState(() => Math.min(MAX, Math.max(MIN, Number(localStorage.getItem(SIDE)) || 380)));
-  return (
-    <aside className="side-panel" style={{ width }}>
-      <span className="grip" onPointerDown={e => { e.preventDefault(); const x = e.clientX, el = e.currentTarget; el.setPointerCapture(e.pointerId); el.onpointermove = m => { setWidth(Math.min(MAX, Math.max(MIN, width + x - m.clientX))); }; el.onpointerup = m => { el.onpointermove = el.onpointerup = null; localStorage.setItem(SIDE, String(Math.min(MAX, Math.max(MIN, width + x - m.clientX)))); }; }} />
-      <div className="side-body">{children}</div>
-    </aside>
   );
 }
 

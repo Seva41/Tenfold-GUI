@@ -10,6 +10,7 @@ const ES = {
     run: ['Correr siempre', '{run} hace lo contrario.'], shake: ['Temblor de pantalla', 'Apágalo si marea.'], ambient: ['Animaciones del entorno', 'Agua, hojas, clima.'], fps: ['Límite de fps', 'Menos fps gastan menos batería.'],
     fpsCounter: ['Contador de fps', 'Muestra los cuadros por segundo.'], buttons: ['Botones en pantalla', 'Los de las ayudas.'], fullscreen: ['Pantalla completa', ''],
   },
+  trial: { win: 'Ganaste el combate.', lose: 'El equipo cayó.', escape: 'El equipo escapó.', again: 'Pelear otra vez', close: 'Cerrar' },
   buttons: { auto: 'Automático', keys: 'Teclado' } as Record<string, string>,
   debug: { travel: 'Viajar a un mapa', noEncounters: 'Sin combates al azar', noclip: 'Atravesar paredes', heal: 'Curar al equipo', healed: 'Equipo curado', gold: '+500 de dinero', level: 'Subir un nivel', join: 'Sumar un personaje', item: 'Dar un objeto', battle: 'Pelear contra un grupo', flags: 'Interruptores', cutaway: 'Ver una cinemática', map: 'Mapa', money: 'Dinero' },
 };
@@ -25,6 +26,7 @@ const EN: Text = {
     run: ['Always run', '{run} does the opposite.'], shake: ['Screen shake', 'Turn it off if it makes you dizzy.'], ambient: ['Animated surroundings', 'Water, leaves, weather.'], fps: ['FPS limit', 'A lower limit saves battery.'],
     fpsCounter: ['FPS counter', 'Shows frames per second.'], buttons: ['On-screen buttons', 'The ones in the hints.'], fullscreen: ['Fullscreen', ''],
   },
+  trial: { win: 'You won the battle.', lose: 'The party fell.', escape: 'The party escaped.', again: 'Fight again', close: 'Close' },
   buttons: { auto: 'Automatic', keys: 'Keyboard' },
   debug: { travel: 'Travel to a map', noEncounters: 'No random battles', noclip: 'Walk through walls', heal: 'Heal the party', healed: 'Party healed', gold: '+500 money', level: 'Gain a level', join: 'Add a character', item: 'Give an item', battle: 'Fight a troop', flags: 'Switches', cutaway: 'Watch a cinematic', map: 'Map', money: 'Money' },
 };

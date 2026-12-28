@@ -1,9 +1,10 @@
 // En qué está quien trabaja sobre un mapa: qué mapa, con qué herramienta, qué evento y qué comando tiene abiertos. No es parte
 // del proyecto, así que no se deshace; lo que cambia el proyecto pasa por `change`.
-import { copyMap, createMap, l, mapIds, pasteEvent, freeCell, placeTemplate, usesOf, type Clip, type MapDoc, type NewMap, type Path, type Project, type TemplateId } from '@tenfold-gui/core';
+import { copyMap, createMap, DOCS, l, mapIds, type DocName, type Trial, pasteEvent, freeCell, placeTemplate, usesOf, type Clip, type MapDoc, type NewMap, type Path, type Project, type TemplateId } from '@tenfold-gui/core';
 import type { Dir } from 'tenfold-engine/events/dsl';
 import { create } from 'zustand';
-import { change, go, play, useStore } from './store';
+import { SECTIONS } from './strings';
+import { change, go, play, useStore, type SectionId } from './store';
 
 export type Mode = 'events' | 'paint' | 'solid' | 'zones';
 export type Tool = 'pen' | 'rect' | 'fill' | 'erase';
@@ -22,9 +23,13 @@ interface Work {
   cell: [number, number] | null; event: number | null; page: number; cmd: string | null;
   aim: Aim | null;
   tileset: string;
+  /** La ficha abierta de cada documento (en los gráficos, `characters/…`). */
+  picked: Partial<Record<DocName, string>>;
+  /** Lo que se prueba en el simulador. */
+  trial: Trial | null; fights: number;
 }
 export const ZOOMS = [0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8] as const;
-const start: Work = { view: 'maps', map: 0, mode: 'events', tool: 'pen', layer: 0, brush: null, side: false, zone: 'region', region: 1, zoom: 0, grid: true, cell: null, event: null, page: 0, cmd: null, aim: null, tileset: '' };
+const start: Work = { view: 'maps', map: 0, mode: 'events', tool: 'pen', layer: 0, brush: null, side: false, zone: 'region', region: 1, zoom: 0, grid: true, cell: null, event: null, page: 0, cmd: null, aim: null, tileset: '', picked: {}, trial: null, fights: 1000 };
 export const useWork = create<Work>(() => start);
 export const setWork = useWork.setState, work = useWork.getState;
 
@@ -46,6 +51,9 @@ export const mapNow = (): MapDoc | undefined => now()?.maps[work().map];
 export const openMap = (map: number) => { if (map !== work().map) setWork({ map, event: null, cell: null, cmd: null, page: 0, layer: 0, aim: null }); setWork({ view: 'maps' }); };
 export const pickEvent = (id: number | null, page = 0) => { const e = mapNow()?.events.find(x => x.id === id); setWork({ mode: 'events', event: e ? id : null, page, cmd: null, aim: null, cell: e ? [e.x, e.y] : null }); };
 
+export const pickEntry = (doc: DocName, id: string) => { setWork(w => ({ picked: { ...w.picked, [doc]: id } })); };
+const DATA: readonly SectionId[] = ['actors', 'battle', 'items'];
+
 const has = (v: unknown, k: string): boolean => !!v && typeof v === 'object' && typeof (v as Record<string, unknown>)[k] === 'string';
 /** Lleva a cualquier lugar del proyecto: el mapa, el evento, su página y el comando, o el campo de un ajuste. */
 export function reveal(path: Path, cell?: { x: number; y: number }) {
@@ -59,7 +67,12 @@ export function reveal(path: Path, cell?: { x: number; y: number }) {
     if (e) { pickEvent(e.id, path[4] === 'pages' ? Number(path[5]) : 0); setWork({ cmd: command() }); } else setWork({ mode: path[2] === 'tiled' ? 'paint' : 'events', event: null, cell: cell ? [cell.x, cell.y] : null });
   } else if (path[0] === 'data' && path[1] === 'common') { go('story', { focus, tab: 'common', pick: String(path[2] ?? '') }); setWork({ cmd: command() }); }
   else if (path[0] === 'data' && path[1] === 'tilesets') { go('maps', { focus }); setWork({ view: 'tilesets', ...(path[2] === undefined ? {} : { tileset: String(path[2]) }) }); }
-  else return false;
+  else if (path[0] === 'data') {
+    const doc = path[1] as DocName, section = DATA.find(k => SECTIONS[k].docs.includes(doc));
+    if (!section) return false;
+    if (path[2] !== undefined && (DOCS[doc].shape === 'many' || (doc === 'graphics' && path[3] !== undefined))) pickEntry(doc, doc === 'graphics' ? `${path[2]}/${path[3]}` : String(path[2]));
+    go(section, { focus, tab: doc });
+  } else return false;
   return true;
 }
 

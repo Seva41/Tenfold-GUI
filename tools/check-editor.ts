@@ -1,12 +1,13 @@
 // Usa el editor de verdad (Electron con Playwright): crea un proyecto, lo cambia, deshace, guarda, lo juega, nota los
 // cambios de afuera, recupera lo que quedó sin guardar y revisa que el juego esté aislado. Antes: `npm run build`.
-// Uso: npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|looking]
+// Uso: npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|looking]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
-import { readFiles, root } from '../tests/util';
+import { parse, validate } from '@tenfold-gui/core';
+import { assetsOf, readFiles, root } from '../tests/util';
 
 const out = process.argv[2] ?? path.join(root, 'editor-shots');
 fs.rmSync(path.join(root, 'editor-shots'), { recursive: true, force: true });
@@ -264,6 +265,111 @@ async function making() {
   await kill(again.app);
 }
 
+/** La base de datos: fichas nuevas, efectos, fórmulas, lugares en el combate, el simulador y un combate de prueba de verdad. */
+async function data() {
+  const { app, page, errors, pick } = await launch('data', 'es');
+  await create(page, 'Balance', true);
+  const dir = path.join(pick, 'balance'), read = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, 'data', `${f}.json`), 'utf8')), nav = async (i: number) => { await page.locator('nav button').nth(i).click(); await page.waitForTimeout(80); }, tab = async (name: string) => { await page.getByRole('tab', { name, exact: true }).click(); await page.waitForTimeout(80); };
+  const save = async () => { await page.locator('.tools button').nth(2).click(); await page.waitForFunction(() => document.querySelectorAll<HTMLButtonElement>('.tools button')[2].disabled); };
+  const title = page.locator('.event-name'), field = (name: string) => page.locator(`[data-field="${name}"]`), entry = async (name: string) => { await page.locator('.entry').filter({ hasText: name }).first().click(); await page.waitForTimeout(60); }, fresh = async (name: string) => { await page.locator('.list-tools button').first().click(); await page.waitForTimeout(80); await title.fill(name); await title.press('Enter'); await page.waitForTimeout(60); };
+  const before = readFiles(dir);
+
+  // Habilidad nueva: su id sigue a su nombre, y los efectos se eligen de una lista.
+  await nav(3); await fresh('Golpe de Trueno');
+  check(await page.locator('.entry-id input').inputValue() === 'golpe-de-trueno', 'a new entry takes its id from its name');
+  await page.locator('.effects .add').click(); await page.keyboard.type('poner un estado'); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  await field('id').locator('select').selectOption({ index: 1 });
+  check(await page.locator('.effects .cond-row').count() === 2, 'effects are added to a skill');
+  await field('mp').locator('input').fill('7');
+  const peak = () => page.locator('.side-body .chart tbody tr').last().locator('td').last().textContent(), weak = await peak();
+  await page.locator('.effects .cmd').first().click(); await field('power').locator('input').fill('3'); await page.waitForTimeout(60);
+  check(Number((await peak())!.replace(/\D/g, '')) > Number(weak!.replace(/\D/g, '')), `the chart follows the power (${weak} → ${await peak()})`);
+  await shot(page, 'data-skill');
+
+  // Quien la aprende, y sus estadísticas.
+  await nav(2); await page.locator('.learn > select').selectOption('golpe-de-trueno');
+  await page.locator('.stats input[aria-label="Vida, Nivel 1"]').fill('75');
+  check(await page.locator('.learn-row').count() === 2, 'a character learns the new skill');
+  await shot(page, 'data-actor');
+  // Un id cambiado a mano se actualiza donde se usa.
+  await nav(3); await entry('Golpe de Trueno');
+  await page.locator('.entry-id input').fill('trueno'); await page.locator('.entry-id input').press('Enter'); await page.waitForTimeout(60);
+  await save();
+  check(JSON.stringify(read('actors').ana.learn).includes('"trueno"') && read('skills').trueno?.id === 'trueno' && !read('skills')['golpe-de-trueno'] && read('actors').ana.base.hp === 75, 'renaming an id updates everything that uses it');
+  // Borrar algo en uso pregunta primero.
+  let asked = '';
+  page.once('dialog', d => { asked = d.message(); void d.dismiss(); });
+  await page.locator('.list-tools button').last().click(); await page.waitForTimeout(60);
+  check(/1 lugar/.test(asked) && await page.locator('.entry').filter({ hasText: 'Golpe de Trueno' }).count() === 1, `deleting something in use asks first (${asked})`);
+  await entry('Attack');
+  check(await page.locator('.list-tools button').last().isDisabled() && await page.locator('.entry-id input').getAttribute('readonly') !== null, 'the basic attack can’t be deleted or renamed');
+
+  // Enemigo nuevo con su dibujo, en un grupo, y su lugar en la pantalla.
+  await tab('Enemigos'); await fresh('Limo Rojo');
+  await page.locator('.graphic').click(); await page.locator('.art-pick select').selectOption('characters/starter.png'); await page.waitForTimeout(200);
+  const sheet = (await page.locator('.art-sheet').boundingBox())!; await page.mouse.click(sheet.x + sheet.width * (0.5 / 12), sheet.y + sheet.height * (3.5 / 8)); await page.waitForTimeout(60); await shot(page, 'data-art');
+  await page.locator('dialog button.primary').click();
+  await field('actions').locator('.quiet').last().click(); await page.waitForTimeout(60);
+  check((await field('actions').locator('.row-end .num').allTextContents()).join() === '50 %,50 %', 'the actions tell how often each comes up');
+  await tab('Grupos'); await fresh('Emboscada');
+  await field('members').locator('select').first().selectOption('limo-rojo'); await page.waitForTimeout(100);
+  const foe = page.locator('button.standing').first(), stage = (await page.locator('.battle-stage').boundingBox())!, at = (await foe.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.move(at.x + at.width / 2 - stage.width * (100 / 1152), at.y + at.height / 2 - stage.height * (50 / 648), { steps: 5 }); await page.mouse.up();
+  await foe.press('ArrowRight'); await shot(page, 'data-troop'); await save();
+  const member = read('troops').emboscada?.members[0];
+  check(member?.enemy === 'limo-rojo' && Math.abs(member.x - 201) <= 2 && Math.abs(member.y - 420) <= 2, `an enemy is dragged into place (${JSON.stringify(member)})`);
+  const art = read('enemies')['limo-rojo'].art;
+  check(art.x === 0 && art.y === 48 && art.w === 16 && art.h === 16, `a part of a sheet is chosen with a click (${JSON.stringify(art)})`);
+
+  // Reglas: un grupo de campos nunca queda a medias, y una fórmula mal escrita se nota y se encuentra.
+  await tab('Reglas'); await field('mpGuard').locator('[data-field="frac"] input').fill('30'); await save();
+  const { frac, min } = read('rules').mpGuard;
+  check(frac === 0.3 && typeof min === 'number' && Object.keys(read('rules')).length === 1, `changing one rule writes only that rule, whole (${JSON.stringify(read('rules'))})`);
+  await field('mpGuard').locator('.restore').click(); await save();
+  await field('damageBase').locator('input').fill('power * atk +');
+  await page.waitForFunction(() => /1 error/.test(document.querySelector('footer')!.textContent!));
+  check(await page.locator('.hint.wrong').count() === 1 && await field('damageBase').locator('.chart').count() === 0, 'a broken formula says what is wrong');
+  await nav(4); await page.locator('footer button').click(); await page.locator('.problems button.row').first().click(); await page.waitForTimeout(150);
+  check(await page.evaluate(() => document.activeElement?.closest('[data-field]')?.getAttribute('data-field')) === 'damageBase', 'and the problem leads to it');
+  await page.locator('footer button').click(); await page.keyboard.press('Meta+A'); await field('damageBase').locator('.restore').click(); await shot(page, 'data-rules');
+
+  // Un objeto pasa de consumible a arma sin arrastrar lo que ya no sirve.
+  await nav(4); await fresh('Vara'); await field('kind').locator('select').selectOption('weapon'); await field('mag').locator('input').fill('5'); await save();
+  const rod = read('items').vara;
+  check(rod.kind === 'weapon' && !('effects' in rod) && rod.bonus.mag === 5 && Object.keys(rod.bonus).length === 1, `an item changes type cleanly (${JSON.stringify(rod)})`);
+
+  // El simulador: el mismo combate da lo mismo, y el nivel cambia el resultado.
+  await nav(3); await tab('Grupos'); await entry('Slime King'); await page.getByRole('button', { name: 'Simular' }).click();
+  const settled = async () => { await page.waitForTimeout(400); await page.waitForFunction(() => document.querySelector('.sim-head')?.hasAttribute('data-busy') === false && document.querySelectorAll('.charts .chart')[0]?.querySelectorAll('tbody tr').length === 9, null, { timeout: 15000 }); await page.waitForTimeout(100); return (await page.locator('.figures').textContent())! + await page.locator('.sim-table tbody').textContent(); };
+  const first = await settled(); await shot(page, 'data-simulator');
+  await page.locator('.sim-member input[aria-label^="Nivel"]').first().fill('9'); const strong = await settled();
+  await page.locator('.sim-member input[aria-label^="Nivel"]').first().fill('2'); const again = await settled();
+  check(first === again && first !== strong, `the simulator is repeatable and follows the level (${first.slice(0, 40)} / ${strong.slice(0, 40)})`);
+
+  // Probar el combate: el motor de verdad, sin pasar por el mapa, y la ventana se cierra sola.
+  const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.sim-head button').click()]), wrong: string[] = [];
+  game.on('pageerror', e => wrong.push(String(e)));
+  await game.waitForFunction(() => (window as any).tenfold?.battling(), null, { timeout: 20000 }); await game.waitForTimeout(1200); await shot(game, 'data-try');
+  for (let i = 0; i < 400 && !game.isClosed() && await game.evaluate(() => (window as any).tenfold.battling()).catch(() => false); i++) { await game.keyboard.press('Enter').catch(() => undefined); await game.waitForTimeout(60).catch(() => undefined); }
+  check(!game.isClosed(), 'a test battle plays to the end in the real engine');
+  await game.waitForTimeout(900); await shot(game, 'data-try-end');
+  const closed = game.waitForEvent('close', { timeout: 8000 }).then(() => true, () => false);
+  for (let i = 0; i < 6 && !game.isClosed(); i++) { await game.keyboard.press('Escape').catch(() => undefined); await page.waitForTimeout(300); }
+  check(await closed && !wrong.length, `and its window closes when you are done ${wrong.join(' | ')}`);
+
+  // Dibujos: un ícono que faltaba, y todo lo de esta prueba es un proyecto sano.
+  await nav(2); await tab('Dibujos'); await page.locator('button.chip').filter({ hasText: 'fire' }).click(); await page.waitForTimeout(80);
+  check(await title.inputValue() === 'fire', 'a missing battle icon is created from its name'); await save();
+  const files = readFiles(dir), errorsLeft = validate(parse(files), assetsOf(dir)).filter(x => x.level === 'error');
+  check(!errorsLeft.length, `the project is sound ${errorsLeft.map(x => x.text.en).join(' | ')}`);
+  const touched = Object.keys(files).filter(f => files[f] !== before[f]).sort().join();
+  check(touched === 'data/actors.json,data/enemies.json,data/graphics.json,data/items.json,data/skills.json,data/troops.json', `only the files that changed are written (${touched})`);
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setSize(960, 600); });
+  for (const [i, name] of [[2, 'actors'], [3, 'battle'], [4, 'items']] as const) { await nav(i); await page.waitForTimeout(250); await shot(page, `data-small-${name}`); check(await page.evaluate(() => { const m = document.querySelector('main')!, f = document.querySelector('.entry-form'); return m.scrollWidth <= m.clientWidth && (!f || (f.clientWidth > 240 && f.scrollWidth <= f.clientWidth)); }), `${name} fits in the smallest window`); }
+  check(!errors.length, `no errors while editing data ${errors.join(' | ')}`);
+  await kill(app);
+}
+
 async function looking() {
   const { app, page, errors, pick } = await launch('look', 'en');
   fs.mkdirSync(path.join(pick, 'nada'));
@@ -335,5 +441,5 @@ async function looking() {
   await kill(app);
 }
 
-try { await Promise.all(Object.entries({ working, making, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+try { await Promise.all(Object.entries({ working, making, data, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 process.exit(failures.length ? 1 : 0);

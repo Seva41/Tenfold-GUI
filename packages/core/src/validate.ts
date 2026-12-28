@@ -17,7 +17,8 @@ const REF_NAMES: Partial<Record<RefKind, L>> = {
 /** Sin archivo suenan igual, sintetizados: no son un error. */
 const SOFT: ReadonlySet<RefKind> = new Set<RefKind>(['music', 'sfx', 'flag', 'var', 'self', 'plate']);
 
-const FORMULA_ERRORS: Record<FormulaError['code'], L> = {
+/** Qué le pasa a una fórmula, en palabras. */
+export const FORMULA_ERRORS: Record<FormulaError['code'], L> = {
   unknownVar: l('no existe la variable', 'unknown variable'), unknownFunction: l('no existe la función', 'unknown function'), args: l('faltan o sobran valores en', 'wrong number of values in'),
   end: l('está incompleta', 'it is incomplete'), unexpected: l('sobra', 'unexpected'), deep: l('tiene demasiados niveles', 'too many levels'),
 };
