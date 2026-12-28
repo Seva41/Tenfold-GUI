@@ -1,0 +1,32 @@
+// Lo que escribe el reproductor y no está entre los textos del motor (`uiText`), en los dos idiomas.
+const ES = {
+  recovers: (who: string) => `${who} se recupera`, noEffect: 'No tendría efecto.', battleOnly: 'Solo sirve en combate.', cannotUse: (who: string) => `${who} no puede usarlo.`,
+  useOn: '¿En quién?', use: 'usar', see: 'ver', reserve: 'Reserva', expNext: (n: number) => `Faltan ${n} de experiencia`, maxLevel: 'Nivel máximo',
+  seen: (seen: number, won: number) => `Vistos ${seen} · Vencidos ${won}`, levelLife: (lv: number, hp: number) => `Nivel ${lv} · Vida ${hp}`,
+  weak: 'Débil a', resist: 'Resiste', missing: 'Por descubrir', drops: 'Suelta', ranks: { mini: 'MINI-JEFE', boss: 'JEFE', final: 'JEFE FINAL' },
+  defeat: 'El equipo ha caído...', noSave: 'No se puede guardar aquí.', free: 'Libre',
+  options: {
+    title: 'Opciones', master: ['Volumen general', 'Todo el sonido.'], music: ['Música', 'Volumen de la música.'], sfx: ['Efectos', 'Volumen de los efectos.'], mute: ['Silencio', 'Apaga todo el sonido.'],
+    run: ['Correr siempre', '{run} hace lo contrario.'], shake: ['Temblor de pantalla', 'Apágalo si marea.'], ambient: ['Animaciones del entorno', 'Agua, hojas, clima.'], fps: ['Límite de fps', 'Menos fps gastan menos batería.'],
+    fpsCounter: ['Contador de fps', 'Muestra los cuadros por segundo.'], buttons: ['Botones en pantalla', 'Los de las ayudas.'], fullscreen: ['Pantalla completa', ''],
+  },
+  buttons: { auto: 'Automático', keys: 'Teclado' } as Record<string, string>,
+  debug: { travel: 'Viajar a un mapa', noEncounters: 'Sin combates al azar', noclip: 'Atravesar paredes', heal: 'Curar al equipo', healed: 'Equipo curado', gold: '+500 de dinero', level: 'Subir un nivel', join: 'Sumar un personaje', item: 'Dar un objeto', battle: 'Pelear contra un grupo', flags: 'Interruptores', cutaway: 'Ver una cinemática', map: 'Mapa', money: 'Dinero' },
+};
+type Text = typeof ES;
+const EN: Text = {
+  recovers: who => `${who} recovers`, noEffect: 'It would have no effect.', battleOnly: 'Only useful in battle.', cannotUse: who => `${who} can’t use it.`,
+  useOn: 'On who?', use: 'use', see: 'view', reserve: 'Reserve', expNext: n => `${n} experience to go`, maxLevel: 'Maximum level',
+  seen: (seen, won) => `Seen ${seen} · Defeated ${won}`, levelLife: (lv, hp) => `Level ${lv} · HP ${hp}`,
+  weak: 'Weak to', resist: 'Resists', missing: 'Left to discover', drops: 'Drops', ranks: { mini: 'MINI-BOSS', boss: 'BOSS', final: 'FINAL BOSS' },
+  defeat: 'The party has fallen...', noSave: 'You can’t save here.', free: 'Unlimited',
+  options: {
+    title: 'Options', master: ['Master volume', 'All sound.'], music: ['Music', 'Music volume.'], sfx: ['Sound effects', 'Sound effect volume.'], mute: ['Mute', 'Turns all sound off.'],
+    run: ['Always run', '{run} does the opposite.'], shake: ['Screen shake', 'Turn it off if it makes you dizzy.'], ambient: ['Animated surroundings', 'Water, leaves, weather.'], fps: ['FPS limit', 'A lower limit saves battery.'],
+    fpsCounter: ['FPS counter', 'Shows frames per second.'], buttons: ['On-screen buttons', 'The ones in the hints.'], fullscreen: ['Fullscreen', ''],
+  },
+  buttons: { auto: 'Automatic', keys: 'Keyboard' },
+  debug: { travel: 'Travel to a map', noEncounters: 'No random battles', noclip: 'Walk through walls', heal: 'Heal the party', healed: 'Party healed', gold: '+500 money', level: 'Gain a level', join: 'Add a character', item: 'Give an item', battle: 'Fight a troop', flags: 'Switches', cutaway: 'Watch a cinematic', map: 'Map', money: 'Money' },
+};
+export const texts = (lang: 'es' | 'en'): Text => (lang === 'es' ? ES : EN);
+export type { Text };

@@ -1,0 +1,22 @@
+{
+  "maxLevel": 20,
+  "expToNext": "20 + level * 15",
+  "slots": [
+    { "id": "weapon", "name": "Weapon" },
+    { "id": "armor", "name": "Armor" },
+    { "id": "accessory", "name": "Accessory" }
+  ],
+  "statNames": {},
+  "enemyStats": {
+    "hp": "30 + level * 8",
+    "mp": 0,
+    "atk": "7 + level * 2",
+    "def": "4 + level",
+    "mag": "5 + level * 2",
+    "res": "3 + level",
+    "agi": "5 + level"
+  },
+  "enemyExp": "6 + level * 4",
+  "enemyGold": "3 + level * 2",
+  "zoneLevel": 1
+}

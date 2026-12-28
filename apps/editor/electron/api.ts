@@ -1,0 +1,37 @@
+// Lo que la ventana del editor le puede pedir al proceso principal: el contrato que comparten `main`, `preload` y la interfaz.
+import type { Files, Lang } from '@tenfold-gui/core';
+import type { SaveRequest, SaveResult } from './project-fs';
+
+export interface Opened { dir: string; files: Files; assets: string[]; /** Trabajo sin guardar de una vez anterior que se cerró mal. */ recovery: { at: number; files: Files } | null }
+export interface Recent { dir: string; name: string; at: number; exists: boolean }
+/** Acciones del menú de la app que resuelve la interfaz. */
+export type MenuCommand = 'new' | 'open' | 'example' | 'save' | 'undo' | 'redo' | 'play' | 'search' | 'settings' | 'close-project' | 'save-and-close';
+export type Template = 'starter' | 'village';
+
+export interface EditorApi {
+  platform: string;
+  /** Pregunta la carpeta y abre el proyecto que tenga. `null`: se canceló. */
+  open(): Promise<Opened | null>;
+  openRecent(dir: string): Promise<Opened | null>;
+  /** Vuelve a leer del disco el proyecto abierto. */
+  reload(): Promise<Opened>;
+  create(o: { template: Template; name: string; lang: Lang }): Promise<Opened | null>;
+  close(): Promise<void>;
+  save(r: SaveRequest): Promise<SaveResult>;
+  /** Guarda (o borra, con `null`) la copia de recuperación. */
+  recovery(files: Files | null): Promise<void>;
+  recents(): Promise<Recent[]>;
+  forgetRecent(dir: string): Promise<Recent[]>;
+  /** Abre el juego en su propia ventana, con lo que hay en pantalla aunque no esté guardado. */
+  play(bundle: string): Promise<void>;
+  reveal(): Promise<void>;
+  /** Nombre, idioma y si hay cambios sin guardar: para el título, los menús y el aviso al cerrar. */
+  status(s: { name: string | null; dirty: boolean; lang: Lang; theme: 'light' | 'dark' | 'system' }): Promise<void>;
+  /** Cierra la ventana sin preguntar (después de «Guardar y cerrar»). */
+  quit(): Promise<void>;
+  onCommand(fn: (c: MenuCommand) => void): () => void;
+  /** Alguien cambió la carpeta por fuera: archivos del proyecto que cambiaron y la lista de `assets/`. */
+  onOutside(fn: (e: { files: string[]; assets: string[] }) => void): () => void;
+  /** Un error del juego mientras se prueba. */
+  onPlayError(fn: (message: string) => void): () => void;
+}

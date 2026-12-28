@@ -1,0 +1,24 @@
+{
+  "slime": {
+    "level": 0,
+    "mult": {},
+    "actions": [{ "skill": "attack", "weight": 1 }],
+    "id": "slime",
+    "name": "Slime",
+    "weak": ["fire"],
+    "drop": { "item": "potion", "chance": 0.3 },
+    "art": { "image": "characters/starter.png", "x": 16, "y": 48, "w": 16, "h": 16 }
+  },
+  "slime_king": {
+    "level": 2,
+    "mult": { "hp": 1.8, "atk": 1.1 },
+    "actions": [{ "skill": "attack", "weight": 2 }, { "skill": "bite", "weight": 1 }],
+    "id": "slime_king",
+    "name": "Slime King",
+    "boss": true,
+    "rank": "boss",
+    "weak": ["fire"],
+    "phases": [{ "below": 0.5, "say": "The Slime King calls his court!", "summon": ["slime"] }],
+    "art": { "image": "characters/starter.png", "x": 16, "y": 48, "w": 16, "h": 16 }
+  }
+}

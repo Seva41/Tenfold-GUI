@@ -1,0 +1,16 @@
+// El puente entre la interfaz y el proceso principal: solo estas funciones, nada de Node ni de Electron.
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { EditorApi } from './api';
+
+const ask = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
+const on = (channel: string) => (fn: (v: never) => void) => {
+  const h = (_: IpcRendererEvent, v: unknown) => { fn(v as never); };
+  ipcRenderer.on(channel, h);
+  return () => { ipcRenderer.off(channel, h); };
+};
+contextBridge.exposeInMainWorld('editor', {
+  platform: process.platform,
+  open: ask('open'), openRecent: ask('openRecent'), reload: ask('reload'), create: ask('create'), close: ask('close'), save: ask('save'), recovery: ask('recovery'),
+  recents: ask('recents'), forgetRecent: ask('forgetRecent'), play: ask('play'), reveal: ask('reveal'), status: ask('status'), quit: ask('quit'),
+  onCommand: on('command'), onOutside: on('outside'), onPlayError: on('play-error'),
+} as unknown as EditorApi);

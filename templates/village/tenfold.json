@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "id": "example-village",
+  "name": "Example Village",
+  "version": "0.8",
+  "author": "",
+  "language": "en",
+  "screen": { "width": 960, "height": 540, "background": "#0b0f1a", "pixelArt": true },
+  "start": {
+    "map": 1,
+    "x": 4,
+    "y": 9,
+    "dir": "down",
+    "party": ["ana"],
+    "gold": 0,
+    "items": {},
+    "maxActive": 4,
+    "intro": "{move} to walk, {ok} to talk and examine, {menu} for the menu."
+  },
+  "save": { "slots": 3, "autosave": true },
+  "plugins": []
+}

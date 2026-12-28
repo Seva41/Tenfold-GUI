@@ -1,0 +1,20 @@
+{
+  "ana": {
+    "id": "ana",
+    "name": "Ana",
+    "role": "Swordswoman",
+    "base": { "hp": 60, "mp": 12, "atk": 12, "def": 8, "mag": 5, "res": 5, "agi": 9 },
+    "growth": { "hp": 9, "mp": 2, "atk": 3, "def": 2, "mag": 1, "res": 1, "agi": 1 },
+    "learn": [[1, "double_cut"]],
+    "character": "ana"
+  },
+  "leo": {
+    "id": "leo",
+    "name": "Leo",
+    "role": "Mage",
+    "base": { "hp": 42, "mp": 24, "atk": 6, "def": 5, "mag": 12, "res": 8, "agi": 8 },
+    "growth": { "hp": 6, "mp": 4, "atk": 1, "def": 1, "mag": 3, "res": 2, "agi": 1 },
+    "learn": [[1, "fire"], [3, "heal"]],
+    "character": "leo"
+  }
+}

@@ -1,0 +1,191 @@
+// El estado del editor: el proyecto abierto, su historia para deshacer y dónde está mirando quien lo usa. Todo cambio al
+// proyecto pasa por `change`: así se puede deshacer, se revisa y queda en la copia de recuperación.
+import { changes, makeBundle, parse, ProjectError, serialize, validate, type Files, type L, type Lang, type Problem, type Project } from '@tenfold-gui/core';
+import { applyPatches, enablePatches, produceWithPatches, setAutoFreeze, type Draft, type Patch } from 'immer';
+import { create } from 'zustand';
+import type { Opened, Recent, Template } from '../../electron/api';
+import { api } from './api';
+import { S } from './strings';
+
+enablePatches();
+setAutoFreeze(true);
+
+export type SectionId = 'project' | 'maps' | 'actors' | 'battle' | 'items' | 'story' | 'interface' | 'sound' | 'cutaways' | 'plugins' | 'settings';
+export type SettingsTab = 'game' | 'options' | 'editor';
+export type Theme = 'system' | 'light' | 'dark';
+/** Un cambio en la historia. Los seguidos con la misma `key` (escribir en un campo) son uno solo. */
+interface Entry { label: L; patches: Patch[]; inverse: Patch[]; key?: string; at: number }
+export interface Notice { id: number; text: L; tone: 'info' | 'error' }
+
+interface State {
+  lang: Lang; theme: Theme;
+  recents: Recent[];
+  project: Project | null;
+  dir: string;
+  /** Los archivos tal como están en el disco. */
+  disk: Files;
+  assets: ReadonlySet<string>;
+  /** Cambia cada vez que cambia `assets/`: vuelve a pedir los dibujos. */
+  assetsAt: number;
+  past: Entry[]; future: Entry[];
+  /** El último cambio que ya está en el disco. */
+  saved: Entry | null | 'never';
+  savedAt: number | null;
+  problems: Problem[];
+  playErrors: string[];
+  outside: string[];
+  recovery: Opened['recovery'];
+  section: SectionId; tab: SettingsTab;
+  /** Campo al que hay que llevar la vista (`manifest/start/map`). */
+  focus: string | null;
+  palette: boolean; problemsOpen: boolean; creating: Template | null;
+  conflict: string[];
+  notices: Notice[];
+}
+
+const pref = <T extends string>(key: string, allowed: readonly T[], or: T): T => { const v = localStorage.getItem(key) as T | null; return v && allowed.includes(v) ? v : or; };
+const blank = { project: null, dir: '', disk: {}, assets: new Set<string>(), assetsAt: 0, past: [], future: [], saved: null, savedAt: null, problems: [], playErrors: [], outside: [], recovery: null, section: 'project', tab: 'game', focus: null, palette: false, problemsOpen: false, conflict: [] } satisfies Partial<State>;
+
+export const useStore = create<State>(() => ({
+  ...blank, lang: pref('lang', ['es', 'en'], navigator.language.startsWith('es') ? 'es' : 'en'), theme: pref('theme', ['system', 'light', 'dark'], 'system'), recents: [], creating: null, notices: [],
+}));
+const get = useStore.getState, set = useStore.setState;
+
+export const isDirty = (s: State) => !!s.project && s.saved !== (s.past.at(-1) ?? null);
+
+// ---------- Avisos ----------
+
+let notices = 0;
+export function notify(text: L, tone: Notice['tone'] = 'info') {
+  const id = ++notices;
+  set(s => ({ notices: [...s.notices.slice(-2), { id, text, tone }] }));
+  setTimeout(() => { set(s => ({ notices: s.notices.filter(n => n.id !== id) })); }, tone === 'error' ? 8000 : 3000);
+}
+const both = (s: string): L => ({ es: s, en: s });
+/** Un error en palabras de quien usa el editor. */
+function explain(e: unknown): L {
+  if (e instanceof ProjectError) return S.projectError[e.code](e.file);
+  return both(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e));
+}
+async function attempt<T>(run: () => Promise<T>): Promise<T | undefined> { try { return await run(); } catch (e) { console.error(e); notify(explain(e), 'error'); return undefined; } }
+
+// ---------- Cambios ----------
+
+const MERGE_MS = 1000, MAX_UNDO = 500;
+export function change(label: L, recipe: (p: Draft<Project>) => void, key?: string) {
+  const s = get();
+  if (!s.project) return;
+  const [project, patches, inverse] = produceWithPatches(s.project, recipe);
+  if (!patches.length) return;
+  const top = s.past.at(-1), at = Date.now();
+  // El que ya está guardado no se toca: si no, el proyecto parecería guardado con un cambio de más.
+  const joins = !!top && !!key && top.key === key && at - top.at < MERGE_MS && top !== s.saved;
+  const entry: Entry = joins ? { ...top, patches: [...top.patches, ...patches], inverse: [...inverse, ...top.inverse], at } : { label, patches, inverse, key, at };
+  const past = [...(joins ? s.past.slice(0, -1) : s.past), entry], cut = past.length > MAX_UNDO;
+  // Si lo guardado queda más atrás de lo que se puede deshacer, ya no se puede volver a ello.
+  set({ project, past: past.slice(-MAX_UNDO), future: [], ...(cut && (s.saved === null || s.saved === past[0]) ? { saved: 'never' as const } : {}) });
+}
+export function undo() {
+  const { project, past, future } = get(), e = past.at(-1);
+  if (project && e) set({ project: applyPatches(project, e.inverse), past: past.slice(0, -1), future: [e, ...future] });
+}
+export function redo() {
+  const { project, past, future } = get(), e = future[0];
+  if (project && e) set({ project: applyPatches(project, e.patches), past: [...past, e], future: future.slice(1) });
+}
+
+// ---------- Abrir, guardar, jugar ----------
+
+function show(o: Opened) {
+  const project = parse(o.files);
+  set({ ...blank, project, dir: o.dir, disk: o.files, assets: new Set(o.assets), assetsAt: Date.now(), recovery: o.recovery, creating: null });
+}
+/** Lo que no se guardó se pierde al abrir otro: primero se pregunta. */
+const leave = () => !isDirty(get()) || window.confirm(S.leave[get().lang]);
+
+export const openProject = () => attempt(async () => { if (!leave()) return; const o = await api.open(); if (o) show(o); });
+export const openRecent = (dir: string) => attempt(async () => { if (!leave()) return; const o = await api.openRecent(dir); if (o) show(o); });
+export const createProject = (o: { template: Template; name: string; lang: Lang }) => attempt(async () => { if (!leave()) return; const r = await api.create(o); if (r) show(r); });
+export const loadRecents = () => attempt(async () => { set({ recents: await api.recents() }); });
+export const forgetRecent = (dir: string) => attempt(async () => { set({ recents: await api.forgetRecent(dir) }); });
+export const closeProject = () => attempt(async () => { if (!leave()) return; await api.recovery(null); await api.close(); set(blank); await loadRecents(); });
+export const reload = () => attempt(async () => { const { section, tab } = get(); show(await api.reload()); set({ section, tab }); });
+
+export const save = (force = false): Promise<boolean> => attempt(async () => {
+  const s = get();
+  if (!s.project) return false;
+  const top = s.past.at(-1) ?? null, { write, remove } = changes(s.disk, s.project), r = await api.save({ write, remove, force });
+  if (!r.ok) { set({ conflict: r.conflicts }); return false; }
+  const disk = { ...s.disk, ...write };
+  for (const f of remove) delete disk[f];
+  set({ disk, saved: top, savedAt: Date.now(), conflict: [], outside: [], recovery: null });
+  return true;
+}).then(ok => ok ?? false);
+
+export const play = () => attempt(async () => {
+  const { project } = get();
+  if (!project) return;
+  set({ playErrors: [] });
+  await api.play(makeBundle(project, { dev: true }));
+});
+
+export function recover() {
+  const { recovery } = get();
+  if (!recovery) return;
+  try { set({ project: parse(recovery.files), past: [], future: [], saved: 'never', recovery: null }); } catch (e) { notify(explain(e), 'error'); }
+}
+export const discardRecovery = () => attempt(async () => { await api.recovery(null); set({ recovery: null }); });
+
+export const setLang = (lang: Lang) => { localStorage.setItem('lang', lang); set({ lang }); };
+export const setTheme = (theme: Theme) => { localStorage.setItem('theme', theme); set({ theme }); };
+export const go = (section: SectionId, more: Partial<Pick<State, 'tab' | 'focus'>> = {}) => { set({ section, palette: false, focus: null, ...more }); };
+
+// ---------- Lo que se mantiene al día solo ----------
+
+let checking: ReturnType<typeof setTimeout> | undefined, copying: ReturnType<typeof setTimeout> | undefined;
+useStore.subscribe((s, before) => {
+  if (s.project !== before.project || s.assets !== before.assets) {
+    clearTimeout(checking);
+    checking = setTimeout(() => { const { project, assets } = get(); set({ problems: project ? validate(project, assets) : [] }); }, before.project ? 250 : 0);
+  }
+  if (s.project !== before.project && s.dir === before.dir && isDirty(s)) {
+    clearTimeout(copying);
+    copying = setTimeout(() => { const n = get(); if (n.project && isDirty(n)) void api.recovery(serialize(n.project)).catch(console.error); }, 2000);
+  }
+  if (!s.project || s.saved !== before.saved) clearTimeout(copying);
+  const now = { name: s.project?.manifest.name ?? null, dirty: isDirty(s), lang: s.lang, theme: s.theme };
+  if (now.name !== (before.project?.manifest.name ?? null) || now.dirty !== isDirty(before) || s.lang !== before.lang || s.theme !== before.theme) void api.status(now);
+});
+
+/** Conecta el menú de la app y los avisos del proceso principal. */
+export function connect(): () => void {
+  const s = get();
+  void api.status({ name: s.project?.manifest.name ?? null, dirty: isDirty(s), lang: s.lang, theme: s.theme });
+  void loadRecents();
+  const off = [
+    api.onCommand(c => {
+      const open = !!get().project;
+      switch (c) {
+        case 'new': set({ creating: 'starter' }); break;
+        case 'example': set({ creating: 'village' }); break;
+        case 'open': void openProject(); break;
+        case 'save': void save(); break;
+        case 'undo': undo(); break;
+        case 'redo': redo(); break;
+        case 'play': void play(); break;
+        case 'search': if (open) set(x => ({ palette: !x.palette })); break;
+        case 'settings': if (open) go('settings'); break;
+        case 'close-project': void closeProject(); break;
+        case 'save-and-close': void save().then(ok => { if (ok) void api.quit(); }); break;
+      }
+    }),
+    api.onOutside(({ files, assets }) => {
+      set({ assets: new Set(assets), assetsAt: Date.now() });
+      if (!files.length) return;
+      // Sin nada pendiente, lo de afuera es lo que vale.
+      if (!isDirty(get())) void reload().then(() => { notify(S.reloaded); }); else set({ outside: files });
+    }),
+    api.onPlayError(m => { set(x => ({ playErrors: [...x.playErrors, m].slice(-20) })); }),
+  ];
+  return () => { off.forEach(f => { f(); }); };
+}

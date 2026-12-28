@@ -1,0 +1,12 @@
+{
+  "name": "@tenfold-gui/player",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*.ts" },
+  "dependencies": {
+    "@tenfold-gui/core": "*",
+    "phaser": "^4.3.0",
+    "tenfold-engine": "https://codeload.github.com/Seva41/tenfold/tar.gz/4dc46c346168f174b3a0173d8961402d47e1acd5"
+  }
+}

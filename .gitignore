@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+shots/
+.DS_Store
+player-shots/
+editor-shots/

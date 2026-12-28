@@ -1,0 +1,18 @@
+{
+  "tile": 16,
+  "frame": { "w": 16, "h": 16 },
+  "characters": {
+    "ana": { "image": "characters/starter.png", "row": 0 },
+    "leo": { "image": "characters/starter.png", "row": 1 },
+    "elder": { "image": "characters/starter.png", "row": 2 },
+    "slime": { "image": "characters/starter.png", "row": 3 },
+    "chest": { "image": "characters/starter.png", "row": 4, "object": true },
+    "chestOpen": { "image": "characters/starter.png", "row": 5, "object": true },
+    "block": { "image": "characters/starter.png", "row": 6, "object": true },
+    "sign": { "image": "characters/starter.png", "row": 7, "object": true }
+  },
+  "faces": {},
+  "icons": {},
+  "layout": { "framesPerDir": 3, "lift": 0, "frameDy": 0, "shadowDy": 7 },
+  "shadow": "characters/shadow.png"
+}

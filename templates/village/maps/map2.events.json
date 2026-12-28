@@ -1,0 +1,40 @@
+[
+  {
+    "id": 1,
+    "name": "Exit",
+    "x": 4,
+    "y": 5,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "none" },
+        "trigger": "touch",
+        "priority": "below",
+        "through": false,
+        "move": "fixed",
+        "cmds": [{ "t": "transfer", "map": 1, "x": 4, "y": 5, "dir": "down" }]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Bed",
+    "x": 2,
+    "y": 2,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "none" },
+        "trigger": "action",
+        "priority": "below",
+        "through": false,
+        "move": "fixed",
+        "cmds": [
+          { "t": "say", "text": "You rest for a while. Everyone recovers their HP and MP." },
+          { "t": "healAll" },
+          { "t": "save" }
+        ]
+      }
+    ]
+  }
+]

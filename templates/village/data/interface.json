@@ -1,0 +1,22 @@
+{
+  "theme": {},
+  "menu": [
+    { "id": "items", "label": "Items" },
+    { "id": "equip", "label": "Equipment" },
+    { "id": "formation", "label": "Formation" },
+    { "id": "bestiary", "label": "Bestiary" },
+    { "id": "options", "label": "Options" },
+    { "id": "save", "label": "Save" },
+    { "id": "load", "label": "Load" },
+    { "id": "title", "label": "Return to title" },
+    { "id": "close", "label": "Close" }
+  ],
+  "itemTabs": [
+    { "name": "Items", "kinds": ["item"], "empty": "You have no items." },
+    { "name": "Gear", "kinds": ["weapon", "armor", "accessory"], "empty": "You have no gear." },
+    { "name": "Key", "kinds": ["key"], "empty": "You have no key items." }
+  ],
+  "options": ["master", "music", "sfx", "mute", "run", "shake", "ambient", "fps", "fpsCounter", "buttons", "fullscreen"],
+  "zoneBanner": true,
+  "fixed": ["ana"]
+}

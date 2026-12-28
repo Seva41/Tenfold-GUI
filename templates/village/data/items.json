@@ -1,0 +1,20 @@
+{
+  "potion": {
+    "id": "potion",
+    "name": "Potion",
+    "desc": "Restores 40 HP.",
+    "price": 20,
+    "kind": "item",
+    "target": "ally",
+    "effects": [{ "e": "heal", "flat": 40 }]
+  },
+  "sword": {
+    "id": "sword",
+    "name": "Wooden Sword",
+    "desc": "",
+    "price": 50,
+    "kind": "weapon",
+    "bonus": { "atk": 4 },
+    "users": ["ana"]
+  }
+}

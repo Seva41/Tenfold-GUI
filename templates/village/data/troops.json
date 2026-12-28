@@ -1,0 +1,5 @@
+{
+  "slimes": { "name": "Two slimes", "members": [{ "enemy": "slime" }, { "enemy": "slime" }] },
+  "slime": { "name": "A slime", "members": [{ "enemy": "slime" }] },
+  "king": { "name": "Slime King", "members": [{ "enemy": "slime_king" }] }
+}

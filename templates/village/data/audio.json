@@ -1,0 +1,12 @@
+{
+  "music": {},
+  "zones": {},
+  "sfx": {},
+  "cues": {},
+  "ui": {},
+  "volume": { "music": 0.45, "master": 0.78 },
+  "zoneAliases": {},
+  "preloadZones": [],
+  "sfxAliases": [],
+  "songs": {}
+}

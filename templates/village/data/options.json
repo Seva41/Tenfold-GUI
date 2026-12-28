@@ -1,0 +1,18 @@
+{
+  "map": { "zoom": 3 },
+  "defaults": {
+    "master": 10,
+    "music": 8,
+    "sfx": 8,
+    "mute": false,
+    "run": false,
+    "shake": true,
+    "ambient": true,
+    "fps": 0,
+    "fpsCounter": false
+  },
+  "fpsChoices": [0, 30, 60, 120],
+  "brushStep": 2,
+  "keys": {},
+  "debug": true
+}

@@ -1,0 +1,45 @@
+{
+  "attack": {
+    "id": "attack",
+    "name": "Attack",
+    "desc": "A simple hit.",
+    "mp": 0,
+    "target": "enemy",
+    "effects": [{ "e": "dmg", "stat": "atk", "power": 1 }]
+  },
+  "double_cut": {
+    "id": "double_cut",
+    "name": "Double Cut",
+    "desc": "Two hits.",
+    "mp": 4,
+    "target": "enemy",
+    "breaks": 1,
+    "effects": [{ "e": "dmg", "stat": "atk", "power": 0.7, "hits": 2 }]
+  },
+  "fire": {
+    "id": "fire",
+    "name": "Fire",
+    "desc": "Burns one enemy.",
+    "mp": 5,
+    "target": "enemy",
+    "magic": true,
+    "effects": [{ "e": "dmg", "stat": "mag", "power": 1.6, "element": "fire" }]
+  },
+  "heal": {
+    "id": "heal",
+    "name": "Heal",
+    "desc": "Restores HP.",
+    "mp": 4,
+    "target": "ally",
+    "magic": true,
+    "effects": [{ "e": "heal", "power": 1.2 }]
+  },
+  "bite": {
+    "id": "bite",
+    "name": "Bite",
+    "desc": "",
+    "mp": 0,
+    "target": "enemy",
+    "effects": [{ "e": "dmg", "stat": "atk", "power": 1.3 }]
+  }
+}

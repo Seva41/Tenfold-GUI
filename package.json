@@ -1,0 +1,35 @@
+{
+  "name": "tenfold-gui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Visual editor for Tenfold Engine games, for macOS and Windows",
+  "author": "Sebastian Dinator",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build:player && npm run dev -w @tenfold-gui/editor",
+    "build": "npm run build:player && npm run build -w @tenfold-gui/editor",
+    "build:player": "vite build packages/player",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:editor": "tsx tools/check-editor.ts",
+    "check:player": "tsx tools/check-player.ts",
+    "check": "npm run typecheck && npm run test",
+    "start": "npm start -w @tenfold-gui/editor"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

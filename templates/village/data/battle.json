@@ -1,0 +1,6 @@
+{
+  "config": {},
+  "fx": {},
+  "lessons": {},
+  "onDefeat": { "mode": "heal", "text": "The party falls... and wakes up in the village." }
+}

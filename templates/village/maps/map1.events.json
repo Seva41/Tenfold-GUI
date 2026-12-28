@@ -1,0 +1,273 @@
+[
+  {
+    "id": 1,
+    "name": "Elder",
+    "x": 8,
+    "y": 6,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "char", "key": "elder", "dir": "down" },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "random",
+        "cmds": [
+          { "t": "say", "text": "Hello, \\N[1]. Slimes are roaming the tall grass up north.", "who": "Elder" },
+          { "t": "say", "text": "Want some advice?", "who": "Elder" },
+          {
+            "t": "choice",
+            "options": ["Yes", "No"],
+            "cancel": 1,
+            "branches": [
+              [
+                { "t": "say", "text": "\\C[2]Fire\\C[0] hurts them a lot. Leo knows how to use it.", "who": "Elder" },
+                { "t": "flag", "name": "Advice", "v": true }
+              ],
+              [{ "t": "say", "text": "As you wish. Take care.", "who": "Elder" }]
+            ]
+          }
+        ]
+      },
+      {
+        "conds": [{ "k": "flag", "name": "KingDefeated", "v": true }],
+        "graphic": { "kind": "char", "key": "elder", "dir": "down" },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "cmds": [{ "t": "say", "text": "You beat the Slime King! The village is safe.", "who": "Elder" }]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Leo",
+    "x": 13,
+    "y": 8,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "char", "key": "leo", "dir": "left" },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "cmds": [
+          { "t": "say", "text": "Going after the Slime King? I'm coming with you.", "who": "Leo" },
+          { "t": "party", "actor": "leo", "add": true },
+          { "t": "say", "text": "Leo joins the party." },
+          { "t": "self", "key": "A", "v": true }
+        ]
+      },
+      {
+        "conds": [{ "k": "self", "key": "A", "v": true }],
+        "graphic": { "kind": "none" },
+        "trigger": "action",
+        "priority": "below",
+        "through": false,
+        "move": "fixed",
+        "cmds": []
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Chest",
+    "x": 6,
+    "y": 11,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "char", "key": "chest", "dir": "down" },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "cmds": [
+          { "t": "item", "id": "potion", "n": 2 },
+          { "t": "say", "text": "You find 2 \\C[3]Potions\\C[0]." },
+          { "t": "self", "key": "A", "v": true }
+        ]
+      },
+      {
+        "conds": [{ "k": "self", "key": "A", "v": true }],
+        "graphic": { "kind": "char", "key": "chestOpen", "dir": "down" },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "cmds": [{ "t": "say", "text": "It's empty." }]
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "House entrance",
+    "x": 4,
+    "y": 4,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "none" },
+        "trigger": "touch",
+        "priority": "below",
+        "through": false,
+        "move": "fixed",
+        "cmds": [{ "t": "transfer", "map": 2, "x": 4, "y": 4, "dir": "up" }]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Block",
+    "x": 14,
+    "y": 6,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "char", "key": "block", "dir": "down" },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "push": true,
+        "cmds": []
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Plate",
+    "x": 15,
+    "y": 7,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "none" },
+        "trigger": "action",
+        "priority": "below",
+        "through": false,
+        "move": "fixed",
+        "plate": "Bridge",
+        "cmds": []
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Rock",
+    "x": 20,
+    "y": 12,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "tile", "gid": 14 },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "cmds": [{ "t": "say", "text": "A rock blocks the path. Maybe the stone plate is good for something." }]
+      },
+      {
+        "conds": [{ "k": "flag", "name": "RockGone", "v": true }],
+        "graphic": { "kind": "none" },
+        "trigger": "action",
+        "priority": "below",
+        "through": false,
+        "move": "fixed",
+        "cmds": []
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Slime King",
+    "x": 20,
+    "y": 13,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "char", "key": "slime", "dir": "down" },
+        "trigger": "touch",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "cmds": [
+          { "t": "say", "text": "Blub! Nobody gets past me!", "who": "Slime King" },
+          {
+            "t": "battle",
+            "troop": "king",
+            "canEscape": false,
+            "canLose": true,
+            "win": [
+              { "t": "flag", "name": "KingDefeated", "v": true },
+              { "t": "say", "text": "The Slime King bounces away." }
+            ],
+            "lose": [
+              {
+                "t": "say",
+                "text": "Better come back with more experience. There are slimes to train on in the tall grass up north.",
+                "who": "Elder"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "conds": [{ "k": "flag", "name": "KingDefeated", "v": true }],
+        "graphic": { "kind": "none" },
+        "trigger": "action",
+        "priority": "below",
+        "through": false,
+        "move": "fixed",
+        "cmds": []
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Sign",
+    "x": 11,
+    "y": 6,
+    "pages": [
+      {
+        "conds": [],
+        "graphic": { "kind": "char", "key": "sign", "dir": "down" },
+        "trigger": "action",
+        "priority": "same",
+        "through": false,
+        "move": "fixed",
+        "cmds": [
+          { "t": "say", "text": "\"North: tall grass. East: path to the Slime King.\"<br>{menu} opens the menu." }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "The rock breaks",
+    "x": 21,
+    "y": 0,
+    "pages": [
+      {
+        "conds": [{ "k": "flag", "name": "Bridge", "v": true }],
+        "graphic": { "kind": "none" },
+        "priority": "below",
+        "through": true,
+        "move": "fixed",
+        "trigger": "auto",
+        "cmds": [{ "t": "cutaway", "id": "rock" }, { "t": "flag", "name": "RockGone", "v": true }]
+      },
+      {
+        "conds": [{ "k": "flag", "name": "RockGone", "v": true }],
+        "graphic": { "kind": "none" },
+        "priority": "below",
+        "through": true,
+        "move": "fixed",
+        "trigger": "action",
+        "cmds": []
+      }
+    ]
+  }
+]

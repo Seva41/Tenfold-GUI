@@ -1,0 +1,8 @@
+{
+  "name": "@tenfold-gui/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
+  "dependencies": { "tenfold-engine": "https://codeload.github.com/Seva41/tenfold/tar.gz/4dc46c346168f174b3a0173d8961402d47e1acd5" }
+}

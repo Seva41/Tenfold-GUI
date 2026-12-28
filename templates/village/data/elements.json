@@ -1,0 +1,7 @@
+{
+  "phys": { "name": "Physical", "color": "#dfe4ee" },
+  "fire": { "name": "Fire", "color": "#ff7a3a" },
+  "ice": { "name": "Ice", "color": "#7fdcff" },
+  "bolt": { "name": "Bolt", "color": "#ffe14a" },
+  "dark": { "name": "Dark", "color": "#b57cff" }
+}

@@ -1,0 +1,4 @@
+{
+  "styles": { "big": { "size": 40, "color": "#ffffff" }, "line": { "size": 24, "color": "#ffffff" } },
+  "lines": [["big", "Example Village"], "gap", ["line", "Made with Tenfold Engine"]]
+}

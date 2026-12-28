@@ -1,0 +1,6 @@
+{
+  "stun": { "name": "stun", "interrupts": true, "guardAfter": true, "skip": "{name} is stunned.", "color": "#ffe066" },
+  "sleep": { "name": "sleep", "wakesOnHit": true, "interrupts": true, "skip": "{name} is asleep.", "color": "#a8b8ff" },
+  "mute": { "name": "silence", "blocksMagic": true, "color": "#c9a0ff" },
+  "poison": { "name": "poison", "dot": { "pct": 0.06, "bossPct": 0.02 }, "color": "#9be37b" }
+}
