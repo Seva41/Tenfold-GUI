@@ -5,6 +5,8 @@ import { l, type L, type RefKind } from './fields';
 import { checkFormula, type Expr, type FormulaError } from './formula';
 import { mapIds, type Project } from './project';
 import { eachRef, FILE_REFS, idsOf } from './refs';
+import { PLUGIN_ID } from './plugins';
+import { songErrors } from './song';
 import { commandsOf, walkProject, type Path } from './walk';
 
 export interface Problem { level: 'error' | 'warn'; code: string; text: L; path: Path; /** Casilla, si es de un mapa. */ at?: { map: number; x: number; y: number } }
@@ -46,7 +48,8 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   eachRef(p, u => {
     if (SOFT.has(u.kind)) return;
     if (FILE_REFS.has(u.kind)) {
-      if (assets && !assets.has(u.id)) add('error', 'file', `Falta el archivo «${u.id}»`, `The file “${u.id}” is missing`, u.path, cell(u.path));
+      // El archivo de una canción del compositor se escribe solo al guardar o jugar.
+      if (assets && !assets.has(u.id) && !(u.path[1] === 'audio' && u.path[2] === 'music' && Object.hasOwn(p.data.audio.songs, String(u.path[3])))) add('error', 'file', `Falta el archivo «${u.id}»`, `The file “${u.id}” is missing`, u.path, cell(u.path));
       return;
     }
     // Un objetivo es un evento del mismo mapa; en un evento común no se sabe de cuál.
@@ -57,7 +60,10 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   });
 
   // Fórmulas y comandos
-  const commands = commandsOf(p);
+  const commands = commandsOf(p), off = new Set(Object.keys(p.plugins).filter(id => !p.manifest.plugins.includes(id)));
+  const asleep = (v: unknown, path: Path) => {
+    if (off.size && Array.isArray(v)) v.forEach((c: { t?: string } | null, i) => { const id = String(c?.t ?? '').split(':')[0]; if (off.has(id)) add('warn', 'plugin-off', `Este comando es de «${p.plugins[id].name}», que está apagado`, `This command belongs to “${p.plugins[id].name}”, which is turned off`, [...path, i], cell(path)); });
+  };
   const unknown = (v: unknown, path: Path) => {
     if (Array.isArray(v)) v.forEach((c: { t?: string } | null, i) => { if (!c?.t || !commands[c.t]) add('error', 'command', `Comando desconocido: ${c?.t ?? '?'}`, `Unknown command: ${c?.t ?? '?'}`, [...path, i], cell(path)); });
   };
@@ -65,13 +71,21 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
     if (field.kind === 'formula') {
       const e = checkFormula(value as Expr, field.vars);
       if (e) { const why = FORMULA_ERRORS[e.code]; add('error', 'formula', `Fórmula: ${why.es}${e.token && ` «${e.token}»`}`, `Formula: ${why.en}${e.token && ` “${e.token}”`}`, path); }
-    } else if (field.kind === 'commands') unknown(value, path);
-    else if (field.kind === 'branches' && Array.isArray(value)) value.forEach((b, i) => { unknown(b, [...path, i]); });
+    } else if (field.kind === 'commands') { unknown(value, path); asleep(value, path); }
+    else if (field.kind === 'branches' && Array.isArray(value)) value.forEach((b, i) => { unknown(b, [...path, i]); asleep(b, [...path, i]); });
     else if (field.kind === 'ref' && field.ref === 'map' && path[0] !== 'manifest' && typeof owner.x === 'number' && typeof owner.y === 'number') {
       const m = p.maps[Number(value)]?.meta;
       if (m && (owner.x >= m.width || owner.y >= m.height)) add('error', 'place', `El destino queda fuera de «${m.name}»`, `The destination is outside “${m.name}”`, path, cell(path));
     } else if (field.kind === 'ref' && !field.optional && value === '' && !SOFT.has(field.ref)) add('warn', 'empty', `Sin elegir: ${field.label.es}`, `Not chosen: ${field.label.en}`, path, cell(path));
   });
+
+  // Plugins y canciones
+  p.manifest.plugins.forEach(id => { if (!Object.hasOwn(p.plugins, id)) add('error', 'plugin', `Falta el plugin «${id}»`, `The plugin “${id}” is missing`, ['plugins', id]); });
+  for (const id of Object.keys(p.plugins)) if (!PLUGIN_ID.test(id)) add('error', 'plugin-id', `La carpeta del plugin «${id}» solo puede llevar minúsculas, números y guiones`, `The folder of the plugin “${id}” can only have lowercase letters, numbers and dashes`, ['plugins', id]);
+  for (const [id, s] of Object.entries(p.data.audio.songs)) for (const e of songErrors(s)) {
+    const n = e.section + 1, [es, en] = e.what === 'chord' ? [`acorde desconocido «${e.text}»`, `unknown chord “${e.text}”`] : e.what === 'bar' ? ['un compás de la melodía está mal escrito', 'a melody bar is malformed'] : ['no tiene compases', 'it has no bars'];
+    add('error', 'song', `Canción «${id}», sección ${n}: ${es}`, `Song “${id}”, section ${n}: ${en}`, ['data', 'audio', 'songs', id, e.part, e.section]);
+  }
 
   // Inicio
   const start = p.manifest.start, map = p.maps[start.map];

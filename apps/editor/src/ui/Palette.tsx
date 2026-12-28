@@ -1,15 +1,15 @@
 // Buscar y hacer (Cmd/Ctrl+K): secciones, mapas, eventos, fichas, ajustes y acciones, todo en una lista.
 import { DOC_NAMES, DOCS, l, mapIds, MANIFEST_FIELDS, OPTIONS_FIELDS, type Fields, type ImageArt, type L, type Path, type Project, type RefKind } from '@tenfold-gui/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DOC_LABELS, S, SECTIONS } from '../lib/strings';
-import { closeProject, go, openProject, play, redo, save, setTheme, undo, useStore, type SectionId } from '../lib/store';
+import { DOC_LABELS, S, SECTION_TABS, SECTIONS } from '../lib/strings';
+import { closeProject, go, openProject, play, redo, save, setTheme, undo, useStore, type SectionId, type State } from '../lib/store';
 import { plain, score } from '../lib/search';
 import { nameOf } from '../lib/values';
 import { openMap, reveal } from '../lib/work';
 import { artOf, Sprite, useProject, useT } from './bits';
 
 interface Hit { key: string; name: string; kind: string; art?: ImageArt | null; run: () => void }
-const T = { action: l('Acción', 'Action'), section: l('Sección', 'Section'), map: l('Mapa', 'Map'), event: l('Evento', 'Event'), setting: l('Ajuste', 'Setting'), open: l('Abrir otro proyecto', 'Open another project'), close: l('Cerrar el proyecto', 'Close the project'), light: l('Tema claro', 'Light theme'), dark: l('Tema oscuro', 'Dark theme') };
+const T = { action: l('Acción', 'Action'), section: l('Sección', 'Section'), map: l('Mapa', 'Map'), event: l('Evento', 'Event'), plugin: l('Plugin', 'Plugin'), setting: l('Ajuste', 'Setting'), open: l('Abrir otro proyecto', 'Open another project'), close: l('Cerrar el proyecto', 'Close the project'), light: l('Tema claro', 'Light theme'), dark: l('Tema oscuro', 'Dark theme') };
 
 function settingHits(fields: Fields, path: Path, tab: 'game' | 'options', t: (x: L) => string): Hit[] {
   return Object.entries(fields).flatMap(([k, f]): Hit[] => (f.kind === 'internal' ? [] : f.kind === 'object' ? settingHits(f.fields, [...path, k], tab, t) : [{ key: [...path, k].join('/'), name: t(f.label), kind: t(T.setting), run: () => { go('settings', { tab, focus: [...path, k].join('/') }); } }]));
@@ -19,8 +19,11 @@ function index(p: Project, t: (x: L) => string): Hit[] {
   return [
     ...([[S.play, () => { void play(); }], [S.save, () => { void save(); }], [S.undo, undo], [S.redo, redo], [T.open, () => { void openProject(); }], [T.close, () => { void closeProject(); }], [T.light, () => { setTheme('light'); }], [T.dark, () => { setTheme('dark'); }]] as const).map(([name, run]) => ({ key: `do:${name.en}`, name: t(name), kind: t(T.action), run })),
     ...sections.map(id => ({ key: `go:${id}`, name: t(SECTIONS[id].name), kind: t(T.section), run: () => { go(id); } })),
+    ...Object.entries(SECTION_TABS).flatMap(([id, tabs]) => (Object.entries(tabs) as [State['tab'], L][]).map(([tab, name]) => ({ key: `tab:${id}/${tab}`, name: t(name), kind: t(SECTIONS[id as SectionId].name), run: () => { go(id as SectionId, { tab }); } }))),
     ...mapIds(p).flatMap(id => [{ key: `map:${id}`, name: p.maps[id].meta.name, kind: t(T.map), run: () => { go('maps'); openMap(id); } }, ...p.maps[id].events.map((e, i) => ({ e, i })).filter(({ e }) => e.name).map(({ e, i }) => ({ key: `event:${id}:${e.id}`, name: e.name, kind: `${t(T.event)}, ${p.maps[id].meta.name}`, run: () => { reveal(['maps', id, 'events', i]); } }))]),
     ...DOC_NAMES.flatMap(doc => (DOCS[doc].shape === 'many' ? Object.keys(p.data[doc]).map(id => ({ key: `${doc}:${id}`, name: nameOf(p, (DOCS[doc] as { ref: RefKind }).ref, id), kind: t(DOC_LABELS[doc]), art: artOf(p, doc, id), run: () => { if (!reveal(['data', doc, id])) go(sections.find(s => SECTIONS[s].docs.includes(doc))!); } })) : [])),
+    ...(['music', 'sfx'] as const).flatMap(kind => Object.keys(p.data.audio[kind]).map(id => ({ key: `${kind}:${id}`, name: id, kind: t(SECTION_TABS.sound[kind]), run: () => { reveal(['data', 'audio', kind, id]); } }))),
+    ...Object.entries(p.plugins).map(([id, x]) => ({ key: `plugin:${id}`, name: x.name, kind: t(T.plugin), run: () => { reveal(['plugins', id]); } })),
     ...settingHits(MANIFEST_FIELDS, ['manifest'], 'game', t), ...settingHits(OPTIONS_FIELDS, ['data', 'options'], 'options', t),
   ];
 }

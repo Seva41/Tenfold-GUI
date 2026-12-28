@@ -3,17 +3,24 @@
 import type { Project, StartPoint } from './project';
 import type { Trial } from './trial';
 
+/** Una sola pantalla del juego, para verla al lado del formulario que la cambia. */
+export type Preview =
+  | { kind: 'title' } | { kind: 'dialogue'; text?: string; who?: string } | { kind: 'choice' } | { kind: 'menu'; id: 'main' | 'items' | 'equip' | 'formation' | 'bestiary' | 'options' | 'travel' | 'shop' | 'save' }
+  | { kind: 'splash'; index: number } | { kind: 'credits' } | { kind: 'tutorial'; id: string } | { kind: 'zone' } | { kind: 'cutaway'; id: string } | { kind: 'map'; map: number };
+
 export interface Bundle {
   project: Project;
   /** Dónde empezar, sin pasar por el título («Jugar desde aquí»). */
   from?: StartPoint;
   /** Solo este combate, sin mapa («Probar el combate»). */
   trial?: Trial;
+  /** Solo esta pantalla, en bucle y sin sonido. Los plugins no se cargan. */
+  preview?: Preview;
   /** Se juega desde el editor: enciende el menú de depuración. */
   dev?: boolean;
 }
 export const BUNDLE_FILE = 'bundle.json';
 
-/** Las notas son para quien hace el juego: no salen de aquí. */
-export const makeBundle = (project: Project, o: Omit<Bundle, 'project'> = {}): string => JSON.stringify({ project, ...o } satisfies Bundle, (k, v: unknown) =>
+/** Las notas son para quien hace el juego: no salen de aquí. Las canciones tampoco: lo que suena es su archivo. */
+export const makeBundle = (project: Project, o: Omit<Bundle, 'project'> = {}): string => JSON.stringify({ project: { ...project, data: { ...project.data, audio: { ...project.data.audio, songs: {} } } }, ...o } satisfies Bundle, (k, v: unknown) =>
   (Array.isArray(v) && k !== 'data' && v.some(c => (c as { t?: string } | null)?.t === 'note') ? v.filter(c => (c as { t?: string } | null)?.t !== 'note') : v));

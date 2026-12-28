@@ -3,9 +3,8 @@
 A visual editor for [Tenfold Engine](https://github.com/Seva41/tenfold) games: maps, characters, turn-based battles and
 story, without writing code. A desktop app for macOS and Windows.
 
-> **Status: phase 3 of 6.** You can build a game from scratch: tilesets, maps, events, characters, items and battles, and
-> balance it with a simulator. Interface, sound, cinematics and plugins show what a project contains; their editors arrive in
-> the next phase (see [Roadmap](#roadmap)).
+> **Status: phase 4 of 6.** You can build and play a whole game: maps, events, characters, battles, menus, music, cinematics
+> and plugins. Exporting it as a standalone app arrives in the next phase (see [Roadmap](#roadmap)).
 
 ## Run it
 
@@ -28,7 +27,7 @@ npm start         # opens the editor
 | Events | Click a tile to place an event from a template (person, sign, chest, door, shopkeeper, companion, boss, bed, pushable block, pressure plate) or a blank one. Drag to move it, copy and paste it into any map or project. |
 | Paint | Layers with pencil (`B`), rectangle (`R`), fill (`G`) and eraser (`E`). Right-click takes a tile from the map. |
 | Passage | Where you can walk, by whole tiles or one side at a time. Painted tiles already bring their own passage. |
-| Zones | Regions for random battles and ice, counters to talk over, and tall grass. |
+| Zones | Regions for random battles and ice, ambience (water, lava, leaves, butterflies…) with the map's weather, counters to talk over, and tall grass. |
 
 `P` and a click start the game on any tile. The wheel moves the view; with Ctrl or Cmd it zooms.
 
@@ -40,6 +39,8 @@ the arrows move, Alt with the arrows reorders, and copy, cut, paste and Delete w
 Automatic brushes take a 47-piece template of 10 × 5 tiles.
 
 **Story** holds common events, and lists every switch and variable with the places that use it. Renaming one updates them all.
+*Try the story* plays the game on its own, without graphics and winning every battle, and reports how far it got, the maps it
+never reached and the events that never ran.
 
 **Characters** have stats that grow by level, skills to learn and starting equipment. *Levels* holds the experience curve,
 and *Artwork* cuts characters, faces and icons out of your images.
@@ -59,6 +60,18 @@ and *Artwork* cuts characters, faces and icons out of your images.
 
 *Try the battle* plays any troop on the real engine, without reaching it in the game. Renaming an id updates every place that
 uses it, and each entry lists those places.
+
+**Interface** changes how the game looks and speaks, with the real game beside the form: five starting looks, colors and
+panels, the main menu and its entries, title and splash screens, tutorials, credits, and all of the engine's own texts.
+
+**Sound** brings in music and effects, sets what plays at each moment, and groups tracks into zones. Music can also be
+composed here: sections with chords, a piano roll for the melody, bass, drums and a mixer. The song is saved as an `.ogg`
+file with its exact loop.
+
+**Cinematics** are short scenes over a map. Shapes (smoke, rocks, shockwaves, your own pixel drawings) and cues (jump, slide,
+shake, sound) sit on a timeline; drag them in time, or click the scene to place them. Any value can be a formula.
+
+**Settings** include the keys for each action, movement, autosave and the player's options.
 
 **Importing from Tiled** reads `.tmx` and `.json` maps (embedded or external tilesets, any encoding except Zstandard,
 infinite maps, layer groups), with their images. If a `.meta.json` or `.events.json` in the engine's format sits beside
@@ -98,11 +111,30 @@ my-game/
 Values that would be code in a hand-written game are data here: curves are formulas (`20 + level * 15`, evaluated by a
 small parser, never with `eval`) and messages are templates (`{name} gets up.`).
 
+## Plugins
+
+For what no form covers, a project can carry its own TypeScript in `plugins/<id>/`:
+
+- `plugin.json` declares commands and settings. They show up in the event editor like any other, without running code.
+- `main.ts` says what they do, and can extend any engine scene.
+
+```ts
+import type { PluginApi } from '../plugin';
+
+export default function setup(api: PluginApi) {
+  api.command('greet', async c => { await api.say(`Hello, ${c.who}!`); });
+  api.extendMap(Base => class extends Base { /* … */ });
+}
+```
+
+Write it in the app or in your own code editor: the app compiles it and points to the line of any error. A plugin can import
+its own files, `phaser` and `tenfold-engine/…`, and nothing else. Previews don't load plugins.
+
 ## Security
 
 Games run in their own window and session, sandboxed, without Node and without any bridge to the editor. The interface asks
 the main process for files, and the main process only reads and writes inside the open project folder. Project code never
-runs in the editor's process.
+runs in the editor's process: plugins are only compiled there, and run inside the game window.
 
 ## Checks
 
@@ -110,7 +142,7 @@ runs in the editor's process.
 | --- | --- |
 | `npm run check` | Types and unit tests. |
 | `npm run check:player` | Plays the example village from start to finish in Chromium, at several resolutions, and compares a seeded battle with the engine's own example. |
-| `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, edits, simulates and plays battle data, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
+| `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, edits, simulates and plays battle data, composes a song, builds a cinematic, writes a plugin and plays the result, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
 
 The two browser checks leave screenshots in `player-shots/` and `editor-shots/`. They need `npx playwright install chromium`.
 
@@ -119,6 +151,6 @@ The two browser checks leave screenshots in `player-shots/` and `editor-shots/`.
 1. **Base and player** (done)
 2. **Maps and events, Tiled importer** (done)
 3. **Data and battle, balance simulator** (done)
-4. Interface, sound, cinematics, localization, plugins
+4. **Interface, sound, cinematics, localization, plugins** (done)
 5. Export for web, Windows and macOS; installers
 6. Migration of an existing game

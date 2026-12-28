@@ -7,10 +7,13 @@ import { S, SECTIONS } from './lib/strings';
 import { closeProject, connect, discardRecovery, go, isDirty, openProject, play, recover, redo, reload, save, undo, useStore, type SectionId } from './lib/store';
 import { BattleData } from './sections/BattleData';
 import { Characters } from './sections/Characters';
-import { Contents } from './sections/Contents';
+import { Cutaways } from './sections/Cutaways';
+import { Interface } from './sections/Interface';
 import { Items } from './sections/Items';
 import { Maps } from './sections/Maps';
 import { Overview } from './sections/Overview';
+import { Plugins } from './sections/Plugins';
+import { Sound } from './sections/Sound';
 import { Story } from './sections/Story';
 import { Settings } from './sections/Settings';
 import { NewProject, Welcome } from './sections/Welcome';
@@ -68,7 +71,7 @@ function Studio() {
   const t = useT(), s = useStore(), dirty = isDirty(s), errors = s.problems.filter(x => x.level === 'error').length + s.playErrors.length, warns = s.problems.filter(x => x.level === 'warn').length;
   const hour = new Intl.DateTimeFormat(s.lang, { timeStyle: 'short' }), day = new Intl.DateTimeFormat(s.lang, { dateStyle: 'medium', timeStyle: 'short' });
   // Sobre un mapa cada píxel cuenta: en ventanas angostas las secciones quedan como íconos.
-  const wide: Partial<Record<SectionId, () => ReactNode>> = { maps: Maps, actors: Characters, battle: BattleData, items: Items }, Wide = wide[s.section], full = !!Wide;
+  const wide: Partial<Record<SectionId, () => ReactNode>> = { maps: Maps, actors: Characters, battle: BattleData, items: Items, interface: Interface, sound: Sound, cutaways: Cutaways, plugins: Plugins }, Wide = wide[s.section], full = !!Wide;
   return (
     <div className="studio" data-full={full || undefined}>
       <header className="bar">
@@ -85,10 +88,10 @@ function Studio() {
       <div className="sheet">
         {s.recovery && <Banner actions={<><button type="button" onClick={recover}>{t(T.recover)}</button><button type="button" className="quiet" onClick={() => { void discardRecovery(); }}>{t(T.discard)}</button></>}>{t(T.recovery(day.format(s.recovery.at)))}</Banner>}
         {s.outside.length > 0 && <Banner actions={<><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="quiet" onClick={() => { useStore.setState({ outside: [] }); }}>{t(T.mine)}</button></>}>{t(T.outside(s.outside.length))}</Banner>}
-        <main key={s.section} data-full={full || undefined}>{s.section === 'project' ? <Overview /> : Wide ? <Wide /> : s.section === 'story' ? <Story /> : s.section === 'settings' ? <Settings /> : <Contents section={s.section} />}</main>
+        <main key={s.section} data-full={full || undefined}>{s.section === 'project' ? <Overview /> : Wide ? <Wide /> : s.section === 'story' ? <Story /> : <Settings />}</main>
         <footer>
           <button type="button" className="quiet" aria-expanded={s.problemsOpen} aria-controls="problems" onClick={() => { useStore.setState({ problemsOpen: !s.problemsOpen }); }}>{s.problemsOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}<span className="state" data-level={errors ? 'bad' : warns ? 'warn' : 'good'} />{t(T.problems(errors, warns))}</button>
-          <span className="muted">{dirty ? t(S.unsaved) : s.savedAt ? `${t(S.saved)} ${hour.format(s.savedAt)}` : ''}</span>
+          <span className="muted">{s.baking ? t(S.baking) : dirty ? t(S.unsaved) : s.savedAt ? `${t(S.saved)} ${hour.format(s.savedAt)}` : ''}</span>
         </footer>
         {s.problemsOpen && <Problems />}
       </div>

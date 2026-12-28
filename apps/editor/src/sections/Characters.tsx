@@ -3,6 +3,7 @@ import { ACTOR_FIELDS, actorStats, growthCurve, l, PROGRESSION_FIELDS, STAT_LABE
 import type { Stats } from 'tenfold-engine/battle/types';
 import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
+import { SECTION_TABS } from '../lib/strings';
 import { put } from '../lib/values';
 import { Character, useProject, useT } from '../ui/bits';
 import { LineChart, Spark } from '../ui/Chart';
@@ -11,7 +12,7 @@ import { Group } from '../ui/Group';
 import { Records, Tabs, type Part } from '../ui/Records';
 import { Art } from './Drawings';
 
-const TABS = { actors: l('Personajes', 'Characters'), progression: l('Niveles', 'Levels'), graphics: l('Dibujos', 'Artwork') } as const;
+const TABS = SECTION_TABS.actors;
 const T = {
   fresh: l('Personaje nuevo', 'New character'), none: l('Todavía no hay personajes.', 'No characters yet.'), stats: l('Estadísticas', 'Stats'), stat: l('Estadística', 'Stat'), one: l('Nivel 1', 'Level 1'), growth: l('Por nivel', 'Per level'), atLevel: l('Al nivel', 'At level'), curve: l('Cómo crece', 'Growth'),
   worn: l('Con su equipo inicial. El gráfico, sin equipo.', 'With starting equipment. The chart is without it.'),

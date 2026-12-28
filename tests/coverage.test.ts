@@ -24,13 +24,14 @@ const MODULES: Record<string, { in: Section[] } | { internal: string }> = {
   'text/locale': { in: ['interfaz'] }, 'text/markup': { in: ['historia'] }, 'text/spanish': { internal: 'artículos y géneros para los textos en español' },
   'ui/battle': { in: ['combate'] }, 'ui/card': { in: ['interfaz'] }, 'ui/keys': { in: ['ajustes'] }, 'ui/kit': { internal: 'las piezas con que se arman los menús' }, 'ui/theme': { in: ['interfaz'] }, 'ui/zone': { in: ['interfaz'] },
 };
-const MENUS: Section = 'interfaz';
+/** Los menús: qué pantalla del editor los cambia. */
+const MENUS: readonly string[] = ['bestiary', 'common', 'credits', 'debug', 'equip', 'formation', 'items', 'member', 'name', 'options', 'shop', 'slots', 'title', 'travel'];
+for (const m of MENUS) MODULES[`ui/menus/${m}`] = m === 'common' ? { internal: 'piezas que comparten los menús' } : { in: [m === 'debug' ? 'jugar' : m === 'name' || m === 'shop' ? 'historia' : 'interfaz'] };
 
 it('cada módulo del motor tiene su lugar en el editor', () => {
   const src = path.join(root, 'node_modules/tenfold-engine/src');
   const found = fs.readdirSync(src, { recursive: true, encoding: 'utf8' }).map(f => f.split(path.sep).join('/')).filter(f => f.endsWith('.ts') && !f.endsWith('.d.ts')).map(f => f.slice(0, -3));
-  const known = (m: string) => m in MODULES || m.startsWith('ui/menus/');
-  expect(MENUS).toBe('interfaz');
+  const known = (m: string) => m in MODULES;
   expect(found.filter(m => !known(m))).toEqual([]);
   expect(Object.keys(MODULES).filter(m => !found.includes(m)), 'módulos que el motor ya no trae').toEqual([]);
 });

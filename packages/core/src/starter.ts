@@ -1,5 +1,6 @@
 // Con qué parte un juego nuevo: el arte de inicio (el de la aldea de ejemplo), un personaje, un enemigo y un mapa chico
 // donde ya se puede caminar. Todo se puede cambiar o borrar desde el editor.
+import { setAmbient, type AmbientKind } from './ambient';
 import { defaultData, defaultManifest, newMap } from './defaults';
 import type { Lang } from './fields';
 import type { CharacterArt, Project, TilesetEntry } from './project';
@@ -15,6 +16,7 @@ export function startTileset(name: string): TilesetEntry {
   const props: TilesetEntry['props'] = Object.fromEntries(solid.map(t => [String(t), { solid: 15 }]));
   props[START_TILES.table] = { solid: 15, counter: true };
   props[START_TILES.grass2] = { region: 1 };
+  for (const [t, ambient] of [[START_TILES.water, 'water'], [START_TILES.tree, 'canopy'], [START_TILES.flowers, 'flowers']] as const) props[t] = { ...props[t], ambient };
   return { name, image: 'tiles/starter.png', tile: 16, columns: 14, count: 14, props };
 }
 export const START_LAYERS = { es: ['Suelo', 'Detalles', 'Encima'], en: ['Ground', 'Details', 'Above'] } as const satisfies Record<Lang, readonly string[]>;
@@ -41,6 +43,7 @@ export function starterProject(lang: Lang, name: string): Project {
     ground[i] = 1 + (edge ? T.tree : (x * 7 + y * 13) % 11 === 0 ? T.flowers : T.grass);
     if (edge) map.meta.collision[i] = 15;
   }
+  setAmbient(map, ground.flatMap((g, i): [number, AmbientKind][] => (g === 1 + T.tree ? [[i, 'canopy']] : g === 1 + T.flowers ? [[i, 'flowers']] : [])));
   map.tiled.layers[2].properties = [ABOVE];
   manifest.id = slug(name);
   manifest.name = name;

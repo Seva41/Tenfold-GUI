@@ -11,6 +11,8 @@ const on = (channel: string) => (fn: (v: never) => void) => {
 contextBridge.exposeInMainWorld('editor', {
   platform: process.platform,
   open: ask('open'), openRecent: ask('openRecent'), reload: ask('reload'), create: ask('create'), close: ask('close'), save: ask('save'), recovery: ask('recovery'),
-  recents: ask('recents'), forgetRecent: ask('forgetRecent'), play: ask('play'), importFiles: ask('importFiles'), importTiled: ask('importTiled'), reveal: ask('reveal'), status: ask('status'), quit: ask('quit'),
+  recents: ask('recents'), forgetRecent: ask('forgetRecent'), play: ask('play'), preview: ask('preview'), writeSong: ask('writeSong'),
+  pluginFiles: ask('pluginFiles'), createPlugin: ask('createPlugin'), importPlugin: ask('importPlugin'), writePlugin: ask('writePlugin'), checkPlugin: ask('checkPlugin'), removePlugin: ask('removePlugin'), revealPlugin: ask('revealPlugin'),
+  importFiles: ask('importFiles'), importTiled: ask('importTiled'), reveal: ask('reveal'), status: ask('status'), quit: ask('quit'),
   onCommand: on('command'), onOutside: on('outside'), onPlayError: on('play-error'),
 } as unknown as EditorApi);

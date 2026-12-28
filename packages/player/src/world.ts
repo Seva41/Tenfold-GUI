@@ -3,6 +3,7 @@ import { isAbove, tileXY } from '@tenfold-gui/core';
 import Phaser from 'phaser';
 import { DEFAULT_MAP_CONFIG, type MapSceneConfig } from 'tenfold-engine/scenes/map';
 import { CHARS, imageKey, loadImage, shadowKey, spriteLayout } from './art';
+import { loadAmbient } from './ambient';
 import { session } from './session';
 
 const FLIPS = 0xe0000000;
@@ -10,6 +11,7 @@ const FLIPS = 0xe0000000;
 export function preloadWorld(scene: Phaser.Scene, id: number) {
   const { maps, data } = session().project;
   for (const t of maps[id]?.tiled.tilesets ?? []) loadImage(scene, data.tilesets[t.name]?.image);
+  if (maps[id]?.meta.ambient) loadAmbient(scene);
 }
 
 export function mapConfig(scene: Phaser.Scene, map: number): MapSceneConfig {

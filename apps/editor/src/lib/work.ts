@@ -1,10 +1,10 @@
 // En qué está quien trabaja sobre un mapa: qué mapa, con qué herramienta, qué evento y qué comando tiene abiertos. No es parte
 // del proyecto, así que no se deshace; lo que cambia el proyecto pasa por `change`.
-import { copyMap, createMap, DOCS, l, mapIds, type DocName, type Trial, pasteEvent, freeCell, placeTemplate, usesOf, type Clip, type MapDoc, type NewMap, type Path, type Project, type TemplateId } from '@tenfold-gui/core';
+import { copyMap, createMap, DOCS, l, mapIds, type AmbientKind, type DocName, type Trial, pasteEvent, freeCell, placeTemplate, usesOf, type Clip, type MapDoc, type NewMap, type Path, type Project, type TemplateId } from '@tenfold-gui/core';
 import type { Dir } from 'tenfold-engine/events/dsl';
 import { create } from 'zustand';
 import { SECTIONS } from './strings';
-import { change, go, play, useStore, type SectionId } from './store';
+import { change, go, play, useStore, type InterfaceTab, type SectionId, type SoundTab } from './store';
 
 export type Mode = 'events' | 'paint' | 'solid' | 'zones';
 export type Tool = 'pen' | 'rect' | 'fill' | 'erase';
@@ -17,7 +17,7 @@ interface Work {
   view: 'maps' | 'tilesets';
   map: number; mode: Mode; tool: Tool;
   layer: number; brush: Brush | null;
-  side: boolean; zone: 'region' | 'counter' | 'brush'; region: number;
+  side: boolean; zone: 'region' | 'counter' | 'brush' | 'ambient'; region: number; ambient: AmbientKind;
   zoom: number; grid: boolean;
   /** Casilla elegida, evento elegido (por su número), página y comando abierto (su ruta). */
   cell: [number, number] | null; event: number | null; page: number; cmd: string | null;
@@ -29,7 +29,7 @@ interface Work {
   trial: Trial | null; fights: number;
 }
 export const ZOOMS = [0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8] as const;
-const start: Work = { view: 'maps', map: 0, mode: 'events', tool: 'pen', layer: 0, brush: null, side: false, zone: 'region', region: 1, zoom: 0, grid: true, cell: null, event: null, page: 0, cmd: null, aim: null, tileset: '', picked: {}, trial: null, fights: 1000 };
+const start: Work = { view: 'maps', map: 0, mode: 'events', tool: 'pen', layer: 0, brush: null, side: false, zone: 'region', region: 1, ambient: 'water', zoom: 0, grid: true, cell: null, event: null, page: 0, cmd: null, aim: null, tileset: '', picked: {}, trial: null, fights: 1000 };
 export const useWork = create<Work>(() => start);
 export const setWork = useWork.setState, work = useWork.getState;
 
@@ -53,6 +53,9 @@ export const pickEvent = (id: number | null, page = 0) => { const e = mapNow()?.
 
 export const pickEntry = (doc: DocName, id: string) => { setWork(w => ({ picked: { ...w.picked, [doc]: id } })); };
 const DATA: readonly SectionId[] = ['actors', 'battle', 'items'];
+/** En qué pestaña de Interfaz y de Sonido está cada dato. */
+const interfaceTab = (path: Path): InterfaceTab => (path[1] === 'interface' ? (path[2] === undefined || path[2] === 'theme' ? 'look' : 'menus') : path[1] === 'world' ? 'menus' : path[1] as InterfaceTab);
+const soundTab = (k: unknown): SoundTab => (k === 'sfx' || k === 'sfxAliases' ? 'sfx' : k === 'cues' || k === 'ui' || k === 'volume' ? 'moments' : k === 'zones' || k === 'zoneAliases' || k === 'preloadZones' ? 'zones' : 'music');
 
 const has = (v: unknown, k: string): boolean => !!v && typeof v === 'object' && typeof (v as Record<string, unknown>)[k] === 'string';
 /** Lleva a cualquier lugar del proyecto: el mapa, el evento, su página y el comando, o el campo de un ajuste. */
@@ -67,6 +70,12 @@ export function reveal(path: Path, cell?: { x: number; y: number }) {
     if (e) { pickEvent(e.id, path[4] === 'pages' ? Number(path[5]) : 0); setWork({ cmd: command() }); } else setWork({ mode: path[2] === 'tiled' ? 'paint' : 'events', event: null, cell: cell ? [cell.x, cell.y] : null });
   } else if (path[0] === 'data' && path[1] === 'common') { go('story', { focus, tab: 'common', pick: String(path[2] ?? '') }); setWork({ cmd: command() }); }
   else if (path[0] === 'data' && path[1] === 'tilesets') { go('maps', { focus }); setWork({ view: 'tilesets', ...(path[2] === undefined ? {} : { tileset: String(path[2]) }) }); }
+  else if (path[0] === 'data' && SECTIONS.interface.docs.includes(path[1] as DocName)) { if (path[1] === 'tutorials' && path[2] !== undefined) pickEntry('tutorials', String(path[2])); go('interface', { focus, tab: interfaceTab(path) }); }
+  else if (path[0] === 'data' && path[1] === 'audio') { const tab = soundTab(path[2]); if (path[3] !== undefined && (tab === 'music' || tab === 'sfx')) pickEntry('audio', `${tab}/${path[3]}`); go('sound', { focus, tab }); }
+  else if (path[0] === 'data' && path[1] === 'cutaways') { if (path[2] !== undefined) pickEntry('cutaways', String(path[2])); go('cutaways', { focus }); }
+  else if (path[0] === 'data' && path[1] === 'options') go('settings', { focus, tab: path[2] === 'keys' ? 'keys' : 'options' });
+  else if (path[0] === 'plugins') go('plugins', { focus, pick: String(path[1] ?? '') });
+  else if (path[0] === 'manifest') go('settings', { focus, tab: 'game' });
   else if (path[0] === 'data') {
     const doc = path[1] as DocName, section = DATA.find(k => SECTIONS[k].docs.includes(doc));
     if (!section) return false;

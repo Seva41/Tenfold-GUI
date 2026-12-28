@@ -22,8 +22,24 @@ export interface EditorApi {
   recovery(files: Files | null): Promise<void>;
   recents(): Promise<Recent[]>;
   forgetRecent(dir: string): Promise<Recent[]>;
-  /** Abre el juego en su propia ventana, con lo que hay en pantalla aunque no esté guardado. */
-  play(bundle: string): Promise<void>;
+  /** Abre el juego en su propia ventana, con lo que hay en pantalla aunque no esté guardado. Devuelve los errores de los plugins que no compilaron. */
+  play(bundle: string): Promise<string[]>;
+  /** Deja lista una vista previa en `tenfold-game://preview/<marco>/`. */
+  preview(slot: string, bundle: string): Promise<void>;
+  /** Guarda la canción que dibujó el compositor en `assets/music/`. */
+  writeSong(name: string, bytes: Uint8Array): Promise<{ path: string; assets: string[] }>;
+  /** Los archivos de texto de un plugin. */
+  pluginFiles(id: string): Promise<Record<string, string>>;
+  createPlugin(id: string, files: Record<string, string>): Promise<void>;
+  /** Pregunta por la carpeta de un plugin y lo copia al proyecto. Devuelve su id. */
+  importPlugin(): Promise<string | null>;
+  /** Escribe un archivo de un plugin y lo compila. Devuelve los errores. */
+  writePlugin(id: string, file: string, text: string): Promise<string[]>;
+  /** Compila un plugin sin correrlo. */
+  checkPlugin(id: string): Promise<string[]>;
+  /** Manda un plugin a la papelera del sistema. */
+  removePlugin(id: string): Promise<void>;
+  revealPlugin(id: string): Promise<void>;
   /** Pregunta por archivos y los copia a `assets/<to>`. `added`: sus rutas ahí; `assets`: la lista entera, ya con ellos. */
   importFiles(o: { kind: 'image' | 'audio'; to: string; many?: boolean }): Promise<{ added: string[]; assets: string[] } | null>;
   /** Pregunta por mapas de Tiled, copia sus imágenes y los devuelve listos para sumar al proyecto. */

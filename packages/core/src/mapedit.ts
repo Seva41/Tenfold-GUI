@@ -4,6 +4,7 @@
 // Una casilla hereda de sus tiles si bloquea, su región, etc. (`TilesetEntry.props`). Lo que alguien marcó a mano se respeta:
 // al pintar solo cambia lo que todavía era igual a lo heredado.
 import { N, E, S, W, NE, SE, SW, NW, pickBlob, type BlobTile } from 'tenfold-engine/dev/autotile';
+import { ambientCells, AMBIENTS, moveAmbient, setAmbient, type AmbientKind } from './ambient';
 import { newMap, tilesetRef } from './defaults';
 import { mapIds, type MapDoc, type Project, type ProjectData, type TiledLayer, type TiledMap, type TileProps, type TilesetEntry } from './project';
 import { ABOVE } from './starter';
@@ -60,6 +61,22 @@ function settle(map: MapDoc, i: number, before: Lays, after: Lays) {
   }
 }
 
+/** El ambiente que dicen los tiles de una casilla (ondas en el agua, hojas en una copa). */
+export function inheritedAmbient(sets: Sets, m: TiledMap, i: number): AmbientKind | '' {
+  for (let k = m.layers.length - 1; k >= 0; k--) {
+    const at = m.layers[k].type === 'tilelayer' ? tileOf(m, m.layers[k].data[i]) : null, kind = at && sets[at.set]?.props[at.tile]?.ambient;
+    if (kind !== undefined && kind !== null) return kind in AMBIENTS ? kind as AmbientKind : '';
+  }
+  return '';
+}
+/** Pasa el ambiente de unas casillas de lo que heredaban a lo que heredan ahora, sin tocar lo pintado a mano. */
+function settleAmbient(map: MapDoc, before: ReadonlyMap<number, AmbientKind | ''>, now: (i: number) => AmbientKind | '') {
+  const moved = [...before].map(([i, was]) => [i, was, now(i)] as const).filter(([, was, is]) => was !== is);
+  if (!moved.length) return;
+  const cells = ambientCells(map.meta.ambient);
+  setAmbient(map, moved.filter(([i, was]) => (cells.get(i) ?? '') === was).map(([i, , is]) => [i, is] as const));
+}
+
 // ---------- Capas ----------
 
 export const isAbove = (y: Pick<TiledLayer, 'properties'>): boolean => !!y.properties?.some(p => p.name === ABOVE.name && p.value === true);
@@ -87,9 +104,10 @@ export function moveLayer(map: MapDoc, sets: Sets, from: number, to: number) {
 export function removeLayer(map: MapDoc, sets: Sets, at: number) { if (map.tiled.layers.length > 1) resettle(map, sets, () => { map.tiled.layers.splice(at, 1); }); }
 /** Hace un cambio que puede alterar lo que heredan todas las casillas. */
 function resettle(map: MapDoc, sets: Sets, run: () => void) {
-  const n = map.meta.width * map.meta.height, before = Array.from({ length: n }, (_, i) => inherited(sets, map.tiled, i));
+  const n = map.meta.width * map.meta.height, before = Array.from({ length: n }, (_, i) => inherited(sets, map.tiled, i)), air = new Map(before.map((_, i) => [i, inheritedAmbient(sets, map.tiled, i)]));
   run();
   before.forEach((b, i) => { settle(map, i, b, inherited(sets, map.tiled, i)); });
+  settleAmbient(map, air, i => inheritedAmbient(sets, map.tiled, i));
 }
 
 // ---------- Pintar ----------
@@ -103,15 +121,17 @@ function layerFor(map: MapDoc, sets: Sets, layer: number, gid: number): number {
   return up < 0 ? layer : up;
 }
 export function paint(map: MapDoc, sets: Sets, layer: number, cells: readonly Cell[]) {
-  const { tiled } = map;
+  const { tiled } = map, air = new Map<number, AmbientKind | ''>();
   for (const { x, y, gid } of cells) {
     if (x < 0 || y < 0 || x >= tiled.width || y >= tiled.height) continue;
     const data = tiled.layers[layerFor(map, sets, layer, gid)]?.data, i = y * tiled.width + x;
     if (!data || data[i] === gid) continue;
     const before = inherited(sets, tiled, i);
+    if (!air.has(i)) air.set(i, inheritedAmbient(sets, tiled, i));
     data[i] = gid;
     settle(map, i, before, inherited(sets, tiled, i));
   }
+  settleAmbient(map, air, i => inheritedAmbient(sets, tiled, i));
 }
 
 /** Un pincel de uno o más tiles, de izquierda a derecha y de arriba abajo. */
@@ -241,6 +261,7 @@ export function resizeMap(p: Project, id: number, width: number, height: number,
   for (const y of tiled.layers) { if (y.type !== 'tilelayer') continue; y.data = move([...y.data]); y.width = width; y.height = height; }
   meta.collision = move([...meta.collision]); meta.counter = move([...meta.counter]); meta.regions = move([...meta.regions]);
   if (meta.brush) meta.brush = move([...meta.brush]);
+  moveAmbient(map, i => { const x = i % w0 + dx, y = Math.floor(i / w0) + dy; return x >= 0 && y >= 0 && x < width && y < height ? y * width + x : -1; });
   tiled.width = meta.width = width; tiled.height = meta.height = height;
   const lost = new Set(lostEvents(map, width, height, dx, dy).map(e => e.id));
   map.events = map.events.filter(e => !lost.has(e.id));
@@ -305,5 +326,6 @@ export function setTileProps(p: Project, now: Project, set: string, tiles: reado
     const { tiled } = now.maps[id], gids = new Set(tiles.map(n => gidOf(tiled, set, n)).filter(Boolean)), cells = new Set<number>();
     if (gids.size) for (const y of tiled.layers) if (y.type === 'tilelayer') y.data.forEach((v, i) => { if (v && gids.has(cleanGid(v))) cells.add(i); });
     for (const i of cells) settle(p.maps[id], i, inherited(now.data.tilesets, tiled, i), inherited(after, tiled, i));
+    if ('ambient' in patch) settleAmbient(p.maps[id], new Map([...cells].map(i => [i, inheritedAmbient(now.data.tilesets, tiled, i)])), i => inheritedAmbient(after, tiled, i));
   }
 }

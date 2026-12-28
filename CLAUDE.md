@@ -28,6 +28,17 @@ documentación (`README.md`) va en inglés. Presentación y estructura en `READM
   reemplaza el suyo, no los mezcla.
 - Gráficos en `ui/Chart.tsx`: una serie, un color (`--mark`), con tabla para lectores de pantalla.
 - El resumen de cada comando lo escribe `core/describe.ts` con el `summary` de su descriptor.
+- Vistas previas (`ui/Preview.tsx`): el reproductor de verdad en un marco, sin plugins (`packages/player/src/preview.ts`). El marco
+  de reserva se esconde con `opacity`: con `visibility` Chromium le para los cuadros y nunca avisa que está listo.
+- Canciones: `core/song.ts` (formato y compases), `lib/song.worker.ts` (dibuja el sonido) y `core/ogg.ts` (archivo). El `.ogg` se
+  hace al guardar o jugar si la huella `made` no calza; eso entra con `settle`, no con `change`: no se deshace ni ensucia.
+- Cinemáticas: `core/cutaway.ts` dibuja (igual en el juego, en el editor y en las pruebas) y `core/cutkit.ts` da los valores de
+  partida. `ui/CutawayStage.tsx` imita los sucesos de `CutawayScene` del motor: si cambian allá, cambiarlos aquí.
+- Lo que se copia del motor porque importarlo traería Phaser (teclas en `core/keys.ts`, nombres de sonidos en `core/sounds.ts`) lo
+  compara `tests/engine.test.ts` con el instalado.
+- Plugins: viven en el disco y se escriben al momento (`electron/plugins.ts`); el proyecto guarda cuáles están encendidos y sus
+  ajustes. Se compilan con esbuild sin correrlos, y solo pueden importar lo suyo, Phaser y el motor. Su API está en
+  `packages/player/src/plugin-api.d.ts`: un cambio ahí puede romper plugins ajenos.
 - Un ícono nuevo de un descriptor se agrega en `ui/icons.ts` (`tests/icons.test.ts` avisa si falta).
 - Seguridad: la interfaz no toca el disco, lo pide por `electron/api.ts`; toda ruta pasa por `ProjectFolder.resolve`. La ventana
   del juego va con `sandbox`, sin preload, en su propia sesión y con CSP sin `unsafe-eval`. Las pruebas evalúan con funciones,

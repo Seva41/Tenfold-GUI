@@ -36,7 +36,7 @@ export class ProjectFolder {
     }
   }
 
-  private list(dir: string): string[] {
+  list(dir: string): string[] {
     const base = this.resolve(dir);
     if (!base || !fs.existsSync(base)) return [];
     return fs.readdirSync(base, { recursive: true, withFileTypes: true }).filter(e => e.isFile() && !e.name.startsWith('.')).map(e => `${dir}/${posix(path.relative(base, path.join(e.parentPath, e.name)))}`);
@@ -63,6 +63,23 @@ export class ProjectFolder {
       if (!fs.existsSync(file)) { writeAtomic(file, bytes); return rel; }
       if (Buffer.compare(fs.readFileSync(file), bytes) === 0) return rel;
     }
+  }
+
+  /** Escribe un archivo de `plugins/` y lo recuerda, para no tomarlo por un cambio de afuera. */
+  write(rel: string, text: string) {
+    const file = rel.startsWith('plugins/') ? this.resolve(rel) : null;
+    if (!file) throw new Error(`No es un archivo de un plugin: ${rel}`);
+    writeAtomic(file, text);
+    if (isProjectFile(rel)) this.known[rel] = text;
+  }
+  /** Olvida un plugin que ya no está en la carpeta. */
+  forget(dir: string) { for (const f of Object.keys(this.known)) if (f.startsWith(`${dir}/`)) delete this.known[f]; }
+  /** Escribe la canción que dibujó el compositor, encima de la anterior. Devuelve su ruta en `assets/`. */
+  writeSong(name: string, bytes: Uint8Array): string {
+    const rel = `music/${name}.ogg`, file = /^[\p{L}\p{N}_ -]{1,80}$/u.test(name) ? this.resolve(`assets/${rel}`) : null;
+    if (!file) throw new Error(`No se puede guardar la canción «${name}»`);
+    writeAtomic(file, bytes);
+    return rel;
   }
 
   /** Los archivos del proyecto que hoy dicen otra cosa que la última vez. */

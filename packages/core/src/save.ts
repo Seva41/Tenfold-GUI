@@ -1,7 +1,7 @@
 // La partida: interruptores, objetos, dinero y equipo vienen del motor (RpgState); aquí, dónde está el jugador, los nombres
 // elegidos, el bestiario, lo recorrido del mapa mundi y el tiempo de juego.
-import type { Project } from '@tenfold-gui/core';
-import { buildProgression } from '@tenfold-gui/core/runtime';
+import type { Project } from './project';
+import { buildProgression } from './runtime';
 import type { FoeLog } from 'tenfold-engine/battle/bestiary';
 import type { Dir } from 'tenfold-engine/events/dsl';
 import { RpgState } from 'tenfold-engine/rpg/state';

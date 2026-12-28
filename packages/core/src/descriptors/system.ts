@@ -95,6 +95,9 @@ export const GRAPHICS_FIELDS = {
   faces: f.record(l('Caras', 'Faces'), 'face', f.object(l('Cara', 'Face'), IMAGE_FIELDS)),
   icons: f.record(l('Íconos', 'Icons'), 'icon', f.object(l('Ícono', 'Icon'), IMAGE_FIELDS)),
   shadow: f.ref(l('Sombra', 'Shadow'), 'image', { optional: true, advanced: true }),
+  ambient: f.object(l('Ambiente', 'Ambience'), {
+    sheet: f.ref(l('Hoja de piezas', 'Piece sheet'), 'image', { optional: true, help: l('Cuadros de 16×16 en el orden de la hoja de fábrica: ondas, destello, hoja, copos y mariposas.', '16×16 frames in the order of the built-in sheet: ripples, glint, leaf, flakes and butterflies.') }), cloud: f.ref(l('Nube', 'Cloud'), 'image', { optional: true }),
+  } satisfies FieldsOf<NonNullable<GraphicsData['ambient']>>, { optional: true, advanced: true }),
   layout: f.object(l('Cómo están dibujados', 'How they are drawn'), {
     framesPerDir: f.int(l('Cuadros por dirección', 'Frames per direction'), 3, { optional: true, min: 1 }),
     lift: f.int(l('Altura sobre la sombra', 'Height over the shadow'), 0, { optional: true, unit: 'px' }), frameDy: f.int(l('Corrección vertical', 'Vertical offset'), 0, { optional: true, unit: 'px' }),
@@ -242,6 +245,7 @@ export const OPTIONS_FIELDS = {
   } satisfies FieldsOf<OptionsData['defaults']>, { advanced: true }),
   fpsChoices: f.numbers(l('Límites de fps que se ofrecen', 'FPS limits offered'), { init: [0, 30, 60, 120], advanced: true }), brushStep: f.num(l('Cuánto cuenta un paso en la maleza', 'How much a step in the brush counts'), 2, { min: 1, step: 0.5, advanced: true }),
   keys: f.internal({}), debug: f.bool(l('Menú de depuración (F9) al jugar desde el editor', 'Debug menu (F9) when playing from the editor'), true, { advanced: true }),
+  plugins: f.internal(),
 } as const satisfies FieldsOf<OptionsData>;
 
 export const META_FIELDS = {

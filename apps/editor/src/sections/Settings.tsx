@@ -3,12 +3,14 @@ import { l, MANIFEST_FIELDS, OPTIONS_FIELDS, type Field, type Fields, type L, ty
 import { FolderOpen } from 'lucide-react';
 import { api } from '../lib/api';
 import { setLang, setTheme, useStore, type SettingsTab, type Theme } from '../lib/store';
+import { SECTION_TABS } from '../lib/strings';
 import { FieldSet } from '../ui/Form';
 import { Group } from '../ui/Group';
 import { useT } from '../ui/bits';
+import { Keys } from './Keys';
 
 const T = {
-  title: l('Ajustes', 'Settings'), tabs: { game: l('Juego', 'Game'), options: l('Movimiento y opciones', 'Movement and options'), editor: l('Editor', 'Editor') } satisfies Record<SettingsTab, L>,
+  title: l('Ajustes', 'Settings'), tabs: SECTION_TABS.settings,
   general: l('El juego', 'The game'), generalHelp: l('Cómo se llama y en qué idioma habla el motor.', 'What it’s called and which language the engine speaks.'), other: l('Otras opciones', 'Other options'), otherHelp: l('Detalles que casi ningún juego necesita cambiar.', 'Details almost no game needs to change.'),
   look: l('Apariencia', 'Appearance'), lookHelp: l('Solo cambia este editor, no el juego.', 'It only changes this editor, not the game.'), lang: l('Idioma del editor', 'Editor language'), theme: l('Tema', 'Theme'), folder: l('Carpeta del proyecto', 'Project folder'), folderHelp: l('Todo el juego está aquí, en archivos de texto e imágenes. Sirve para git y para copiarlo.', 'The whole game is here, as text files and images. It works with git, and you can copy it.'), show: l('Mostrar la carpeta', 'Show the folder'),
   themes: { system: l('Como el sistema', 'Same as the system'), light: l('Claro', 'Light'), dark: l('Oscuro', 'Dark') } satisfies Record<Theme, L>,
@@ -35,6 +37,7 @@ export function Settings() {
       <div className="tabs" role="tablist">{(Object.keys(T.tabs) as SettingsTab[]).map(k => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { useStore.setState({ tab: k, focus: null }); }}>{t(T.tabs[k])}</button>)}</div>
       {tab === 'game' && <Groups fields={MANIFEST_FIELDS} path={['manifest']} title={T.general} help={T.generalHelp} />}
       {tab === 'options' && <Groups fields={OPTIONS_FIELDS} path={['data', 'options']} title={T.other} help={T.otherHelp} />}
+      {tab === 'keys' && <Keys />}
       {tab === 'editor' && <>
         <Group title={T.look} help={T.lookHelp}><div className="grid">
           <div className="field"><label htmlFor="ed-lang">{t(T.lang)}</label><select id="ed-lang" value={lang} onChange={e => { setLang(e.target.value as 'es' | 'en'); }}><option value="es">Español</option><option value="en">English</option></select></div>

@@ -1,5 +1,5 @@
 // Tilesets: cada hoja con lo que hereda una casilla al pintar con sus tiles, y sus pinceles automáticos.
-import { BLOB_COLS, BLOB_ROWS, l, mapIds, recutTileset, setTileProps, sliceSheet, slug, type L, type TileProps, type TilesetEntry } from '@tenfold-gui/core';
+import { AMBIENT_KINDS, AMBIENTS, BLOB_COLS, BLOB_ROWS, l, mapIds, recutTileset, setTileProps, sliceSheet, slug, type L, type TileProps, type TilesetEntry } from '@tenfold-gui/core';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { loadImage } from '../lib/draw';
@@ -16,7 +16,7 @@ const T = {
   name: l('Nombre', 'Name'), image: l('Imagen', 'Image'), tile: l('Tamaño del tile', 'Tile size'), margin: l('Borde de la hoja', 'Sheet margin'), spacing: l('Espacio entre tiles', 'Space between tiles'), cut: l('Cambiar la hoja', 'Change the sheet'), sheet: l('La hoja', 'The sheet'), other: l('Este proyecto usa casillas de otro tamaño: el tile se estira para calzar.', 'This project uses another tile size: the tile is stretched to fit.'),
   picked: (n: number): L => l(n === 1 ? 'Tile elegido' : `${n} tiles elegidos`, n === 1 ? 'Chosen tile' : `${n} tiles chosen`), pick: l('Elige uno o más tiles de la hoja para decir cómo se comportan. Las casillas ya pintadas se ponen al día, menos las que cambiaste a mano.', 'Choose one or more tiles from the sheet to say how they behave. Cells already painted are updated, except the ones you changed by hand.'),
   props: l('Cómo se comporta un tile', 'How a tile behaves'), solid: l('Paso', 'Passage'), solids: { any: l('No cambia', 'No effect'), block: l('Bloquea', 'Blocks'), pass: l('Deja pasar', 'Lets through'), some: l('Algunos lados', 'Some sides') }, passHelp: l('«Deja pasar» gana a lo que haya debajo: un puente sobre el agua.', '“Lets through” wins over what’s below: a bridge over water.'),
-  sides: { 8: l('Arriba', 'Top'), 1: l('Abajo', 'Bottom'), 2: l('Izquierda', 'Left'), 4: l('Derecha', 'Right') }, counter: l('Es un mostrador', 'Is a counter'), brush: l('Es maleza', 'Is brush'), above: l('Se dibuja sobre los personajes', 'Drawn over the characters'), region: l('Región', 'Region'), noRegion: l('Ninguna', 'None'),
+  sides: { 8: l('Arriba', 'Top'), 1: l('Abajo', 'Bottom'), 2: l('Izquierda', 'Left'), 4: l('Derecha', 'Right') }, counter: l('Es un mostrador', 'Is a counter'), brush: l('Es maleza', 'Is brush'), above: l('Se dibuja sobre los personajes', 'Drawn over the characters'), region: l('Región', 'Region'), noRegion: l('Ninguna', 'None'), ambient: l('Ambiente', 'Ambience'),
   autos: l('Pinceles automáticos', 'Automatic brushes'), autoHelp: l('Eligen solos la pieza que calza con sus vecinas. Sirve una plantilla de 47 piezas en 10 × 5 tiles: elige su esquina de arriba a la izquierda y agrégala.', 'They choose the piece that fits its neighbors. They take a 47-piece template of 10 × 5 tiles: choose its top left corner and add it.'), addAuto: l('Agregar desde el tile elegido', 'Add from the chosen tile'), auto: l('Pincel', 'Brush'), ground: l('Fondo', 'Background'), clear: l('Transparente', 'Transparent'), corner: l('Color de la esquina', 'Corner color'), noFit: l('Desde ese tile no caben 10 × 5.', '10 × 5 tiles don’t fit from there.'),
 };
 
@@ -51,6 +51,7 @@ function Behaviour({ id, tiles }: { id: string; tiles: readonly number[] }) {
         <p className="help">{t(T.passHelp)}</p></div>
       {flag('above')}{flag('counter')}{flag('brush')}
       <div className="field"><div className="field-head"><label htmlFor="tp-region">{t(T.region)}</label></div><input id="tp-region" inputMode="numeric" value={typeof one('region') === 'number' ? String(one('region')) : ''} placeholder={t(T.noRegion)} onChange={e => { const n = Math.round(Number(e.target.value)); if (e.target.value === '') set(T.region, { region: undefined }); else if (n >= 1 && n <= 255) set(T.region, { region: n }); }} /></div>
+      <div className="field"><div className="field-head"><label htmlFor="tp-ambient">{t(T.ambient)}</label></div><select id="tp-ambient" value={one('ambient') === 'mixed' ? '' : one('ambient') ?? ''} onChange={e => { set(T.ambient, { ambient: e.target.value || undefined }); }}><option value="">{t(S.none)}</option>{AMBIENT_KINDS.map(k => <option key={k} value={k}>{t(AMBIENTS[k].label)}</option>)}</select></div>
     </div>
   );
 }

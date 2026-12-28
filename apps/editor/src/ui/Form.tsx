@@ -37,7 +37,7 @@ export function NumberBox({ field, value, onValue, id, label }: { field: Of<'num
   const unit = field.unit && { percent: '%', frames: 's', ms: 'ms', px: 'px', s: 's' }[field.unit];
   return (
     <span className="number" data-bad={bad || undefined}>
-      <input id={id} aria-label={label} inputMode="decimal" value={text} placeholder={field.placeholder ? t(field.placeholder) : field.optional && field.init !== undefined ? String(field.init * scale) : undefined} aria-invalid={bad}
+      <input id={id} aria-label={label} inputMode="decimal" value={text} placeholder={field.placeholder ? t(field.placeholder) : field.optional && field.init !== undefined ? String(Math.round(field.init * scale * 10000) / 10000) : undefined} aria-invalid={bad}
         onFocus={() => { editing.current = true; }} onChange={e => { setText(e.target.value); commit(e.target.value, false); }}
         onBlur={e => { editing.current = false; commit(e.target.value, true); setText(shown); setBad(false); }}
         onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); step(e.key === 'ArrowUp' ? 1 : -1); } }} />

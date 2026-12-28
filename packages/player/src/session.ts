@@ -10,7 +10,7 @@ import { createSettings, type Settings } from 'tenfold-engine/platform/settings'
 import { bool, int, isRecord, oneOf } from 'tenfold-engine/save/sanitize';
 import { createSaveSlots, dirtyTracker, type SaveSlots } from 'tenfold-engine/save/slots';
 import { setLocale } from 'tenfold-engine/text/locale';
-import { Save, type SaveData } from './save';
+import { Save, type SaveData } from '@tenfold-gui/core/save';
 import { texts, type Text } from './text';
 
 /** Carpeta del proyecto, vista desde la página: igual en el editor, en la web y en la app de escritorio. */
@@ -44,7 +44,9 @@ export class Session {
     this.save = Save.fresh(p);
 
     const defaults: Prefs = { ...data.options.defaults, buttons: 'auto' };
-    this.settings = createSettings(`${manifest.id}.settings`, defaults, v => {
+    // Una vista previa no toca los ajustes ni las partidas de quien juega.
+    const store = bundle.preview ? `${manifest.id}~preview` : manifest.id;
+    this.settings = createSettings(`${store}.settings`, defaults, v => {
       const r = isRecord(v) ? v : {}, d = defaults, vol = (k: 'master' | 'music' | 'sfx') => int(r[k], 0, 10, d[k]);
       return { master: vol('master'), music: vol('music'), sfx: vol('sfx'), mute: bool(r.mute, d.mute), run: bool(r.run, d.run), shake: bool(r.shake, d.shake), ambient: bool(r.ambient, d.ambient), fps: int(r.fps, 0, 1000, d.fps), fpsCounter: bool(r.fpsCounter, d.fpsCounter), buttons: oneOf(BUTTONS, r.buttons, d.buttons) };
     });
@@ -59,7 +61,7 @@ export class Session {
     });
 
     const manual = Array.from({ length: manifest.save.slots }, (_, i) => i + 1);
-    this.slots = createSaveSlots({ prefix: `${manifest.id}.save.`, slots: manifest.save.autosave ? [AUTO_SLOT, ...manual] : manual, ...(manifest.save.autosave ? { autoSlot: AUTO_SLOT } : {}) });
+    this.slots = createSaveSlots({ prefix: `${store}.save.`, slots: manifest.save.autosave ? [AUTO_SLOT, ...manual] : manual, ...(manifest.save.autosave ? { autoSlot: AUTO_SLOT } : {}) });
     this.dirty = dirtyTracker(() => JSON.stringify({ ...this.save.toJSON(), time: 0 }));
     this.book = createBestiary({ troops: Object.fromEntries(Object.entries(data.troops).map(([id, t]) => [id, { members: t.members.map(m => m.enemy) }])) });
   }

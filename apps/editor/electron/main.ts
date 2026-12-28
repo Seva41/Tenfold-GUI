@@ -1,14 +1,15 @@
 // El proceso principal: la ventana del editor, la del juego, los menús y el disco. La interfaz no toca archivos: los pide por
 // los canales de `api.ts`, y solo de la carpeta abierta.
-import { emptyProject, MANIFEST_FILE, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-gui/core';
+import { activePlugins, emptyProject, MANIFEST_FILE, PLUGIN_ID, type Project, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-gui/core';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, screen, session, shell, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { EditorApi, MenuCommand, Opened, Recent } from './api';
 import { AUDIO, IMAGES, importFiles, importTiledFiles } from './imports';
+import { compilePlugin, createPlugin, importPlugin, pluginFiles, words, writePlugin, writeTypes } from './plugins';
 import { createFolder, ProjectFolder, readJson, writeAtomic } from './project-fs';
-import { EDITOR, editorHandler, GAME, gameHandler } from './protocol';
+import { EDITOR, editorHandler, GAME, gameHandler, previewHandler } from './protocol';
 
 const DEV = app.isPackaged ? undefined : process.env.TENFOLD_DEV_URL;
 // Las pruebas usan su propia carpeta de datos, para no tocar los recientes de verdad.
@@ -22,6 +23,9 @@ protocol.registerSchemesAsPrivileged([EDITOR, GAME].map(scheme => ({ scheme, pri
 const es = () => state.lang === 'es', t = (a: string, b: string) => (es() ? a : b);
 const state = { lang: (app.getLocale?.() ?? '').startsWith('es') ? 'es' as const : 'en' as const, name: null as string | null, dirty: false } as { lang: 'es' | 'en'; name: string | null; dirty: boolean };
 let win: BrowserWindow | null = null, game: BrowserWindow | null = null, folder: ProjectFolder | null = null, watcher: fs.FSWatcher | null = null, bundle = '{}';
+/** El código ya compilado de los plugins que se están jugando, y el paquete de cada vista previa. */
+let plugins = new Map<string, string>();
+const previews = new Map<string, string>();
 
 // ---------- Recientes y recuperación ----------
 
@@ -35,7 +39,7 @@ const recoveryFile = (f: ProjectFolder) => data(path.join('recovery', `${hash(f.
 
 // ---------- Proyecto ----------
 
-function closeFolder() { watcher?.close(); watcher = null; folder = null; game?.destroy(); }
+function closeFolder() { watcher?.close(); watcher = null; folder = null; previews.clear(); plugins.clear(); game?.destroy(); }
 
 function openFolder(dir: string): Opened {
   const next = new ProjectFolder(dir), files = next.read();
@@ -128,7 +132,7 @@ function openGame() {
   // Cada proyecto juega en su propia sesión: sus partidas guardadas no se mezclan con las de otro.
   const partition = `persist:game-${hash(folder.root)}`, ses = session.fromPartition(partition);
   if (!ses.protocol.isProtocolHandled(GAME)) {
-    ses.protocol.handle(GAME, gameHandler({ player: PLAYER, folder: () => folder, bundle: () => bundle }));
+    ses.protocol.handle(GAME, gameHandler({ player: PLAYER, folder: () => folder, bundle: () => bundle, plugin: id => plugins.get(id) }));
     ses.setPermissionRequestHandler((_, permission, done) => { done(permission === 'fullscreen'); });
   }
   if (game) { void game.loadURL(`${GAME}://play/`); game.focus(); return; }
@@ -191,7 +195,28 @@ function channels() {
   handle('recovery', (files: Files | null) => { const file = recoveryFile(need()); if (files) writeAtomic(file, JSON.stringify({ at: Date.now(), files })); else fs.rmSync(file, { force: true }); });
   handle('recents', listRecents);
   handle('forgetRecent', (dir: string) => { setRecents(recents().filter(r => r.dir !== dir)); return listRecents(); });
-  handle('play', (b: string) => { need(); bundle = String(b); openGame(); });
+  handle('play', async (b: string) => {
+    const f = need(), { project } = JSON.parse(String(b)) as { project: Project }, on = activePlugins(project).filter(m => PLUGIN_ID.test(m.id));
+    if (on.length) writeTypes(f);
+    const made = await Promise.all(on.map(async m => [m, await compilePlugin(f, m)] as const));
+    if (folder !== f) return [];
+    bundle = String(b);
+    plugins = new Map(made.filter(([, c]) => c.code).map(([m, c]) => [m.id, c.code]));
+    openGame();
+    return made.flatMap(([, c]) => c.errors);
+  });
+  handle('preview', (slot: string, b: string) => { need(); if (!/^[a-z0-9-]{1,40}$/.test(slot)) throw new Error('Marco no válido'); previews.set(slot, String(b)); });
+  handle('writeSong', (name: string, bytes: Uint8Array) => { const f = need(); return { path: f.writeSong(String(name), new Uint8Array(bytes)), assets: f.assets() }; });
+  words.t = t;
+  const manifestOf = (id: string) => { try { return JSON.parse(pluginFiles(need(), id)['plugin.json']) as { main?: string }; } catch { return {}; } };
+  const check = async (id: string) => (await compilePlugin(need(), { id, main: manifestOf(id).main ?? 'main.ts' })).errors;
+  handle('pluginFiles', (id: string) => pluginFiles(need(), id));
+  handle('createPlugin', (id: string, files: Record<string, string>) => { createPlugin(need(), id, files); });
+  handle('importPlugin', async () => { const from = await pickFolder(t('Traer un plugin', 'Import a plugin'), t('Traer', 'Import')); return from && importPlugin(need(), from); });
+  handle('writePlugin', (id: string, file: string, text: string) => { writePlugin(need(), id, String(file), String(text)); return check(id); });
+  handle('checkPlugin', check);
+  handle('removePlugin', async (id: string) => { const f = need(), dir = PLUGIN_ID.test(id) ? f.resolve(`plugins/${id}`) : null; if (dir && fs.existsSync(dir)) await shell.trashItem(dir); f.forget(`plugins/${id}`); });
+  handle('revealPlugin', (id: string) => { const dir = PLUGIN_ID.test(id) ? need().resolve(`plugins/${id}/plugin.json`) : null; if (dir) shell.showItemInFolder(dir); });
   handle('importFiles', async (o: Parameters<EditorApi['importFiles']>[0]) => {
     const f = need(), image = o.kind === 'image';
     if (!/^[a-z]+$/.test(o.to)) throw new Error('Carpeta no válida');
@@ -218,6 +243,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
   void app.whenReady().then(() => {
+    protocol.handle(GAME, previewHandler({ player: PLAYER, folder: () => folder, bundle: slot => previews.get(slot) }));
     protocol.handle(EDITOR, editorHandler({ dist: DIST, dev: DEV, folder: () => folder }));
     session.defaultSession.setPermissionRequestHandler((_, __, done) => { done(false); });
     channels(); buildMenu(); openEditor();

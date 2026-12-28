@@ -4,7 +4,7 @@ import type { Rank } from 'tenfold-engine/battle/types';
 import { BATTLE_SCREEN } from './descriptors/screen';
 import { DOCS } from './descriptors/system';
 import { initFields, type RefKind } from './fields';
-import type { ActorEntry, DocName, EnemyEntry, ImageArt, ItemEntry, Project, TroopEntry } from './project';
+import type { ActorEntry, CutawayEntry, DocName, EnemyEntry, ImageArt, ItemEntry, Project, TroopEntry } from './project';
 import { idsOf } from './refs';
 import { slug } from './starter';
 
@@ -30,6 +30,7 @@ function begin(p: Project, doc: ManyDoc): Record<string, unknown> {
     case 'skills': return { effects: [{ e: 'dmg', stat: 'atk', power: 1.3 }] };
     case 'items': return { target: 'ally', effects: [{ e: 'heal', flat: 30 }] } satisfies Partial<ItemEntry>;
     case 'troops': { const enemy = Object.keys(p.data.enemies)[0]; return { members: enemy ? [{ enemy }] : [] } satisfies Partial<TroopEntry>; }
+    case 'cutaways': { const { map, x, y } = p.manifest.start, t = p.data.graphics.tile; return { map, view: [(x + 0.5) * t, (y + 0.5) * t] } satisfies Partial<CutawayEntry>; }
     default: return {};
   }
 }

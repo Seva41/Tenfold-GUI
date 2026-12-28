@@ -8,6 +8,7 @@ import 'tenfold-engine/input/pointer';
 import { installFrameLimiter } from 'tenfold-engine/render/framerate';
 import { toggleFps } from 'tenfold-engine/render/fps';
 import { cutaway, fight, map, ui } from './flow';
+import { extended, loadPlugins, pluginScenes, pluginsReady } from './plugins';
 import { fail } from './problem';
 import { Fight } from './scenes/battle';
 import { Boot, splashes, Title } from './scenes/boot';
@@ -22,6 +23,8 @@ async function start() {
   const bundle = await res.json() as Bundle, params = new URLSearchParams(location.search), seed = Number(params.get('seed'));
   const s = new Session(bundle, Number.isFinite(seed) && seed > 0 ? seed : Date.now() % 1e9), { manifest } = bundle.project;
   setSession(s);
+  // El motor y las escenas se extienden antes de crear el juego.
+  if (!bundle.preview) await loadPlugins();
   document.title = manifest.name;
   document.documentElement.lang = manifest.language;
   document.body.style.backgroundColor = manifest.screen.background;
@@ -31,14 +34,21 @@ async function start() {
     // Figuras con triángulos y no con SDF: en pixel art, los bordes de ancho impar quedan nítidos.
     render: { sdfShapes: !pixel }, backgroundColor: manifest.screen.background, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     // La interfaz, al final: se dibuja encima de todo.
-    scene: [...splashes(), new Boot(), new Title(), new MapView(), new Cinematics(), new Fight(), new Panels(), new Ui()],
+    scene: [...splashes(), new Boot(), new (extended('title', Title))(), new (extended('map', MapView))(), new (extended('cutaway', Cinematics))(), new (extended('battle', Fight))(), ...pluginScenes(), new Panels(), new (extended('ui', Ui))()],
   });
   s.game = game;
   installFrameLimiter(game, () => s.settings.data.fps);
   if (s.settings.data.fpsCounter) toggleFps(game);
-  // El navegador deja sonar recién con una tecla o un clic.
-  for (const e of ['keydown', 'pointerdown']) window.addEventListener(e, () => { s.sound.unlock(); });
-  s.sound.unlock();
+  pluginsReady(game);
+  // Una vista previa no suena, y avisa cuando ya se ve para que el editor la muestre.
+  if (bundle.preview) {
+    game.events.once('tenfold-preview', () => { parent.postMessage({ tenfold: 'ready' }, '*'); });
+    if (bundle.preview.kind === 'title' || bundle.preview.kind === 'splash') setTimeout(() => { game.events.emit('tenfold-preview'); }, 700);
+  } else {
+    // El navegador deja sonar recién con una tecla o un clic.
+    for (const e of ['keydown', 'pointerdown']) window.addEventListener(e, () => { s.sound.unlock(); });
+    s.sound.unlock();
+  }
   // Para las pruebas, las vistas previas del editor y la consola.
   (window as unknown as { tenfold: unknown }).tenfold = {
     session, save: () => session().save, map, ui, battling: () => game.scene.isActive('battle'), cutaway: () => (game.scene.getScene('cutaway') as Cinematics).second,

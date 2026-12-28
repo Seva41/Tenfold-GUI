@@ -1,18 +1,21 @@
 // El estado del editor: el proyecto abierto, su historia para deshacer y dónde está mirando quien lo usa. Todo cambio al
 // proyecto pasa por `change`: así se puede deshacer, se revisa y queda en la copia de recuperación.
-import { changes, type DocName, makeBundle, parse, ProjectError, serialize, validate, type Files, type L, type Lang, type Problem, type Project, type StartPoint, type Trial } from '@tenfold-gui/core';
-import { applyPatches, enablePatches, produceWithPatches, setAutoFreeze, type Draft, type Patch } from 'immer';
+import { changes, type DocName, isProjectFile, makeBundle, parse, pluginPath, ProjectError, serialize, songHash, validate, type Files, type L, type Lang, type Problem, type Project, type StartPoint, type Trial } from '@tenfold-gui/core';
+import { applyPatches, enablePatches, produce, produceWithPatches, setAutoFreeze, type Draft, type Patch } from 'immer';
 import { create } from 'zustand';
 import type { Opened, Recent, Template } from '../../electron/api';
 import { api } from './api';
+import { songFile, staleSongs } from './songs';
 import { S } from './strings';
 
 enablePatches();
 setAutoFreeze(true);
 
 export type SectionId = 'project' | 'maps' | 'actors' | 'battle' | 'items' | 'story' | 'interface' | 'sound' | 'cutaways' | 'plugins' | 'settings';
-export type SettingsTab = 'game' | 'options' | 'editor';
-export type StoryTab = 'common' | 'flags' | 'vars';
+export type SettingsTab = 'game' | 'options' | 'keys' | 'editor';
+export type StoryTab = 'common' | 'flags' | 'vars' | 'walk';
+export type InterfaceTab = 'look' | 'menus' | 'title' | 'tutorials' | 'credits' | 'texts';
+export type SoundTab = 'music' | 'sfx' | 'moments' | 'zones';
 /** Las pestañas de las secciones de datos: casi siempre, el documento que editan. */
 export type DataTab = DocName | 'simulator';
 export type Theme = 'system' | 'light' | 'dark';
@@ -20,7 +23,7 @@ export type Theme = 'system' | 'light' | 'dark';
 interface Entry { label: L; patches: Patch[]; inverse: Patch[]; key?: string; at: number }
 export interface Notice { id: number; text: L; tone: 'info' | 'error' }
 
-interface State {
+export interface State {
   lang: Lang; theme: Theme;
   recents: Recent[];
   project: Project | null;
@@ -36,9 +39,11 @@ interface State {
   savedAt: number | null;
   problems: Problem[];
   playErrors: string[];
+  /** Canciones que se están dibujando. */
+  baking: boolean;
   outside: string[];
   recovery: Opened['recovery'];
-  section: SectionId; tab: SettingsTab | StoryTab | DataTab;
+  section: SectionId; tab: SettingsTab | StoryTab | InterfaceTab | SoundTab | DataTab;
   /** La ficha elegida en una lista de la sección. */
   pick: string;
   /** Campo al que hay que llevar la vista (`manifest/start/map`). */
@@ -49,7 +54,7 @@ interface State {
 }
 
 const pref = <T extends string>(key: string, allowed: readonly T[], or: T): T => { const v = localStorage.getItem(key) as T | null; return v && allowed.includes(v) ? v : or; };
-const blank = { project: null, dir: '', disk: {}, assets: new Set<string>(), assetsAt: 0, past: [], future: [], saved: null, savedAt: null, problems: [], playErrors: [], outside: [], recovery: null, section: 'project', tab: 'game', pick: '', focus: null, palette: false, problemsOpen: false, conflict: [] } satisfies Partial<State>;
+const blank = { project: null, dir: '', disk: {}, assets: new Set<string>(), assetsAt: 0, past: [], future: [], saved: null, savedAt: null, problems: [], playErrors: [], baking: false, outside: [], recovery: null, section: 'project', tab: 'game', pick: '', focus: null, palette: false, problemsOpen: false, conflict: [] } satisfies Partial<State>;
 
 export const useStore = create<State>(() => ({
   ...blank, lang: pref('lang', ['es', 'en'], navigator.language.startsWith('es') ? 'es' : 'en'), theme: pref('theme', ['system', 'light', 'dark'], 'system'), recents: [], creating: null, notices: [],
@@ -68,7 +73,7 @@ export function notify(text: L, tone: Notice['tone'] = 'info') {
 }
 const both = (s: string): L => ({ es: s, en: s });
 /** Un error en palabras de quien usa el editor. */
-function explain(e: unknown): L {
+export function explain(e: unknown): L {
   if (e instanceof ProjectError) return S.projectError[e.code](e.file);
   return both(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e));
 }
@@ -100,7 +105,42 @@ export function redo() {
   if (project && e) set({ project: applyPatches(project, e.patches), past: [...past, e], future: future.slice(1) });
 }
 
+/** Un cambio que no hizo quien usa el editor (el archivo de una canción, un plugin del disco): no entra en la historia. */
+const settle = (recipe: (p: Draft<Project>) => void) => { const { project } = get(); if (project) set({ project: produce(project, recipe) }); };
+
 // ---------- Abrir, guardar, jugar ----------
+
+/** Dibuja en `assets/music/` las canciones del compositor que cambiaron. Si una falla se avisa y se sigue con las demás. */
+async function render() {
+  const { project, dir } = get(), ids = project ? staleSongs(project.data.audio.songs) : [];
+  if (!project || !ids.length) return;
+  set({ baking: true });
+  try {
+    for (const id of ids) {
+      const song = project.data.audio.songs[id];
+      await attempt(async () => {
+        const f = await songFile(id, song), r = await api.writeSong(id, f.bytes);
+        // Mientras tanto se pudo abrir otro proyecto, borrar la canción o cambiarla: la huella es la de lo que se dibujó.
+        if (get().dir !== dir) return;
+        set({ assets: new Set(r.assets) });
+        settle(p => {
+          const s = p.data.audio.songs[id], track = p.data.audio.music[id];
+          if (!s || !track) return;
+          s.made = songHash(song);
+          Object.assign(track, { url: r.path, loopStart: Math.round(f.loopStart * 1e5) / 1e5, loopEnd: Math.round(f.loopEnd * 1e5) / 1e5 });
+        });
+      });
+    }
+  } finally { set({ baking: false }); }
+}
+
+let rendering: Promise<void> | null = null;
+/** De a uno: quien llega mientras se dibuja espera, y después solo hace lo que siga faltando. */
+async function bake() {
+  while (rendering) await rendering;
+  rendering = render();
+  try { await rendering; } finally { rendering = null; }
+}
 
 function show(o: Opened) {
   const project = parse(o.files);
@@ -118,6 +158,7 @@ export const closeProject = () => attempt(async () => { if (!leave()) return; aw
 export const reload = () => attempt(async () => { const { section, tab } = get(); show(await api.reload()); set({ section, tab }); });
 
 export const save = (force = false): Promise<boolean> => attempt(async () => {
+  await bake();
   const s = get();
   if (!s.project) return false;
   const top = s.past.at(-1) ?? null, { write, remove } = changes(s.disk, s.project), r = await api.save({ write, remove, force });
@@ -133,18 +174,40 @@ export const play = (from?: StartPoint) => launch({ from });
 /** Solo un combate, con el equipo que se diga. `edit`: algo que se suma al proyecto para esta prueba y no queda en él. */
 export const playTrial = (trial: Trial, edit?: (p: Project) => Project) => launch({ trial }, edit);
 const launch = (o: { from?: StartPoint; trial?: Trial }, edit?: (p: Project) => Project) => attempt(async () => {
+  if (get().baking) return;
+  await bake();
   const { project } = get();
   if (!project) return;
   set({ playErrors: [] });
-  await api.play(makeBundle(edit ? edit(project) : project, { dev: true, ...(o.from ? { from: o.from } : {}), ...(o.trial ? { trial: o.trial } : {}) }));
+  const errors = await api.play(makeBundle(edit ? edit(project) : project, { dev: true, ...(o.from ? { from: o.from } : {}), ...(o.trial ? { trial: o.trial } : {}) }));
+  if (errors.length) { set(x => ({ playErrors: [...errors, ...x.playErrors], problemsOpen: true })); notify(S.pluginErrors, 'error'); }
 });
 
 export function recover() {
-  const { recovery } = get();
+  const { recovery, disk } = get();
   if (!recovery) return;
-  try { set({ project: parse(recovery.files), past: [], future: [], saved: 'never', recovery: null }); } catch (e) { notify(explain(e), 'error'); }
+  // La copia no trae los plugins: son archivos que ya están en el disco.
+  const plugins = Object.fromEntries(Object.entries(disk).filter(([f]) => f.startsWith('plugins/')));
+  try { set({ project: parse({ ...plugins, ...recovery.files }), past: [], future: [], saved: 'never', recovery: null }); } catch (e) { notify(explain(e), 'error'); }
 }
 export const discardRecovery = () => attempt(async () => { await api.recovery(null); set({ recovery: null }); });
+
+// ---------- Plugins ----------
+// Viven en el disco y se escriben al momento: ni se deshacen ni esperan a «Guardar». Lo que sí es del proyecto es cuáles
+// están encendidos y sus ajustes.
+
+/** Vuelve a leer el `plugin.json` de un plugin (o lo olvida, si ya no está). */
+export async function readPlugin(id: string) {
+  const text = (await api.pluginFiles(id))['plugin.json'] as string | undefined, path = pluginPath(id), { disk } = get(), next = { ...disk };
+  if (text === undefined) delete next[path]; else next[path] = text;
+  if (!isProjectFile(path)) return;
+  const { plugins } = parse(next);
+  set({ disk: next });
+  settle(p => { if (plugins[id]) p.plugins[id] = plugins[id]; else delete p.plugins[id]; });
+}
+/** Corre algo sobre un plugin y deja el proyecto al día. Devuelve si salió bien. */
+export const withPlugin = (id: string, run: () => Promise<unknown>) => attempt(async () => { await run(); await readPlugin(id); return true; });
+export { attempt };
 
 /** Trae archivos al proyecto. Devuelve sus rutas en `assets/`. */
 export const bring = (kind: 'image' | 'audio', to: string, many = false) => attempt(async () => { const r = await api.importFiles({ kind, to, many }); if (r) set({ assets: new Set(r.assets), assetsAt: Date.now() }); return r?.added; });

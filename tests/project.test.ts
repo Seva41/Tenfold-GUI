@@ -116,6 +116,8 @@ describe('revisión', () => {
     p.maps[1].events[0].pages[0].cmds.push({ t: 'clima:llover', fuerza: 2, quien: 'nadie' });
     expect(codes(p)).toEqual(['command']);
     p.plugins.clima = { id: 'clima', name: 'Clima', version: '1', main: 'main.ts', commands: { llover: { label: 'Llover', fields: { fuerza: { kind: 'number', label: 'Fuerza' }, quien: { kind: 'ref', ref: 'actor', label: 'Quién' } } } } };
+    expect(codes(p)).toEqual(['ref', 'plugin-off']);
+    p.manifest.plugins = ['clima'];
     expect(codes(p)).toEqual(['ref']);
   });
 });

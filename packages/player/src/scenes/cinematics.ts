@@ -6,6 +6,7 @@ import type { MapEvent } from 'tenfold-engine/events/dsl';
 import { CutawayScene, type Cutaway } from 'tenfold-engine/scenes/cutaway';
 import type { Cue } from 'tenfold-engine/render/timeline';
 import { charArt, charRow } from '../art';
+import { startAmbient } from '../ambient';
 import { session } from '../session';
 import { buildWorld, mapConfig, preloadWorld } from '../world';
 
@@ -17,6 +18,7 @@ export class Cinematics extends CutawayScene {
   protected override mapEvents(id: number) { return (session().project.maps[id]?.events ?? []) as GameEvent[] as unknown as MapEvent[]; }
   protected override preloadMap(id: number) { this.map = id; preloadWorld(this, id); }
   protected override buildMap(id: number) { return buildWorld(this, id); }
+  protected override afterBuild(id: number) { startAmbient(this, id); }
   protected override charRow(key: string) { return charRow(key); }
   protected override isObjectGraphic(key: string) { return !!charArt(key)?.object; }
   protected override isBlankGraphic(key: string) { return charRow(key) < 0; }

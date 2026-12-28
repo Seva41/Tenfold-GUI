@@ -74,8 +74,10 @@ export function drawGraphic(ctx: Ctx, p: Project, g: Graphic | undefined, x: num
 }
 export const byRow = (events: readonly GameEvent[]) => [...events].sort((a, b) => a.y - b.y);
 
+/** Una parte del mapa: el suelo, los eventos o lo que va encima. `hide`: eventos que no se dibujan. */
+export interface DrawPart { only?: 'ground' | 'events' | 'above'; hide?: ReadonlySet<number> }
 /** El mapa entero a tamaño real, con los personajes de sus eventos. */
-export async function drawMap(p: Project, id: number, at: number): Promise<HTMLCanvasElement | null> {
+export async function drawMap(p: Project, id: number, at: number, { only, hide }: DrawPart = {}): Promise<HTMLCanvasElement | null> {
   const m = p.maps[id];
   if (!m) return null;
   const tile = p.data.graphics.tile, { width, height } = m.tiled, canvas = document.createElement('canvas');
@@ -86,9 +88,9 @@ export async function drawMap(p: Project, id: number, at: number): Promise<HTMLC
   const g = p.data.graphics.characters, wanted = [...m.tiled.tilesets.map(t => p.data.tilesets[t.name]?.image), ...m.events.map(e => { const q = e.pages[0]?.graphic; return q?.kind === 'char' ? g[q.key]?.image : undefined; })];
   const got = new Map(await Promise.all([...new Set(wanted.filter(w => !!w) as string[])].map(async w => [w, await loadImage(w, at)] as const))), image = (path: string) => got.get(path) ?? null;
   const sheets = sheetsOf(p, m.tiled, image), layers = m.tiled.layers.filter(l => l.type === 'tilelayer' && l.visible);
-  for (const l of layers) if (!isAbove(l)) drawLayer(ctx, l, tile, sheets);
-  for (const e of byRow(m.events)) drawGraphic(ctx, p, e.pages[0]?.graphic, e.x, e.y, tile, sheets, image);
-  for (const l of layers) if (isAbove(l)) drawLayer(ctx, l, tile, sheets);
+  if (!only || only === 'ground') for (const l of layers) if (!isAbove(l)) drawLayer(ctx, l, tile, sheets);
+  if (!only || only === 'events') for (const e of byRow(m.events)) if (!hide?.has(e.id)) drawGraphic(ctx, p, e.pages[0]?.graphic, e.x, e.y, tile, sheets, image);
+  if (!only || only === 'above') for (const l of layers) if (isAbove(l)) drawLayer(ctx, l, tile, sheets);
   return canvas;
 }
 

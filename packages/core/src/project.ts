@@ -15,6 +15,7 @@ import type { Track } from 'tenfold-engine/audio/sound';
 import type { UiTheme } from 'tenfold-engine/ui/theme';
 import type { MapSceneConfig } from 'tenfold-engine/scenes/map';
 import type { AnyCmd, PlayerCmd, PluginCmd } from './descriptors/events';
+import type { SongEntry } from './song';
 import type { Expr } from './formula';
 
 /** Versión del formato que escribe este editor (migrate.ts sube los proyectos viejos). */
@@ -77,6 +78,8 @@ export interface GraphicsData {
   faces: Record<string, ImageArt>;
   /** Íconos de comandos, elementos, estados y objetos, por nombre. */
   icons: Record<string, ImageArt>;
+  /** Hoja de piezas del ambiente (ondas, hojas, copos…) y nube propias, en el mismo orden que las de fábrica. */
+  ambient?: { sheet?: string; cloud?: string };
 }
 
 export interface ActorEntry extends ActorDef {
@@ -151,7 +154,7 @@ export interface AudioData {
   /** Sonido de la interfaz y del combate → efecto. */
   ui: Record<string, string>;
   /** Canciones escritas en el compositor (audio/compose). */
-  songs: Record<string, unknown>;
+  songs: Record<string, SongEntry>;
 }
 
 export type MenuEntryId = 'items' | 'equip' | 'formation' | 'status' | 'bestiary' | 'travel' | 'options' | 'save' | 'load' | 'title' | 'close';
@@ -256,6 +259,8 @@ export interface OptionsData {
   keys: Record<string, string[]>;
   /** Menú de depuración con F9 al jugar desde el editor. */
   debug: boolean;
+  /** Ajustes de cada plugin que no son los de fábrica. */
+  plugins?: Record<string, Record<string, unknown>>;
 }
 
 export interface WorldData {

@@ -1,6 +1,6 @@
 // El mapa sobre el que se trabaja: se pinta, se marca por dónde se pasa, se ponen eventos y se dibujan rutas. Solo se dibuja
 // lo que se ve, así que da igual lo grande que sea. La vista (dónde y a qué zoom) se recuerda por mapa.
-import { copyEvent, Describe, fitBlobs, floodOf, gidOf, isAbove, l, lineOf, paint, readClip, rectOf, stampCells, terrainAt, tileOf, useTileset, type Cell, type L, type MapDoc, type Path, type Project } from '@tenfold-gui/core';
+import { ambientCells, AMBIENTS, copyEvent, Describe, fitBlobs, floodOf, gidOf, setAmbient, isAbove, l, lineOf, paint, readClip, rectOf, stampCells, terrainAt, tileOf, useTileset, type Cell, type L, type MapDoc, type Path, type Project } from '@tenfold-gui/core';
 import type { Dir, RouteStep } from 'tenfold-engine/events/dsl';
 import { edgeBlocked, DELTA } from 'tenfold-engine/map/grid';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
@@ -139,6 +139,7 @@ export function MapCanvas() {
       for (let y = y0; y <= y1; y++) { ctx.moveTo(x0 * tile, y * tile); ctx.lineTo(x1 * tile, y * tile); }
       ctx.stroke();
     }
+    const ambient = w.mode === 'zones' && w.zone === 'ambient' ? ambientCells(map.meta.ambient) : null;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const i = y * width + x;
       if (w.mode === 'solid') {
@@ -150,7 +151,7 @@ export function MapCanvas() {
         if (m & 4) ctx.fillRect((x + 1) * tile - b, y * tile, b, tile);
         if (m & 8) ctx.fillRect(x * tile, y * tile, tile, b);
       } else if (w.mode === 'zones') {
-        if (w.zone === 'region') { const r = map.meta.regions[i]; if (r) { cell(x, y, regionColor(r, 0.5)); label(String(r), x, y); } } else if ((w.zone === 'counter' ? map.meta.counter : map.meta.brush)?.[i]) cell(x, y, w.zone === 'counter' ? 'rgb(230 150 20 / .55)' : 'rgb(60 190 80 / .5)');
+        if (ambient) { const a = ambient.get(i); if (a) cell(x, y, `${AMBIENTS[a].color}a0`); } else if (w.zone === 'region') { const r = map.meta.regions[i]; if (r) { cell(x, y, regionColor(r, 0.5)); label(String(r), x, y); } } else if ((w.zone === 'counter' ? map.meta.counter : map.meta.brush)?.[i]) cell(x, y, w.zone === 'counter' ? 'rgb(230 150 20 / .55)' : 'rgb(60 190 80 / .5)');
       }
     }
     if (w.mode === 'events' || w.aim) {
@@ -192,7 +193,8 @@ export function MapCanvas() {
     const m = mapNow(), s = work(), b = s.brush, ok = cells.filter(inside);
     if (!m || !ok.length) return;
     if (s.mode === 'solid') { change(T.solid, q => { const c = q.maps[s.map].meta; for (const [x, y] of ok) c.collision[y * c.width + x] = value; }, strokeKey); return; }
-    if (s.mode === 'zones') { change(T.zone, q => { const c = q.maps[s.map].meta, k = s.zone === 'region' ? 'regions' : s.zone; c[k] ??= new Array<number>(c.width * c.height).fill(0); for (const [x, y] of ok) c[k][y * c.width + x] = erase ? 0 : value; }, strokeKey); return; }
+    if (s.mode === 'zones' && s.zone === 'ambient') { change(T.zone, q => { const m2 = q.maps[s.map]; setAmbient(m2, ok.map(([x, y]) => [y * m2.meta.width + x, erase ? '' : s.ambient] as const)); }, strokeKey); return; }
+    if (s.mode === 'zones') { change(T.zone, q => { const c = q.maps[s.map].meta, k = s.zone === 'region' ? 'regions' : s.zone as 'counter' | 'brush'; c[k] ??= new Array<number>(c.width * c.height).fill(0); for (const [x, y] of ok) c[k][y * c.width + x] = erase ? 0 : value; }, strokeKey); return; }
     if (!erase && b && !m.tiled.tilesets.some(q => q.name === b.set)) change(T.paint, q => { const set = q.data.tilesets[b.set]; if (set) useTileset(q.maps[s.map], b.set, set); }, strokeKey);
     const { tiled } = mapNow()!, blobs = blobsOf(now(), tiled.tilesets.map(q => q.name), assetsAt, image);
     let out: Cell[];
@@ -206,7 +208,7 @@ export function MapCanvas() {
   /** Toma del mapa el tile de arriba, y su capa. */
   const eyedrop = ([x, y]: XY) => {
     const m = map.tiled, i = y * m.width + x;
-    if (w.mode === 'zones') { if (w.zone === 'region' && map.meta.regions[i]) setWork({ region: map.meta.regions[i], tool: 'pen' }); return; }
+    if (w.mode === 'zones') { const a = w.zone === 'ambient' && ambientCells(map.meta.ambient).get(i); if (a) setWork({ ambient: a, tool: 'pen' }); if (w.zone === 'region' && map.meta.regions[i]) setWork({ region: map.meta.regions[i], tool: 'pen' }); return; }
     for (let k = m.layers.length - 1; k >= 0; k--) {
       const y1 = m.layers[k], q = y1.visible ? tileOf(m, y1.data[i]) : null;
       if (!q) continue;
@@ -244,8 +246,8 @@ export function MapCanvas() {
     const value = w.mode === 'solid' ? (erase || (w.tool === 'pen' && map.meta.collision[i] === 15) ? 0 : 15) : w.zone === 'region' ? w.region : 1;
     if (w.tool === 'rect') { begin('rect', { value }); return; }
     if (w.tool === 'fill') {
-      const blobs = blobsOf(p, map.tiled.tilesets.map(q => q.name), assetsAt, image), { data } = map.tiled.layers[w.layer], zone = w.zone === 'region' ? map.meta.regions : map.meta[w.zone];
-      apply(floodOf(map.meta.width, map.meta.height, ...c, w.mode === 'paint' ? k => terrainAt(map.tiled, blobs, data[k]) : w.mode === 'solid' ? k => map.meta.collision[k] : k => zone?.[k] ?? 0), c, `!${++strokes}`, w.mode === 'solid' ? (map.meta.collision[i] === 15 ? 0 : 15) : value, false);
+      const blobs = blobsOf(p, map.tiled.tilesets.map(q => q.name), assetsAt, image), { data } = map.tiled.layers[w.layer], painted = w.zone === 'ambient' ? ambientCells(map.meta.ambient) : null, zone = w.zone === 'region' ? map.meta.regions : w.zone === 'ambient' ? undefined : map.meta[w.zone];
+      apply(floodOf(map.meta.width, map.meta.height, ...c, w.mode === 'paint' ? k => terrainAt(map.tiled, blobs, data[k]) : w.mode === 'solid' ? k => map.meta.collision[k] : k => painted?.get(k) ?? zone?.[k] ?? 0), c, `!${++strokes}`, w.mode === 'solid' ? (map.meta.collision[i] === 15 ? 0 : 15) : value, false);
       return;
     }
     begin('stroke', { value });

@@ -4,6 +4,7 @@ import type { Stats } from 'tenfold-engine/battle/types';
 import { ChartColumn, RotateCcw, Swords } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { change, playTrial, useStore } from '../lib/store';
+import { SECTION_TABS } from '../lib/strings';
 import { nameOf } from '../lib/values';
 import { reveal, setWork } from '../lib/work';
 import { defaultTrial, fightEnemy, levelFor } from '../lib/trial';
@@ -16,7 +17,7 @@ import { Group } from '../ui/Group';
 import { Records, Tabs, type Part } from '../ui/Records';
 import { Simulator } from './Simulator';
 
-const TABS = { skills: l('Habilidades', 'Skills'), enemies: l('Enemigos', 'Enemies'), troops: l('Grupos', 'Troops'), statuses: l('Estados', 'Statuses'), elements: l('Elementos', 'Elements'), rules: l('Reglas', 'Rules'), battle: l('Pantalla', 'Screen'), simulator: l('Simulador', 'Simulator') } as const;
+const TABS = SECTION_TABS.battle;
 type Tab = keyof typeof TABS;
 const T = {
   skill: l('Habilidad nueva', 'New skill'), noSkills: l('Todavía no hay habilidades.', 'No skills yet.'), enemy: l('Enemigo nuevo', 'New enemy'), noEnemies: l('Todavía no hay enemigos.', 'No enemies yet.'), troop: l('Grupo nuevo', 'New troop'), noTroops: l('Todavía no hay grupos. Un combate siempre es contra un grupo, aunque tenga un solo enemigo.', 'No troops yet. A battle is always against a troop, even one with a single enemy.'),

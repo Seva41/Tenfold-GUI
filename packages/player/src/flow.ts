@@ -14,9 +14,10 @@ import { nameInput } from 'tenfold-engine/ui/menus/name';
 import { shopMenu } from 'tenfold-engine/ui/menus/shop';
 import { drawFace, imageKey } from './art';
 import { openMenu, saveSlot } from './menus';
+import { pluginCommand } from './plugins';
 import type { MapView } from './scenes/map';
 import type { Ui } from './scenes/ui';
-import { Save } from './save';
+import { Save } from '@tenfold-gui/core/save';
 import { session } from './session';
 
 export const ui = () => session().game.scene.getScene('ui') as Ui;
@@ -133,10 +134,13 @@ export async function tryBattle(t: Trial) {
 
 // ---------- Eventos ----------
 
+/** Una cara centrada en (x, y), del tamaño que deja el cuadro de diálogo. */
+export const faceAt = (key: string, scene: import('phaser').Scene, x: number, y: number) => { const size = ui().kit.theme.dialog.faceWidth - 30; return drawFace(scene, key, key, x - size / 2, y - size / 2, size); };
+
 export const host = createHost({
   map: () => map() as never,
   ui,
-  face: (key, scene, x, y) => { const size = ui().kit.theme.dialog.faceWidth - 30; return drawFace(scene, key, key, x - size / 2, y - size / 2, size); },
+  face: faceAt,
   battle: fight,
   save: async () => { await saveSlot(); },
   healAll: () => { session().save.healAll(); },
@@ -180,7 +184,7 @@ async function custom(raw: CustomCmd, ctx: EventCtx, depth: number): Promise<boo
     case 'menu': await openMenu(c.id); ctx.host.refresh(); return;
     case 'title': return toTitle();
     case 'note': return;
-    default: console.warn(`Comando sin plugin que lo atienda: ${raw.t}`);
+    default: { const run = pluginCommand(raw, ctx); if (run) return run; console.warn(`Comando sin plugin que lo atienda: ${raw.t}`); }
   }
 }
 

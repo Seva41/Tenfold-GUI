@@ -2,23 +2,17 @@
 import type { GameEvent, PlayerCmd, PluginCmd } from '@tenfold-gui/core';
 import Phaser from 'phaser';
 import type { Cmd, Dir, EffectCmd, MapEvent } from 'tenfold-engine/events/dsl';
-import { DEFAULT_ACTIONS, type ActionInput, type DefaultAction } from 'tenfold-engine/input/actions';
+import type { ActionInput, DefaultAction } from 'tenfold-engine/input/actions';
 import { GridMapScene, type MapEntry } from 'tenfold-engine/scenes/map';
 import { charArt, charRow } from '../art';
 import { fight, runCommands, ui } from '../flow';
+import { startAmbient } from '../ambient';
+import { mapActions } from '../keys';
 import { debug, openMenu } from '../menus';
 import { AUTO_SLOT, session } from '../session';
 import { buildWorld, mapConfig, preloadWorld } from '../world';
 
 type X = PlayerCmd | PluginCmd;
-const K = Phaser.Input.Keyboard.KeyCodes;
-
-/** Teclas del mapa: las del motor, con los cambios del proyecto, y F9 para la depuración. */
-function actions(): Record<DefaultAction | 'debug', number[]> {
-  const own = session().project.data.options.keys, out: Record<string, number[]> = { ...DEFAULT_ACTIONS, debug: [K.F9] };
-  for (const [action, names] of Object.entries(own)) { const codes = names.map(n => (K as unknown as Record<string, number>)[n]).filter(c => c !== undefined); if (codes.length && action in out) out[action] = codes; }
-  return out as Record<DefaultAction | 'debug', number[]>;
-}
 
 export class MapView extends GridMapScene<X, 'debug'> {
   /** Entró a un mapa: se guarda solo en cuanto el jugador queda libre (no a mitad de un evento). */
@@ -26,6 +20,8 @@ export class MapView extends GridMapScene<X, 'debug'> {
   private last = 0;
   constructor() { super('map'); }
 
+  /** El mapa ya está dibujado. */
+  get shown() { return !!this.world; }
   private get doc() { return session().project.maps[this.mapId]; }
   protected override get mapConfig() { return mapConfig(this, this.mapId); }
   protected override get gameState() { return session().save; }
@@ -48,6 +44,7 @@ export class MapView extends GridMapScene<X, 'debug'> {
     const { save } = session();
     Object.assign(save, { map: data.map, x: data.x, y: data.y, dir: data.dir ?? save.dir });
   }
+  protected override afterBuild() { startAmbient(this, this.mapId); }
   protected override onCreate() {
     const s = session(), { meta } = this.doc, { save } = s, isNew = this.last !== this.mapId;
     this.last = this.mapId;
@@ -55,7 +52,7 @@ export class MapView extends GridMapScene<X, 'debug'> {
     this.afterMove();
     s.sound.bgm(meta.bgm);
     if (isNew && s.project.data.interface.zoneBanner && meta.name) ui().zone?.show(meta.name);
-    this.pendingSave = s.project.manifest.save.autosave && !s.bundle.from;
+    this.pendingSave = s.project.manifest.save.autosave && !s.bundle.from && !s.bundle.preview;
     this.events.once('shutdown', () => { this.world = null; });
   }
   protected override onIdle() {
@@ -86,7 +83,7 @@ export class MapView extends GridMapScene<X, 'debug'> {
     if (c.kind === 'bgm') sound.bgm(c.name); else if (c.kind === 'se' || c.kind === 'me') sound.se(c.name);
   }
 
-  protected override actions() { return actions(); }
+  protected override actions() { return mapActions(); }
   protected override onInput(keys: ActionInput<'debug' | DefaultAction>) {
     const s = session();
     if (!keys.take('debug') || !s.bundle.dev || !s.project.data.options.debug) return false;

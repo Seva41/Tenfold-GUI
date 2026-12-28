@@ -47,9 +47,10 @@ function IdField({ doc, id, onRename }: { doc: ManyDoc; id: string; onRename: (t
 
 export function Records({ doc, words, parts, skip = [], side, groups, note }: Props) {
   const p = useProject(), t = useT(), picked = useWork(s => s.picked[doc]), focus = useStore(s => s.focus), [query, setQuery] = useState(''), kind = refOf(doc), ids = useMemo(() => Object.keys(p.data[doc]), [p.data, doc]), id = picked && ids.includes(picked) ? picked : ids[0] as string | undefined, nameRef = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
-  const nameField = ((DOCS[doc].fields as Record<string, Field | undefined>).name), q = query.trim().toLowerCase(), shown = q ? ids.filter(x => nameOf(p, kind, x).toLowerCase().includes(q) || x.includes(q)) : ids, art = WITH_ART.has(doc) && (doc !== 'items' || ids.some(x => artOf(p, doc, x)));
+  /** Los tutoriales no tienen nombre: se llaman como su título. */
+  const nameKey = 'name' in DOCS[doc].fields ? 'name' : 'title', nameField = (DOCS[doc].fields as Record<string, Field | undefined>)[nameKey], q = query.trim().toLowerCase(), shown = q ? ids.filter(x => nameOf(p, kind, x).toLowerCase().includes(q) || x.includes(q)) : ids, art = WITH_ART.has(doc) && (doc !== 'items' || ids.some(x => artOf(p, doc, x)));
   useEffect(() => { list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); }, [id]);
-  useEffect(() => { if (id && focus === `data/${doc}/${id}/name`) nameRef.current?.focus(); }, [focus, doc, id]);
+  useEffect(() => { if (id && focus === `data/${doc}/${id}/${nameKey}`) nameRef.current?.focus(); }, [focus, doc, id, nameKey]);
 
   const made = (nid: string) => { fresh.add(`${doc}/${nid}`); setQuery(''); pickEntry(doc, nid); requestAnimationFrame(() => { nameRef.current?.focus(); nameRef.current?.select(); }); };
   const add = () => { let nid = ''; change(words.fresh, q2 => { nid = createEntry(q2, doc, freeName(q2, doc, t(words.fresh))); }); made(nid); };
@@ -75,7 +76,7 @@ export function Records({ doc, words, parts, skip = [], side, groups, note }: Pr
   };
   const row = (x: string) => <li key={x}><button type="button" className="entry" aria-current={x === id || undefined} onClick={() => { pickEntry(doc, x); if (focus) useStore.setState({ focus: null }); }}>{art && <Sprite art={artOf(p, doc, x)} size={24} />}<span>{nameOf(p, kind, x)}</span>{note?.(x)}</button></li>;
   const tool = (label: L, icon: ReactNode, run: () => void, off = false) => <button type="button" className="icon" title={t(label)} aria-label={t(label)} disabled={off} onClick={run}>{icon}</button>;
-  const fields = DOCS[doc].fields, told = new Set([...skip, 'name', ...parts.flatMap(x => x.fields ?? [])]), rest = Object.keys(fields).filter(k => !told.has(k) && fields[k as keyof typeof fields] && (fields as Record<string, Field>)[k].kind !== 'internal'), all: Part[] = rest.length ? [...parts, { title: parts.length ? T.more : undefined, fields: rest }] : [...parts];
+  const fields = DOCS[doc].fields, told = new Set([...skip, nameKey, ...parts.flatMap(x => x.fields ?? [])]), rest = Object.keys(fields).filter(k => !told.has(k) && fields[k as keyof typeof fields] && (fields as Record<string, Field>)[k].kind !== 'internal'), all: Part[] = rest.length ? [...parts, { title: parts.length ? T.more : undefined, fields: rest }] : [...parts];
   const owner = (id ? at(p, ['data', doc, id]) : {}) as Record<string, unknown>, visible = (x: Part) => !x.fields || !!x.body || x.fields.some(k => { const f = (fields as Record<string, Field | undefined>)[k]; return f && f.kind !== 'internal' && (f.when?.(owner) ?? true); });
   return (
     <div className="work">
@@ -92,7 +93,7 @@ export function Records({ doc, words, parts, skip = [], side, groups, note }: Pr
         <div className="entry-form" key={`${doc}/${same.get(`${doc}/${id}`) ?? id}`}>
           <div className="entry-head">
             {art && <Sprite art={artOf(p, doc, id)} size={48} />}
-            <div><input ref={nameRef} className="event-name" aria-label={t(T.name)} title={nameField ? t(nameField.label) : undefined} value={String(owner.name ?? '')} onChange={e => { put(['data', doc, id, 'name'], e.target.value, T.name); }} onBlur={settle} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /><IdField doc={doc} id={id} onRename={to => { fresh.delete(`${doc}/${id}`); rename(id, to); }} /></div>
+            <div><input ref={nameRef} className="event-name" aria-label={t(T.name)} title={nameField ? t(nameField.label) : undefined} value={String(owner[nameKey] ?? '')} onChange={e => { put(['data', doc, id, nameKey], e.target.value, T.name); }} onBlur={settle} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /><IdField doc={doc} id={id} onRename={to => { fresh.delete(`${doc}/${id}`); rename(id, to); }} /></div>
           </div>
           {all.filter(visible).map((x, i) => <section key={x.title?.en ?? i}>{x.title && <h3>{t(x.title)}</h3>}{x.help && <p className="help">{t(x.help)}</p>}{x.body?.(id)}{x.fields && <div className="grid"><FieldSet fields={fields} path={['data', doc, id]} only={x.fields} /></div>}</section>)}
         </div>

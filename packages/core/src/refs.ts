@@ -36,6 +36,7 @@ export function eachRef(p: Project, fn: (u: Use, rename: (to: string) => void) =
     else if (field.kind === 'target' && typeof value === 'number') fn({ kind: 'event', id: String(value), path }, to => { set(Number(to)); });
     else if (field.kind === 'choice' && path[0] === 'data' && path[1] === 'items' && path[3] === 'kind' && value !== 'item' && value !== 'key') fn({ kind: 'slot', id: String(value), path }, to => { owner.kind = to; });
   });
+  p.data.audio.sfxAliases.forEach((a, i) => { if (a[1]) fn({ kind: 'sfx', id: a[1], path: ['data', 'audio', 'sfxAliases', i, 1] }, to => { a[1] = to; }); });
   for (const [id, m] of Object.entries(p.maps)) m.tiled.tilesets.forEach((t: TiledTilesetRef, i) => { fn({ kind: 'tileset', id: t.name, path: ['maps', Number(id), 'tiled', 'tilesets', i, 'name'] }, to => { t.name = to; }); });
 }
 
@@ -83,7 +84,7 @@ export function renameId(p: Project, kind: RefKind, from: string, to: string): n
     renameKey(bag, from, to);
     const entry = bag[to] as Bag;
     if (home.length === 1 && entry && entry.id === from) entry.id = to;
-  } else if (kind === 'slot') { const s = p.data.progression.slots.find(x => x.id === from); if (s) s.id = to; }
-  else if (kind === 'music') for (const bag of [p.data.audio.music, p.data.audio.zones, p.data.audio.zoneAliases] as Bag[]) if (bag[from] !== undefined) renameKey(bag, from, to);
+  } else if (kind === 'slot') { const s = p.data.progression.slots.find(x => x.id === from); if (s) s.id = to; for (const tab of p.data.interface.itemTabs) tab.kinds = tab.kinds.map(k => (k === from ? to : k)); }
+  else if (kind === 'music') for (const bag of [p.data.audio.music, p.data.audio.zones, p.data.audio.zoneAliases, p.data.audio.songs] as unknown as Bag[]) if (bag[from] !== undefined) renameKey(bag, from, to);
   return n;
 }

@@ -1,9 +1,11 @@
 // Leer y cambiar un valor del proyecto por su ruta, y saber qué valor traía de fábrica.
-import { defaultData, defaultManifest, DOCS, fieldAt, FILE_REFS, idsOf, initOf, nameOf, type DocName, type Field, type L, type Path, type Project, type RefKind } from '@tenfold-gui/core';
+import { defaultData, defaultManifest, DOCS, fieldAt, FILE_REFS, idsOf, initOf, nameOf, type DocName, type Field, type Fields, type L, type Path, type Project, type RefKind } from '@tenfold-gui/core';
 import { S } from './strings';
 import { change } from './store';
 
 type Bag = Record<string | number, unknown>;
+/** Los campos que hay dentro de un grupo, o de cada ficha de un registro o una lista. */
+export const fieldsIn = (f: Field): Fields => (f.kind === 'object' || f.kind === 'list' ? f.fields : f.kind === 'record' ? fieldsIn(f.value) : {});
 export const at = (root: unknown, path: Path): unknown => path.reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Bag)[k] : undefined), root);
 
 /** Un grupo de campos que falta nace entero: el motor reemplaza el suyo por el del proyecto, no los mezcla. */

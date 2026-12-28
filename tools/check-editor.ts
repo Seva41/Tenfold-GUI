@@ -1,6 +1,6 @@
 // Usa el editor de verdad (Electron con Playwright): crea un proyecto, lo cambia, deshace, guarda, lo juega, nota los
 // cambios de afuera, recupera lo que quedó sin guardar y revisa que el juego esté aislado. Antes: `npm run build`.
-// Uso: npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|looking]
+// Uso: npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|finishing|looking]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -403,6 +403,9 @@ async function looking() {
   await page.locator('.tabs button').nth(2).click(); await shot(page, 'light-editor');
   await page.locator('.search').click(); await page.keyboard.type('slime'); await page.waitForTimeout(200); await shot(page, 'light-search');
   check(await page.locator('.palette li').count() > 2, 'the search finds what the project has');
+  await page.fill('.palette > input', 'engine texts'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+  check(await page.locator('.tabs [aria-selected="true"]').textContent() === 'Engine texts', 'the search opens a tab');
+  await page.locator('.search').click();
   await page.fill('.palette > input', 'autosave'); await page.keyboard.press('Enter');
   await page.waitForTimeout(200);
   check(await page.evaluate(() => document.activeElement?.closest('[data-field]')?.getAttribute('data-field')) === 'autosave', 'the search takes you to a setting');
@@ -441,5 +444,92 @@ async function looking() {
   await kill(app);
 }
 
-try { await Promise.all(Object.entries({ working, making, data, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+/** Lo que rodea al juego: aspecto, música compuesta aquí, una cinemática, el ambiente, las teclas y un plugin. Y se juega. */
+async function finishing() {
+  const { app, page, errors, pick } = await launch('finish');
+  await create(page, 'Faro');
+  const dir = path.join(pick, 'faro'), json = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), nav = (i: number) => page.locator('nav button').nth(i).click(), tab = (i: number) => page.locator('main [role="tablist"]').first().locator('button').nth(i).click();
+  const save = async () => { await page.locator('.tools button').nth(2).click(); await page.waitForFunction(() => document.querySelectorAll<HTMLButtonElement>('.tools button')[2].disabled, null, { timeout: 20000 }); };
+  /** La vista previa es otro juego: hay que esperar a que avise que ya se ve. */
+  const seen = async (name: string) => { await page.waitForSelector('.preview [data-ready] iframe[data-on]', { timeout: 15000 }); await page.waitForTimeout(400); await shot(page, name); };
+
+  // El aspecto, con el juego de verdad al lado.
+  await nav(6); await seen('50-look');
+  await page.locator('.looks button').nth(1).click(); await page.waitForTimeout(1800); await shot(page, '51-look-classic');
+  await tab(1); await page.locator('.ordered input').last().click(); await seen('52-menus');
+  await tab(3); await page.locator('.stage.none button').click(); await page.keyboard.type('Caminar'); await page.keyboard.press('Enter'); await page.locator('#tutorial-lines').fill('Usa las flechas.\nEnter para hablar.'); await seen('53-tutorial');
+  await tab(4); await page.locator('.credit-lines + *, .inline-row button').first().waitFor(); await page.locator('.inline-row button').first().click(); await page.keyboard.type('Hecho por Ana'); await shot(page, '54-credits');
+  await tab(5); await page.locator('.text-filter').fill('Nueva partida'); await page.waitForTimeout(150); await page.locator('.texts input').first().fill('Zarpar'); await shot(page, '55-texts');
+
+  // Una canción: se compone, se escucha y al guardar queda su archivo.
+  await nav(7); await page.locator('.stage.none button').first().click(); await page.locator('dialog .toggles button').last().click(); await page.fill('#song-name', 'Mar'); await page.click('dialog button.primary');
+  await page.waitForSelector('.roll canvas'); const roll = page.locator('.roll-body canvas'); await roll.scrollIntoViewIfNeeded(); const notes = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.roll-body canvas')!; return c.toDataURL().length; }), was = await notes();
+  await roll.click({ position: { x: 5, y: 30 } }); await page.waitForTimeout(150);
+  check(await notes() !== was, 'a click on the piano roll writes a note');
+  await page.locator('.song-top .primary').click(); await page.waitForSelector('.song-strip [data-live]', { timeout: 15000 }); await shot(page, '56-song'); await page.locator('.song-top .primary').click();
+  await tab(2); await page.locator('[data-field="title"] select').selectOption('mar');
+  await save();
+  const audio = json('data/audio.json'), track = audio.music.mar, sound = await page.evaluate(async u => { const b = await new AudioContext().decodeAudioData(await (await fetch(`/assets-of-project/${u}?check`)).arrayBuffer()); const d = b.getChannelData(0); let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return { s: b.duration, top }; }, track.url as string);
+  check(fs.existsSync(path.join(dir, 'assets/music/mar.ogg')) && track.loopEnd > track.loopStart && sound.s >= track.loopEnd && sound.top > 0.05, `saving writes the song as a file that plays (${sound.s.toFixed(2)} s, loops ${track.loopStart} to ${track.loopEnd}, peak ${sound.top.toFixed(2)})`);
+  await tab(0); await page.locator('.entry-head').waitFor(); check(await page.locator('.tools button').nth(2).isDisabled(), 'the rendered song doesn’t count as an unsaved change');
+
+  // Una cinemática con un efecto armado, movida en la escena y en el tiempo.
+  await nav(8); await page.locator('.stage.none button').click(); await page.keyboard.type('Rayo'); await page.keyboard.press('Enter');
+  await page.locator('.cut-bar input').fill('0.5'); await page.locator('.cut-bar button').last().click(); await page.locator('[data-id="kits/blast"]').click(); await page.waitForTimeout(200);
+  check(await page.locator('.cut-shape').count() === 3 && await page.locator('.cut-cue').count() === 2, 'a ready-made effect adds its shapes and cues to the timeline');
+  await page.locator('.cut-stage').scrollIntoViewIfNeeded(); const scene = (await page.locator('.cut-stage').boundingBox())!; await page.locator('.cut-stage').click({ position: { x: scene.width / 4, y: scene.height / 4 } });
+  const cue = page.locator('.cut-cue').first(); await cue.scrollIntoViewIfNeeded(); const dot = (await cue.boundingBox())!, lane = (await page.locator('.cut-track').first().boundingBox())!; await page.mouse.move(dot.x + 6, dot.y + 6); await page.mouse.down(); await page.mouse.move(dot.x + 6 + lane.width / 3, dot.y + 6, { steps: 5 }); await page.mouse.up();
+  await page.locator('.cut-bar input').fill('0.9'); await page.waitForTimeout(150); await shot(page, '57-cutaway');
+  await page.locator('.side-panel .start').click(); await seen('58-cutaway-game'); await save();
+  const cut = json('data/cutaways.json').rayo, [vx, vy] = cut.view as [number, number];
+  const { width: sw, height: sh } = json('tenfold.json').screen as { width: number; height: number }, zoom = json('data/options.json').map.zoom as number;
+  check(Math.abs(cut.shapes[0].values.x - (vx - sw / zoom / 4)) <= 2 && Math.abs(cut.shapes[0].values.y - (vy - sh / zoom / 4)) <= 2, `clicking the scene moves the shape there (${cut.shapes[0].values.x}, ${cut.shapes[0].values.y})`);
+  check(Math.abs(cut.cues[0].at - (0.5 + cut.end / 3)) < 0.06, `dragging a cue moves it in time (${cut.cues[0].at} s)`);
+
+  // Ambiente pintado y clima.
+  await nav(1); await page.waitForTimeout(300); await page.locator('.map-canvas').focus(); await page.keyboard.press('4'); await page.locator('.side-panel .segments button').nth(1).click(); await page.locator('.ambients button').nth(2).click();
+  const view = (await page.locator('.map-canvas').getAttribute('data-view'))!.split(',').map(Number), box = (await page.locator('.map-canvas').boundingBox())!, spot = (x: number, y: number) => [box.x + view[0] + (x + 0.5) * view[2], box.y + view[1] + (y + 0.5) * view[2]] as const, { x: sx, y: sy } = json('tenfold.json').start as { x: number; y: number };
+  await page.mouse.click(...spot(sx, sy + 2)); await page.selectOption('#map-weather', 'snow'); await page.waitForTimeout(100); await shot(page, '59-ambient');
+
+  // Un plugin: nace con un comando, que se usa en un evento.
+  await nav(9); await page.locator('.stage.none button').first().click(); await page.fill('#plugin-name', 'Saludos'); await page.click('dialog button.primary'); await page.waitForSelector('.code textarea');
+  const code = page.locator('.code textarea'); await code.fill("import Phaser from 'phaser';\nimport { nada } from 'node:fs';\nexport default () => nada;"); await page.waitForSelector('.code-errors');
+  check(/main\.ts:2.*node:fs/.test((await page.locator('.code-errors').textContent())!), 'code that reaches for the disk doesn’t compile, and the message says where'); await shot(page, '60-plugin-error');
+  await code.fill("import Phaser from 'phaser';\nimport { rand } from 'tenfold-engine/render/pixels';\n\nexport default function setup(api) {\n  api.command('greet', async c => { window.greeted = api.settings.shout ? c.who.toUpperCase() : c.who; await api.say(window.greeted); });\n  api.extendMap(Base => class extends Base { create() { super.create(); window.own = `${Phaser.VERSION} ${rand(1) > 0}`; } });\n}\n");
+  await page.waitForFunction(() => !document.querySelector('.code-errors') && /Compila/.test(document.querySelector('.entry-form [role="status"]')?.textContent ?? '')); await page.locator('.side-panel input[role="switch"]').first().click(); await shot(page, '61-plugin');
+  await nav(1); await page.waitForTimeout(250); await page.locator('.map-canvas').focus(); await page.keyboard.press('1'); await page.mouse.click(...spot(sx + 1, sy)); await page.locator('[data-template="sign"]').click(); await page.waitForTimeout(80);
+  await page.locator('.event-cmds .add').last().click(); await page.keyboard.type('saludar'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); await page.locator('.cmd-form [data-field="who"] input').fill('marea'); await page.locator('.cmd-form [data-field="who"] input').blur(); await shot(page, '62-plugin-command');
+
+  // Las teclas, y el recorrido automático.
+  await nav(10); await tab(2); await page.locator('.key-rows li').nth(4).locator('button').last().click(); await page.keyboard.press('e'); await page.waitForTimeout(80); await shot(page, '63-keys');
+  await nav(5); await tab(3); await page.locator('.walk button').first().click(); await page.waitForSelector('[data-verdict]', { timeout: 20000 }); await shot(page, '64-walk');
+  check(/saludos:greet/i.test((await page.locator('[data-verdict]').textContent())!), 'the automatic walk finishes and says which plugin commands it skipped');
+  await save();
+  check(json('data/options.json').keys.ok.join() === 'Z,ENTER,SPACE,E' && json('tenfold.json').plugins.join() === 'saludos' && json('maps/map1.meta.json').ambient.weather === 'snow' && json('data/texts.json').ui['title.newGame'] === 'Zarpar', 'keys, plugins, weather and texts are saved');
+  const files = readFiles(dir), broken = validate(parse(files), assetsOf(dir)); check(!broken.length, `the project has no problems ${JSON.stringify(broken).slice(0, 300)}`);
+
+  // Y se juega: la tecla nueva, el comando del plugin y su cambio a la escena del mapa.
+  const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]), bad: string[] = []; game.on('pageerror', e => bad.push(String(e)));
+  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 }); await game.waitForTimeout(700); await shot(game, 'play-title');
+  await game.keyboard.press('e'); await game.waitForTimeout(700); await game.keyboard.press('e');
+  await game.waitForFunction(() => { const m = (window as any).tenfold.map(); return m && !m.busy; }, null, { timeout: 10000 });
+  await game.keyboard.press('ArrowRight', { delay: 60 }); await game.waitForTimeout(300); await shot(game, 'play-ambient'); await game.keyboard.press('e'); await game.waitForTimeout(500);
+  for (let i = 0; i < 12 && !await game.evaluate(() => (window as any).greeted); i++) { await game.keyboard.press('e'); await game.waitForTimeout(250); } await shot(game, 'play-plugin');
+  const own = await game.evaluate(() => [(window as any).greeted, (window as any).own].join('|'));
+  check(/^MAREA\|4\.\d.* true$/.test(own), `the plugin runs its command with its settings, and extends the map (${own})`);
+  await game.close();
+  check(!bad.length && !errors.length, `no errors while finishing a game ${[...bad, ...errors].join(' | ')}`);
+
+  // Vuelve a abrir igual, y los plugins se van a la papelera solo si se confirma.
+  await nav(9); page.once('dialog', d => { void d.dismiss(); }); await page.locator('.side-panel .stack.start button').last().click(); await page.waitForTimeout(150);
+  check(fs.existsSync(path.join(dir, 'plugins/saludos/main.ts')), 'a plugin isn’t removed without a yes');
+  for (const mode of ['light', 'dark'] as const) { await theme(page, mode); for (const [i, name] of [[6, 'interface'], [7, 'sound'], [8, 'cutaways'], [9, 'plugins']] as const) { await nav(i); await page.waitForTimeout(mode === 'dark' && i === 6 ? 2500 : 500); await shot(page, `${mode}-${name}`); } }
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setSize(960, 600); });
+  const wide: string[] = [];
+  for (const [i, name] of [[6, 'interface'], [7, 'sound'], [8, 'cutaways'], [9, 'plugins'], [5, 'story'], [10, 'settings']] as const) { await nav(i); await page.waitForTimeout(400); await shot(page, `small-${name}`); if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('main, .entry-form')].some(e => e.scrollWidth > e.clientWidth + 1))) wide.push(name); }
+  check(!wide.length, `the new screens fit in the smallest window ${wide.join()}`);
+  await kill(app);
+}
+
+try { await Promise.all(Object.entries({ working, making, data, finishing, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 process.exit(failures.length ? 1 : 0);

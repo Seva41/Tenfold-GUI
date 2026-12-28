@@ -1,5 +1,5 @@
 // Los paneles del mapa: sus datos, una casilla vacía, las capas y los tiles para pintar, por dónde se pasa y las zonas.
-import { addLayer, dropTileset, EVENT_TEMPLATES, inherited, isAbove, l, layerName, META_FIELDS, moveLayer, removeLayer, setAbove, type L, type TemplateId } from '@tenfold-gui/core';
+import { addLayer, AMBIENT_KINDS, AMBIENTS, setWeather, WEATHERS, type AmbientKind, dropTileset, EVENT_TEMPLATES, inherited, isAbove, l, layerName, META_FIELDS, moveLayer, removeLayer, setAbove, type L, type TemplateId } from '@tenfold-gui/core';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Flag, Play, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { blobsOf, imageNow } from '../lib/draw';
@@ -9,6 +9,7 @@ import { addEvent, playFrom, setWork, startHere, useWork } from '../lib/work';
 import { Icon, useProject, useT } from '../ui/bits';
 import { FieldSet } from '../ui/Form';
 import { regionColor } from '../ui/MapCanvas';
+import { Preview } from '../ui/Preview';
 import { SheetView } from '../ui/SheetView';
 import { SizeDialog } from './Maps';
 
@@ -19,8 +20,8 @@ const T = {
   layers: l('Capas', 'Layers'), layer: l('Capa', 'Layer'), addLayer: l('Agregar una capa', 'Add a layer'), show: l('Mostrar u ocultar', 'Show or hide'), opacity: l('Opacidad', 'Opacity'), above: l('Se dibuja sobre los personajes', 'Drawn over the characters'), hidden: l('Una capa oculta tampoco se ve en el juego.', 'A hidden layer isn’t shown in the game either.'),
   tiles: l('Tiles', 'Tiles'), autos: l('Pinceles automáticos', 'Automatic brushes'), pick: l('Arrastra para elegir varios. Con el clic derecho tomas un tile del mapa.', 'Drag to choose several. Right-click takes a tile from the map.'), edit: l('Editar el tileset', 'Edit the tileset'), noSet: l('El proyecto no tiene tilesets.', 'The project has no tilesets.'),
   solid: l('Por dónde se pasa', 'Where you can walk'), solidHelp: l('En rojo, lo que bloquea. Al pintar, cada casilla toma lo que dicen sus tiles; aquí cambias las que quieras a mano.', 'Red blocks the way. When painting, each tile on the map takes what its artwork says; here you change the ones you want by hand.'), whole: l('Casilla entera', 'Whole tile'), oneSide: l('Un lado', 'One side'), sideHelp: l('Haz clic cerca de un borde para cerrarlo o abrirlo: una baranda, un desnivel.', 'Click near an edge to close or open it: a railing, a ledge.'), reset: l('Volver a lo que dicen los tiles', 'Go back to what the tiles say'),
-  zones: l('Zonas', 'Zones'), kinds: { region: l('Regiones', 'Regions'), counter: l('Mostradores', 'Counters'), brush: l('Maleza', 'Brush') }, zoneHelp: { region: l('Un número para cada zona. Los combates al azar pueden salir solo en algunas.', 'A number for each area. Random battles can happen only in some.'), counter: l('Se puede hablar con quien está al otro lado.', 'You can talk to whoever is on the other side.'), brush: l('Ahí los combates al azar son más frecuentes.', 'Random battles are more frequent there.') },
-  region: l('Región', 'Region'), ice: (n: number): L => l(`La región ${n} es hielo: quien la pisa se desliza.`, `Region ${n} is ice: whoever steps on it slides.`), battles: l('Combates al azar', 'Random battles'),
+  zones: l('Zonas', 'Zones'), kinds: { region: l('Regiones', 'Regions'), counter: l('Mostradores', 'Counters'), brush: l('Maleza', 'Brush'), ambient: l('Ambiente', 'Ambience') }, zoneHelp: { ambient: l('Lo que se mueve en cada lugar. Al pintar se hereda de los tiles; aquí lo cambias a mano.', 'What moves in each spot. It comes from the tiles as you paint; here you change it by hand.'), region: l('Un número para cada zona. Los combates al azar pueden salir solo en algunas.', 'A number for each area. Random battles can happen only in some.'), counter: l('Se puede hablar con quien está al otro lado.', 'You can talk to whoever is on the other side.'), brush: l('Ahí los combates al azar son más frecuentes.', 'Random battles are more frequent there.') },
+  region: l('Región', 'Region'), ice: (n: number): L => l(`La región ${n} es hielo: quien la pisa se desliza.`, `Region ${n} is ice: whoever steps on it slides.`), battles: l('Combates al azar', 'Random battles'), kind: l('Qué pintar', 'What to paint'), weather: l('Clima', 'Weather'), clouds: l('Sombras de nubes', 'Cloud shadows'), clear: l('Despejado', 'Clear'), seeIt: l('Ver el mapa en el juego', 'See the map in the game'),
 };
 
 export function MapPanel() {
@@ -110,13 +111,28 @@ export function SolidPanel() {
   );
 }
 
+function AmbientZone({ map }: { map: number }) {
+  const t = useT(), m = useProject().maps[map], kind = useWork(s => s.ambient), { weather, clouds } = m.meta.ambient ?? {}, [seen, setSeen] = useState(false);
+  return (
+    <>
+      <div className="ambients" role="radiogroup" aria-label={t(T.kind)}>{AMBIENT_KINDS.map((k: AmbientKind) => <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => { setWork({ ambient: k }); }}><i style={{ background: AMBIENTS[k].color }} /><span><strong>{t(AMBIENTS[k].label)}</strong><span className="muted">{t(AMBIENTS[k].help)}</span></span></button>)}</div>
+      <div className="grid">
+        <div className="field"><label htmlFor="map-weather">{t(T.weather)}</label><select id="map-weather" value={weather ?? ''} onChange={e => { const v = e.target.value as NonNullable<typeof weather> | ''; change(T.weather, q => { setWeather(q.maps[map], { weather: v }); }); }}><option value="">{t(T.clear)}</option>{WEATHERS.map(w => <option key={w.value} value={w.value}>{t(w.label)}</option>)}</select></div>
+        <div className="field" data-kind="bool"><div className="field-head"><label htmlFor="map-clouds">{t(T.clouds)}</label></div><input id="map-clouds" type="checkbox" role="switch" checked={!!clouds} onChange={e => { const on = e.target.checked; change(T.clouds, q => { setWeather(q.maps[map], { clouds: on }); }); }} /></div>
+      </div>
+      {seen ? <Preview show={{ kind: 'map', map }} label={t(T.seeIt)} /> : <button type="button" className="start" onClick={() => { setSeen(true); }}><Eye size={14} />{t(T.seeIt)}</button>}
+    </>
+  );
+}
+
 export function ZonesPanel() {
   const t = useT(), p = useProject(), { zone, region, map } = useWork(), ice = p.data.options.map.iceRegion ?? 9, used = new Set(p.maps[map].meta.regions), shown = [...new Set([...Array.from({ length: 12 }, (_, i) => i + 1), ...used, region])].filter(n => n > 0).sort((a, b) => a - b);
   return (
     <>
       <h2>{t(T.zones)}</h2>
-      <span className="segments wide" role="radiogroup">{(['region', 'counter', 'brush'] as const).map(z => <button key={z} type="button" role="radio" aria-checked={zone === z} onClick={() => { setWork({ zone: z }); }}>{t(T.kinds[z])}</button>)}</span>
+      <span className="segments wide" role="radiogroup">{(['region', 'ambient', 'counter', 'brush'] as const).map(z => <button key={z} type="button" role="radio" aria-checked={zone === z} onClick={() => { setWork({ zone: z }); }}>{t(T.kinds[z])}</button>)}</span>
       <p className="muted">{t(T.zoneHelp[zone])}</p>
+      {zone === 'ambient' && <AmbientZone map={map} />}
       {zone === 'region' && <>
         <div className="regions" role="radiogroup" aria-label={t(T.region)}>{shown.map(n => <button key={n} type="button" role="radio" aria-checked={region === n} aria-label={`${t(T.region)} ${n}`} onClick={() => { setWork({ region: n }); }}><i style={{ background: regionColor(n) }} />{n}</button>)}</div>
         <div className="field"><label htmlFor="region-n">{t(T.region)}</label><input id="region-n" inputMode="numeric" value={region} onChange={e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 255) setWork({ region: n }); }} /></div>

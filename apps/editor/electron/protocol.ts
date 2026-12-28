@@ -5,11 +5,13 @@ import path from 'node:path';
 import type { ProjectFolder } from './project-fs';
 
 export const EDITOR = 'tenfold-editor', GAME = 'tenfold-game';
+/** Las vistas previas van en marcos dentro del editor, pero en otro origen: el del juego. */
+export const PREVIEW = `${GAME}://preview`;
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
   '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
-export const EDITOR_CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+export const EDITOR_CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; frame-src tenfold-game://preview; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const GAME_CSP = "default-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 /** Del proyecto, la interfaz solo recibe imágenes y audio: nada que se pueda ejecutar. */
@@ -42,11 +44,24 @@ export function editorHandler(o: { dist: string; dev?: string; folder: () => Pro
   };
 }
 
-export function gameHandler(o: { player: string; folder: () => ProjectFolder | null; bundle: () => string }) {
+/** El juego de una vista previa: `tenfold-game://preview/<marco>/…`. Sin plugins: el código de un proyecto solo corre al jugar. */
+export function previewHandler(o: { player: string; folder: () => ProjectFolder | null; bundle: (slot: string) => string | undefined }) {
+  return async (req: Request): Promise<Response> => {
+    const rel = pathOf(req.url), [, slot, rest] = /^([a-z0-9-]+)\/(.*)$/.exec(rel ?? '') ?? [];
+    if (!slot || new URL(req.url).host !== 'preview') return none();
+    if (rest === 'project/bundle.json') { const b = o.bundle(slot); return b === undefined ? none() : new Response(b, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); }
+    const file = rest.startsWith('project/assets/') ? asset(o.folder(), rest.slice('project/assets/'.length)) : inside(o.player, rest || 'index.html');
+    return file && (!rest.startsWith('project/') || MEDIA.test(file)) ? send(file, `${GAME_CSP}; frame-ancestors ${EDITOR}://app`) : none();
+  };
+}
+
+export function gameHandler(o: { player: string; folder: () => ProjectFolder | null; bundle: () => string; plugin: (id: string) => string | undefined }) {
   return async (req: Request): Promise<Response> => {
     const rel = pathOf(req.url);
     if (rel === null || new URL(req.url).host !== 'play') return none();
     if (rel === 'project/bundle.json') return new Response(o.bundle(), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    const id = /^project\/plugins\/([a-z0-9-]+)\.js$/.exec(rel)?.[1];
+    if (id) { const code = o.plugin(id); return code === undefined ? none() : new Response(code, { headers: { 'content-type': TYPES['.js'], 'content-security-policy': GAME_CSP, 'cache-control': 'no-store' } }); }
     const file = rel.startsWith('project/assets/') ? asset(o.folder(), rel.slice('project/assets/'.length)) : inside(o.player, rel || 'index.html');
     return file ? send(file, GAME_CSP) : none();
   };

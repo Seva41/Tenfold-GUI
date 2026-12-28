@@ -5,6 +5,8 @@ import { UiScene } from 'tenfold-engine/scenes/ui';
 import { resolveTheme } from 'tenfold-engine/ui/theme';
 import { UiKit, type UiKitOptions } from 'tenfold-engine/ui/kit';
 import { ZoneBanner } from 'tenfold-engine/ui/zone';
+import { MenuInput } from 'tenfold-engine/ui/keys';
+import { menuKeys } from '../keys';
 import { session } from '../session';
 
 const kitOptions = (): UiKitOptions => ({ theme: resolveTheme(session().project.data.interface.theme, { sound: id => { session().se(id); } }), hero: () => session().save.heroName });
@@ -13,7 +15,7 @@ export class Ui extends UiScene {
   zone!: ZoneBanner;
   constructor() { super('ui'); }
   override create() {
-    this.kit = new UiKit(this, kitOptions());
+    this.kit = new UiKit(this, { ...kitOptions(), input: new MenuInput(this, menuKeys()) });
     this.zone = new ZoneBanner(this.kit);
     this.scene.launch('panels');
   }
