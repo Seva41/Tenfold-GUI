@@ -11,7 +11,7 @@ export const S = {
   leave: l('Hay cambios sin guardar. ¿Seguir y perderlos?', 'There are unsaved changes. Go on and lose them?'),
   reloaded: l('El proyecto cambió en el disco y se volvió a leer.', 'The project changed on disk and was read again.'),
   changeField: (name: L) => l(`Cambiar «${name.es}»`, `Change “${name.en}”`),
-  play: l('Jugar', 'Play'), save: l('Guardar', 'Save'), saved: l('Guardado', 'Saved'), unsaved: l('Sin guardar', 'Unsaved'), undo: l('Deshacer', 'Undo'), redo: l('Rehacer', 'Redo'), search: l('Buscar o hacer algo', 'Search or do something'),
+  play: l('Jugar', 'Play'), export: l('Exportar', 'Export'), save: l('Guardar', 'Save'), saved: l('Guardado', 'Saved'), unsaved: l('Sin guardar', 'Unsaved'), undo: l('Deshacer', 'Undo'), redo: l('Rehacer', 'Redo'), search: l('Buscar o hacer algo', 'Search or do something'),
   cancel: l('Cancelar', 'Cancel'), close: l('Cerrar', 'Close'), advanced: l('Avanzado', 'Advanced'), restore: l('Volver al valor de fábrica', 'Back to the factory value'), changed: l('Cambiado respecto de fábrica', 'Changed from the factory value'), none: l('Ninguno', 'None'), choose: l('Elegir…', 'Choose…'), add: l('Agregar', 'Add'), remove: l('Quitar', 'Remove'), missing: l('no existe', 'doesn’t exist'),
   pickCell: l('Haz clic en el mapa para elegir la casilla.', 'Click the map to choose the tile.'), place: l('Lugar', 'Place'),
   nothing: l('Nada con ese nombre.', 'Nothing by that name.'), up: l('Subir', 'Move up'), down: l('Bajar', 'Move down'), copy: l('Duplicar', 'Duplicate'), del: l('Borrar', 'Delete'), rename: l('Cambiar el nombre', 'Rename'), done: l('Listo', 'Done'),

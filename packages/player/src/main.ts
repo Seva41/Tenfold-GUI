@@ -7,6 +7,7 @@ import 'tenfold-engine/input/gamepad';
 import 'tenfold-engine/input/pointer';
 import { installFrameLimiter } from 'tenfold-engine/render/framerate';
 import { toggleFps } from 'tenfold-engine/render/fps';
+import { confirmQuit, onCloseRequest, quitGame } from 'tenfold-engine/platform/desktop';
 import { cutaway, fight, map, ui } from './flow';
 import { extended, loadPlugins, pluginScenes, pluginsReady } from './plugins';
 import { fail } from './problem';
@@ -49,6 +50,13 @@ async function start() {
     for (const e of ['keydown', 'pointerdown']) window.addEventListener(e, () => { s.sound.unlock(); });
     s.sound.unlock();
   }
+  // En la app de escritorio, cerrar la ventana con avances sin guardar pregunta primero.
+  let asking = false;
+  onCloseRequest(() => {
+    if (asking) return;
+    asking = true;
+    void (async () => { if (!map() || s.dirty.clean() || await confirmQuit(...s.text.quit)) quitGame(); })().finally(() => { asking = false; });
+  });
   // Para las pruebas, las vistas previas del editor y la consola.
   (window as unknown as { tenfold: unknown }).tenfold = {
     session, save: () => session().save, map, ui, battling: () => game.scene.isActive('battle'), cutaway: () => (game.scene.getScene('cutaway') as Cinematics).second,

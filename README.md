@@ -3,8 +3,8 @@
 A visual editor for [Tenfold Engine](https://github.com/Seva41/tenfold) games: maps, characters, turn-based battles and
 story, without writing code. A desktop app for macOS and Windows.
 
-> **Status: phase 4 of 6.** You can build and play a whole game: maps, events, characters, battles, menus, music, cinematics
-> and plugins. Exporting it as a standalone app arrives in the next phase (see [Roadmap](#roadmap)).
+> **Status: phase 5 of 6.** You can build a whole game (maps, events, characters, battles, menus, music, cinematics and plugins),
+> play it, and export it for web, Windows and macOS. See the [Roadmap](#roadmap).
 
 ## Run it
 
@@ -16,7 +16,8 @@ npm run build     # the player and the app
 npm start         # opens the editor
 ```
 
-`npm run dev` opens the app with hot reload for the interface.
+`npm run dev` opens the app with hot reload for the interface. `npm run dist` makes the installer for your system; see
+[Building the installers](docs/releasing.md).
 
 ## What you can edit
 
@@ -77,6 +78,12 @@ shake, sound) sit on a timeline; drag them in time, or click the scene to place 
 infinite maps, layer groups), with their images. If a `.meta.json` or `.events.json` in the engine's format sits beside
 the map, it comes along. Whatever can't be brought is listed at the end.
 
+## Exporting
+
+**Export** (Ctrl or Cmd + E) makes a version other people can play: a web folder ready for itch.io, a Windows app and Mac apps,
+each with a `.zip` to upload. Mac apps can only be made on a Mac. [Exporting a game](docs/exporting.md) covers icons, saves,
+itch.io and the warning unsigned apps show.
+
 ## How it works
 
 | Folder | What it holds |
@@ -133,7 +140,8 @@ its own files, `phaser` and `tenfold-engine/…`, and nothing else. Previews don
 ## Security
 
 Games run in their own window and session, sandboxed, without Node and without any bridge to the editor. The interface asks
-the main process for files, and the main process only reads and writes inside the open project folder. Project code never
+the main process for files, and the main process only reads and writes inside the open project folder and the export folder you
+choose. Project code never
 runs in the editor's process: plugins are only compiled there, and run inside the game window.
 
 ## Checks
@@ -142,6 +150,7 @@ runs in the editor's process: plugins are only compiled there, and run inside th
 | --- | --- |
 | `npm run check` | Types and unit tests. |
 | `npm run check:player` | Plays the example village from start to finish in Chromium, at several resolutions, and compares a seeded battle with the engine's own example. |
+| `npm run check:export` | Exports the village from the real app for every target this system can make, then plays the web build in Chromium and the desktop app in its window. The first run downloads Electron for each system. Also takes a packaged editor: see [Building the installers](docs/releasing.md). |
 | `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, edits, simulates and plays battle data, composes a song, builds a cinematic, writes a plugin and plays the result, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
 
 The two browser checks leave screenshots in `player-shots/` and `editor-shots/`. They need `npx playwright install chromium`.
@@ -152,5 +161,5 @@ The two browser checks leave screenshots in `player-shots/` and `editor-shots/`.
 2. **Maps and events, Tiled importer** (done)
 3. **Data and battle, balance simulator** (done)
 4. **Interface, sound, cinematics, localization, plugins** (done)
-5. Export for web, Windows and macOS; installers
+5. **Export for web, Windows and macOS; installers** (done)
 6. Migration of an existing game

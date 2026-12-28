@@ -4,7 +4,7 @@ const ES = {
   useOn: '¿En quién?', use: 'usar', see: 'ver', reserve: 'Reserva', expNext: (n: number) => `Faltan ${n} de experiencia`, maxLevel: 'Nivel máximo',
   seen: (seen: number, won: number) => `Vistos ${seen} · Vencidos ${won}`, levelLife: (lv: number, hp: number) => `Nivel ${lv} · Vida ${hp}`,
   weak: 'Débil a', resist: 'Resiste', missing: 'Por descubrir', drops: 'Suelta', ranks: { mini: 'MINI-JEFE', boss: 'JEFE', final: 'JEFE FINAL' },
-  defeat: 'El equipo ha caído...', noSave: 'No se puede guardar aquí.', free: 'Libre',
+  defeat: 'El equipo ha caído...', noSave: 'No se puede guardar aquí.', free: 'Libre', quit: ['¿Salir sin guardar?', 'Se pierde lo que avanzaste desde la última partida guardada.'] as [string, string],
   options: {
     title: 'Opciones', master: ['Volumen general', 'Todo el sonido.'], music: ['Música', 'Volumen de la música.'], sfx: ['Efectos', 'Volumen de los efectos.'], mute: ['Silencio', 'Apaga todo el sonido.'],
     run: ['Correr siempre', '{run} hace lo contrario.'], shake: ['Temblor de pantalla', 'Apágalo si marea.'], ambient: ['Animaciones del entorno', 'Agua, hojas, clima.'], fps: ['Límite de fps', 'Menos fps gastan menos batería.'],
@@ -21,7 +21,7 @@ const EN: Text = {
   useOn: 'On who?', use: 'use', see: 'view', reserve: 'Reserve', expNext: n => `${n} experience to go`, maxLevel: 'Maximum level',
   seen: (seen, won) => `Seen ${seen} · Defeated ${won}`, levelLife: (lv, hp) => `Level ${lv} · HP ${hp}`,
   weak: 'Weak to', resist: 'Resists', missing: 'Left to discover', drops: 'Drops', ranks: { mini: 'MINI-BOSS', boss: 'BOSS', final: 'FINAL BOSS' },
-  defeat: 'The party has fallen...', noSave: 'You can’t save here.', free: 'Unlimited',
+  defeat: 'The party has fallen...', noSave: 'You can’t save here.', free: 'Unlimited', quit: ['Quit without saving?', 'Progress since your last save will be lost.'],
   options: {
     title: 'Options', master: ['Master volume', 'All sound.'], music: ['Music', 'Music volume.'], sfx: ['Sound effects', 'Sound effect volume.'], mute: ['Mute', 'Turns all sound off.'],
     run: ['Always run', '{run} does the opposite.'], shake: ['Screen shake', 'Turn it off if it makes you dizzy.'], ambient: ['Animated surroundings', 'Water, leaves, weather.'], fps: ['FPS limit', 'A lower limit saves battery.'],

@@ -20,6 +20,7 @@ export const MANIFEST_FIELDS = {
   name: f.text(l('Nombre del juego', 'Game name')),
   version: f.text(l('Versión', 'Version')),
   author: f.text(l('Autor', 'Author')),
+  icon: f.ref(l('Ícono', 'Icon'), 'image', { optional: true, help: l('El del juego exportado. Mejor cuadrado; si es chico, se agranda.', 'The exported game’s icon. Square works best; small ones are scaled up.') }),
   language: f.choice(l('Idioma de los menús', 'Menu language'), [opt('es', 'Español', 'Spanish'), opt('en', 'Inglés', 'English')]),
   screen: f.object(l('Pantalla', 'Screen'), {
     width: f.int(l('Ancho', 'Width'), 960, { unit: 'px', min: 320, max: 3840 }), height: f.int(l('Alto', 'Height'), 540, { unit: 'px', min: 240, max: 2160 }),

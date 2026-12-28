@@ -33,6 +33,8 @@ export interface Manifest {
   name: string;
   version: string;
   author: string;
+  /** Ícono de la app y de la pestaña, en `assets/`. Sin uno, va el de fábrica. */
+  icon?: string;
   /** Idioma de los textos que pone el motor. */
   language: 'es' | 'en';
   screen: { width: number; height: number; background: string; pixelArt: boolean };

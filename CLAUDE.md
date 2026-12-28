@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Editor visual para juegos de Tenfold Engine (Electron, React, TypeScript). El código y sus comentarios van en español; la
-documentación (`README.md`) va en inglés. Presentación y estructura en `README.md`.
+documentación (`README.md`, `docs/`) va en inglés. Presentación y estructura en `README.md`.
 
 - El motor no se modifica desde aquí: es la dependencia `tenfold-engine`, fijada a un commit hasta que la 0.16.0 esté en npm.
   Si hace falta un gancho nuevo, se propone; no se parcha en `node_modules`.
@@ -40,6 +40,13 @@ documentación (`README.md`) va en inglés. Presentación y estructura en `READM
   ajustes. Se compilan con esbuild sin correrlos, y solo pueden importar lo suyo, Phaser y el motor. Su API está en
   `packages/player/src/plugin-api.d.ts`: un cambio ahí puede romper plugins ajenos.
 - Un ícono nuevo de un descriptor se agrega en `ui/icons.ts` (`tests/icons.test.ts` avisa si falta).
+- Exportar: `electron/export.ts` arma el juego en un proceso aparte (`export-worker.ts`, que `exporter.ts` lanza y corta) con
+  `@electron/packager` y la plantilla de escritorio del motor. Ese proceso y sus módulos van fuera del `.asar` (`asarUnpack`), porque
+  apaga la lectura de `.asar`. Lo puro (nombres, versiones, página) está en `core/release.ts`. «Jugar» usa la misma política de
+  contenido que el juego exportado: no aflojar una sola.
+- Instaladores: `tools/dist.ts` y `apps/editor/electron-builder.config.mjs`. Nunca firmar con un certificado que no se pidió: sin
+  `CSC_LINK` ni `CSC_NAME`, `identity: null`. Lo que cambie en `electron/` o en el empaquetado se prueba también con la app
+  empaquetada (`tools/check-export.ts <carpeta> <ejecutable>`): hay fallas que solo aparecen ahí.
 - Seguridad: la interfaz no toca el disco, lo pide por `electron/api.ts`; toda ruta pasa por `ProjectFolder.resolve`. La ventana
   del juego va con `sandbox`, sin preload, en su propia sesión y con CSP sin `unsafe-eval`. Las pruebas evalúan con funciones,
   no con texto, porque la CSP lo bloquea.

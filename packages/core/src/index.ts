@@ -29,3 +29,4 @@ export * from './looks';
 export * from './sounds';
 export * from './keys';
 export * from './cutkit';
+export * from './release';

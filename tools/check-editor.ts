@@ -19,7 +19,7 @@ const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK  ' : 'FAIL
 async function launch(name: string, lang = 'es', files: string[] = []): Promise<{ app: ElectronApplication; page: Page; errors: string[]; pick: string }> {
   const pick = path.join(tmp, name);
   fs.mkdirSync(pick, { recursive: true });
-  const app = await _electron.launch({ args: [path.join(root, 'apps/editor'), `--lang=${lang}`], env: { ...process.env as Record<string, string>, TENFOLD_USER_DATA: path.join(tmp, `${name}-data`), TENFOLD_PICK: pick, TENFOLD_PICK_FILES: files.join(path.delimiter) } });
+  const app = await _electron.launch({ args: [path.join(root, 'apps/editor'), `--lang=${lang}`, ...(process.env.CI ? ['--enable-unsafe-swiftshader'] : [])], env: { ...process.env as Record<string, string>, TENFOLD_USER_DATA: path.join(tmp, `${name}-data`), TENFOLD_PICK: pick, TENFOLD_PICK_FILES: files.join(path.delimiter) } });
   const page = await app.firstWindow(), errors: string[] = [];
   page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(String(e)));

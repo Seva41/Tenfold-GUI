@@ -1,11 +1,13 @@
 // Lo que la ventana del editor le puede pedir al proceso principal: el contrato que comparten `main`, `preload` y la interfaz.
-import type { Files, ImportedMap, Lang } from '@tenfold-gui/core';
+import type { ExportTarget, Files, ImportedMap, Lang } from '@tenfold-gui/core';
+import type { ExportDone, ExportProgress } from './export';
+import type { IconSet } from './icons';
 import type { SaveRequest, SaveResult } from './project-fs';
 
 export interface Opened { dir: string; files: Files; assets: string[]; /** Trabajo sin guardar de una vez anterior que se cerró mal. */ recovery: { at: number; files: Files } | null }
 export interface Recent { dir: string; name: string; at: number; exists: boolean }
 /** Acciones del menú de la app que resuelve la interfaz. */
-export type MenuCommand = 'new' | 'open' | 'example' | 'save' | 'undo' | 'redo' | 'play' | 'search' | 'settings' | 'close-project' | 'save-and-close';
+export type MenuCommand = 'new' | 'open' | 'example' | 'save' | 'undo' | 'redo' | 'play' | 'export' | 'search' | 'settings' | 'close-project' | 'save-and-close';
 export type Template = 'starter' | 'village';
 
 export interface EditorApi {
@@ -44,6 +46,13 @@ export interface EditorApi {
   importFiles(o: { kind: 'image' | 'audio'; to: string; many?: boolean }): Promise<{ added: string[]; assets: string[] } | null>;
   /** Pregunta por mapas de Tiled, copia sus imágenes y los devuelve listos para sumar al proyecto. */
   importTiled(): Promise<{ maps: ImportedMap[]; assets: string[] } | null>;
+  /** Pregunta dónde y arma ahí el juego para cada destino. `null`: se canceló. Avisa cómo va por `onExport`. */
+  exportGame(o: { targets: ExportTarget[]; zip: boolean; bundle: string; icons: IconSet }): Promise<ExportDone | null>;
+  cancelExport(): Promise<void>;
+  /** Muestra en el sistema lo último que se exportó. */
+  revealExport(): Promise<void>;
+  /** Abre en el navegador la última web exportada y devuelve su dirección. */
+  tryWeb(): Promise<string>;
   reveal(): Promise<void>;
   /** Nombre, idioma y si hay cambios sin guardar: para el título, los menús y el aviso al cerrar. */
   status(s: { name: string | null; dirty: boolean; lang: Lang; theme: 'light' | 'dark' | 'system' }): Promise<void>;
@@ -52,6 +61,7 @@ export interface EditorApi {
   onCommand(fn: (c: MenuCommand) => void): () => void;
   /** Alguien cambió la carpeta por fuera: archivos del proyecto que cambiaron y la lista de `assets/`. */
   onOutside(fn: (e: { files: string[]; assets: string[] }) => void): () => void;
+  onExport(fn: (p: ExportProgress) => void): () => void;
   /** Un error del juego mientras se prueba. */
   onPlayError(fn: (message: string) => void): () => void;
 }

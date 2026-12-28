@@ -1,22 +1,29 @@
 // El proceso principal: la ventana del editor, la del juego, los menús y el disco. La interfaz no toca archivos: los pide por
 // los canales de `api.ts`, y solo de la carpeta abierta.
-import { activePlugins, emptyProject, MANIFEST_FILE, PLUGIN_ID, type Project, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-gui/core';
+import './esbuild-path';
+import { activePlugins, emptyProject, EXPORT_TARGETS, MANIFEST_FILE, PLUGIN_ID, type Project, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-gui/core';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, screen, session, shell, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { EditorApi, MenuCommand, Opened, Recent } from './api';
+import type { ExportDone } from './export';
+import { cancelExport, exporting, serveWeb, startExport, stopWeb } from './exporter';
+import { ICON_SIZES, type IconSet } from './icons';
 import { AUDIO, IMAGES, importFiles, importTiledFiles } from './imports';
 import { compilePlugin, createPlugin, importPlugin, pluginFiles, words, writePlugin, writeTypes } from './plugins';
 import { createFolder, ProjectFolder, readJson, writeAtomic } from './project-fs';
 import { EDITOR, editorHandler, GAME, gameHandler, previewHandler } from './protocol';
 
 const DEV = app.isPackaged ? undefined : process.env.TENFOLD_DEV_URL;
+/** Las pruebas responden solas los cuadros del sistema; con la app instalada hay que pedirlo a propósito. */
+const TESTING = !app.isPackaged || process.env.TENFOLD_TEST === '1';
 // Las pruebas usan su propia carpeta de datos, para no tocar los recientes de verdad.
 if (!app.isPackaged && process.env.TENFOLD_USER_DATA) app.setPath('userData', process.env.TENFOLD_USER_DATA);
 const here = import.meta.dirname ?? __dirname;
 const resource = (name: string, dev: string) => (app.isPackaged ? path.join(process.resourcesPath, name) : path.resolve(here, dev));
-const PLAYER = resource('player', '../../../packages/player/dist'), TEMPLATES = resource('templates', '../../../templates'), DIST = path.join(here, 'renderer');
+const PLAYER = resource('player', '../../../packages/player/dist'), TEMPLATES = resource('templates', '../../../templates'), DESKTOP = resource('desktop', '../../../node_modules/tenfold-engine/desktop'), LICENSES = resource('licenses.txt', 'licenses.txt'), DIST = path.join(here, 'renderer');
+declare const __ELECTRON_CHECKSUMS__: Record<string, string>;
 
 protocol.registerSchemesAsPrivileged([EDITOR, GAME].map(scheme => ({ scheme, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } })));
 
@@ -39,7 +46,9 @@ const recoveryFile = (f: ProjectFolder) => data(path.join('recovery', `${hash(f.
 
 // ---------- Proyecto ----------
 
-function closeFolder() { watcher?.close(); watcher = null; folder = null; previews.clear(); plugins.clear(); game?.destroy(); }
+let exported: ExportDone | null = null;
+/** Volver a leer el mismo proyecto no corta una exportación: ya tiene todo lo que necesita. */
+function closeFolder(same = false) { if (!same) { cancelExport(); stopWeb(); exported = null; } watcher?.close(); watcher = null; folder = null; previews.clear(); plugins.clear(); game?.destroy(); }
 
 function openFolder(dir: string): Opened {
   const next = new ProjectFolder(dir), files = next.read();
@@ -47,7 +56,7 @@ function openFolder(dir: string): Opened {
   const name = parse(files).manifest.name;
   // Quien abre otro (o vuelve a leer este) ya decidió no quedarse con lo que no guardó.
   if (folder) fs.rmSync(recoveryFile(folder), { force: true });
-  closeFolder();
+  closeFolder(folder?.root === next.root);
   folder = next;
   watch(next);
   setRecents([{ dir: next.root, name, at: Date.now() }, ...recents().filter(r => r.dir !== next.root)]);
@@ -66,15 +75,15 @@ function watch(f: ProjectFolder) {
   try { watcher = fs.watch(f.root, { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(look, 300); }); watcher.on('error', () => { watcher?.close(); }); } catch { /* sin aviso de cambios, pero se puede trabajar */ }
 }
 
-async function pickFolder(title: string, button: string): Promise<string | null> {
+async function pickFolder(title: string, button: string, at?: string): Promise<string | null> {
   // En las pruebas no hay a quién preguntarle.
-  if (!app.isPackaged && process.env.TENFOLD_PICK) return process.env.TENFOLD_PICK;
-  const r = await dialog.showOpenDialog(win!, { title, buttonLabel: button, properties: ['openDirectory', 'createDirectory'], defaultPath: app.getPath('documents') });
+  if (TESTING && process.env.TENFOLD_PICK) return process.env.TENFOLD_PICK;
+  const r = await dialog.showOpenDialog(win!, { title, buttonLabel: button, properties: ['openDirectory', 'createDirectory'], defaultPath: at && fs.existsSync(at) ? at : app.getPath('documents') });
   return r.canceled ? null : r.filePaths[0] ?? null;
 }
 
 async function pickFiles(title: string, name: string, extensions: string[], many: boolean): Promise<string[] | null> {
-  if (!app.isPackaged && process.env.TENFOLD_PICK_FILES) return process.env.TENFOLD_PICK_FILES.split(path.delimiter).filter(f => extensions.includes(path.extname(f).slice(1).toLowerCase()));
+  if (TESTING && process.env.TENFOLD_PICK_FILES) return process.env.TENFOLD_PICK_FILES.split(path.delimiter).filter(f => extensions.includes(path.extname(f).slice(1).toLowerCase()));
   const r = await dialog.showOpenDialog(win!, { title, buttonLabel: t('Traer', 'Import'), properties: ['openFile', ...(many ? ['multiSelections' as const] : [])], filters: [{ name, extensions }] });
   return r.canceled || !r.filePaths.length ? null : r.filePaths;
 }
@@ -164,7 +173,7 @@ function buildMenu() {
       { role: 'cut', label: t('Cortar', 'Cut') }, { role: 'copy', label: t('Copiar', 'Copy') }, { role: 'paste', label: t('Pegar', 'Paste') }, { role: 'selectAll', label: t('Seleccionar todo', 'Select all') }, { type: 'separator' },
       item(t('Buscar…', 'Search…'), 'search', 'CmdOrCtrl+K', open),
     ] },
-    { label: t('Juego', 'Game'), submenu: [item(t('Jugar', 'Play'), 'play', mac ? 'Cmd+P' : 'F5', open)] },
+    { label: t('Juego', 'Game'), submenu: [item(t('Jugar', 'Play'), 'play', mac ? 'Cmd+P' : 'F5', open), item(t('Exportar…', 'Export…'), 'export', 'CmdOrCtrl+E', open)] },
     { label: t('Ventana', 'Window'), submenu: [{ role: 'minimize' }, { role: 'togglefullscreen' }, ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }] as MenuItemConstructorOptions[])] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
@@ -227,6 +236,27 @@ function channels() {
     const f = need(), files = await pickFiles(t('Traer mapas de Tiled', 'Import Tiled maps'), t('Mapas de Tiled', 'Tiled maps'), ['tmx', 'json', 'tmj'], true);
     try { return files && { maps: importTiledFiles(f, files), assets: f.assets() }; } catch (e) { throw e instanceof TiledError ? new Error(e.text[state.lang]) : e; }
   });
+  handle('exportGame', async (o: Parameters<EditorApi['exportGame']>[0]) => {
+    const f = need(), targets = EXPORT_TARGETS.filter(x => o.targets.includes(x) && (process.platform === 'darwin' || !x.startsWith('mac')));
+    const icons = Object.fromEntries(ICON_SIZES.map(s => [s, o.icons[s] instanceof Uint8Array ? new Uint8Array(o.icons[s]) : null])) as unknown as IconSet;
+    if (exporting() || !targets.length || Object.values(icons).includes(null as never)) throw new Error('No se puede exportar así');
+    const { project } = JSON.parse(String(o.bundle)) as { project: Project };
+    if (activePlugins(project).some(m => !PLUGIN_ID.test(m.id))) throw new Error('Plugin no válido');
+    const parent = await pickFolder(t('¿Dónde se guarda el juego exportado?', 'Where should the exported game go?'), t('Exportar aquí', 'Export here'), readJson<{ dir?: string }>(data('export.json'), {}).dir);
+    if (!parent || folder !== f) return null;
+    writeAtomic(data('export.json'), JSON.stringify({ dir: parent }));
+    // Lo anterior se va a reemplazar: en Windows no se puede mientras se esté sirviendo.
+    stopWeb();
+    const r = await startExport(app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked/dist/export-worker.cjs') : path.join(here, 'export-worker.cjs'), {
+      root: f.root, bundle: String(o.bundle), icons, targets, zip: !!o.zip, lang: state.lang, parent, player: PLAYER, desktop: DESKTOP, licenses: LICENSES,
+      electron: { version: process.versions.electron, checksums: __ELECTRON_CHECKSUMS__ },
+    }, p => { win?.webContents.send('export', p); });
+    if (r) exported = r;
+    return r;
+  });
+  handle('cancelExport', cancelExport);
+  handle('revealExport', () => { if (exported) shell.showItemInFolder(path.join(exported.dir, exported.made[0]?.path ?? '')); });
+  handle('tryWeb', async () => { const web = exported?.made.find(m => m.target === 'web'); if (web) { const url = await serveWeb(path.join(exported!.dir, web.path)); if (!TESTING) await shell.openExternal(url); return url; } return ''; });
   handle('reveal', () => { shell.showItemInFolder(path.join(need().root, MANIFEST_FILE)); });
   handle('status', (s: Parameters<EditorApi['status']>[0]) => {
     const menu = s.lang !== state.lang || (s.name === null) !== (state.name === null);

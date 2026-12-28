@@ -1,0 +1,145 @@
+name: CI
+
+# Cada push: tipos, pruebas y la aldea jugada entera, en Linux. Las máquinas de Windows y macOS gastan más minutos: solo con una
+# etiqueta v* o a mano (Actions → CI → Run workflow).
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Which apps to build and test
+        type: choice
+        options: [windows, macos, both]
+        default: windows
+
+# Las acciones van fijadas por SHA: una etiqueta como v7 se puede mover a otro código.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Types and tests
+        run: npm run check
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Play the village
+        run: npm run build:player && npm run check:player
+      - name: Keep the screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: player-shots
+          path: player-shots/
+          if-no-files-found: ignore
+
+  app:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.system != 'both' && format('["{0}"]', inputs.system) || '["windows","macos"]') }}
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - run: npx playwright install chromium
+      - run: npm run build
+      # Con los secretos puestos, la app sale firmada; sin ellos, no (docs/releasing.md).
+      - name: Installer
+        shell: bash
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          WIN_CERTIFICATE: ${{ secrets.WIN_CERTIFICATE }}
+          WIN_CERTIFICATE_PASSWORD: ${{ secrets.WIN_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            if [ -n "$MAC_CERTIFICATE" ]; then export CSC_LINK="$MAC_CERTIFICATE" CSC_KEY_PASSWORD="$MAC_CERTIFICATE_PASSWORD"; else unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; fi
+            npx tsx tools/dist.ts --arm64 --x64
+          else
+            if [ -n "$WIN_CERTIFICATE" ]; then export CSC_LINK="$WIN_CERTIFICATE" CSC_KEY_PASSWORD="$WIN_CERTIFICATE_PASSWORD"; fi
+            npx tsx tools/dist.ts --x64
+          fi
+      - name: Keep the installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ matrix.system }}
+          path: |
+            release/*.dmg
+            release/*.exe
+          if-no-files-found: error
+      # El editor tal como queda instalado: exporta un juego y lo juega.
+      - name: Export from the packaged app
+        shell: bash
+        run: npx tsx tools/check-export.ts editor-shots/export "$([ "$RUNNER_OS" = macOS ] && echo release/mac-arm64/Tenfold.app/Contents/MacOS/Tenfold || echo release/win-unpacked/Tenfold.exe)"
+      - name: Use the editor
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          ok=0
+          for scenario in working making data finishing looking; do npx tsx tools/check-editor.ts "editor-shots-$scenario" "$scenario" || ok=1; done
+          exit $ok
+      - name: Keep the screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shots-${{ matrix.system }}
+          path: |
+            editor-shots/
+            editor-shots-*/
+          if-no-files-found: ignore
+
+  # Una etiqueta deja un borrador de release con los instaladores: se publica a mano, después de probarlos.
+  release:
+    needs: [check, app]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches the app's version
+        run: |
+          v="$(node -p "require('./apps/editor/package.json').version")"
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $v"; exit 1; }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: installers
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" installers/* --draft --title "Tenfold $GITHUB_REF_NAME" --generate-notes

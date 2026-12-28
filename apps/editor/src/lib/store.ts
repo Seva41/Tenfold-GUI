@@ -48,13 +48,13 @@ export interface State {
   pick: string;
   /** Campo al que hay que llevar la vista (`manifest/start/map`). */
   focus: string | null;
-  palette: boolean; problemsOpen: boolean; creating: Template | null;
+  palette: boolean; exporting: boolean; problemsOpen: boolean; creating: Template | null;
   conflict: string[];
   notices: Notice[];
 }
 
 const pref = <T extends string>(key: string, allowed: readonly T[], or: T): T => { const v = localStorage.getItem(key) as T | null; return v && allowed.includes(v) ? v : or; };
-const blank = { project: null, dir: '', disk: {}, assets: new Set<string>(), assetsAt: 0, past: [], future: [], saved: null, savedAt: null, problems: [], playErrors: [], baking: false, outside: [], recovery: null, section: 'project', tab: 'game', pick: '', focus: null, palette: false, problemsOpen: false, conflict: [] } satisfies Partial<State>;
+const blank = { project: null, dir: '', disk: {}, assets: new Set<string>(), assetsAt: 0, past: [], future: [], saved: null, savedAt: null, problems: [], playErrors: [], baking: false, outside: [], recovery: null, section: 'project', tab: 'game', pick: '', focus: null, palette: false, exporting: false, problemsOpen: false, conflict: [] } satisfies Partial<State>;
 
 export const useStore = create<State>(() => ({
   ...blank, lang: pref('lang', ['es', 'en'], navigator.language.startsWith('es') ? 'es' : 'en'), theme: pref('theme', ['system', 'light', 'dark'], 'system'), recents: [], creating: null, notices: [],
@@ -183,6 +183,9 @@ const launch = (o: { from?: StartPoint; trial?: Trial }, edit?: (p: Project) => 
   if (errors.length) { set(x => ({ playErrors: [...errors, ...x.playErrors], problemsOpen: true })); notify(S.pluginErrors, 'error'); }
 });
 
+/** El proyecto como está en pantalla, con sus canciones ya dibujadas: lo que se exporta. */
+export async function prepare(): Promise<Project | null> { await bake(); return get().project; }
+
 export function recover() {
   const { recovery, disk } = get();
   if (!recovery) return;
@@ -250,6 +253,7 @@ export function connect(): () => void {
         case 'undo': undo(); break;
         case 'redo': redo(); break;
         case 'play': void play(); break;
+        case 'export': if (open) set({ exporting: true, palette: false }); break;
         case 'search': if (open) set(x => ({ palette: !x.palette })); break;
         case 'settings': if (open) go('settings'); break;
         case 'close-project': void closeProject(); break;

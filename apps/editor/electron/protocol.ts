@@ -2,17 +2,19 @@
 // juego, en otra sesión, sin preload: no puede ver el editor ni el disco, solo su propio paquete y sus `assets/`.
 import fs from 'node:fs';
 import path from 'node:path';
+import { DEFAULT_CSP } from 'tenfold-engine/desktop/main.cjs';
 import type { ProjectFolder } from './project-fs';
 
 export const EDITOR = 'tenfold-editor', GAME = 'tenfold-game';
 /** Las vistas previas van en marcos dentro del editor, pero en otro origen: el del juego. */
 export const PREVIEW = `${GAME}://preview`;
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
   '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
 export const EDITOR_CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; frame-src tenfold-game://preview; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
-const GAME_CSP = "default-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
+/** La misma política que lleva el juego exportado (la de la plantilla del motor): lo que falle afuera, falla también al probarlo. */
+const GAME_CSP = DEFAULT_CSP;
 
 /** Del proyecto, la interfaz solo recibe imágenes y audio: nada que se pueda ejecutar. */
 const MEDIA = /\.(png|jpe?g|webp|gif|ogg|mp3|m4a|wav)$/i;

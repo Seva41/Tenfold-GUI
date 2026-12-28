@@ -20,6 +20,8 @@
     "test": "vitest run",
     "check:editor": "tsx tools/check-editor.ts",
     "check:player": "tsx tools/check-player.ts",
+    "check:export": "tsx tools/check-export.ts",
+    "dist": "npm run build && tsx tools/dist.ts",
     "check": "npm run typecheck && npm run test",
     "start": "npm start -w @tenfold-gui/editor"
   },

@@ -1,6 +1,6 @@
 // La ventana: barra de arriba, secciones a la izquierda, la hoja de trabajo y los problemas abajo.
 import { l, type DocName, type L, type Problem } from '@tenfold-gui/core';
-import { ChevronDown, ChevronUp, Play, Redo2, Save, Search, Undo2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Package, Play, Redo2, Save, Search, Undo2 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { api } from './lib/api';
 import { S, SECTIONS } from './lib/strings';
@@ -8,6 +8,7 @@ import { closeProject, connect, discardRecovery, go, isDirty, openProject, play,
 import { BattleData } from './sections/BattleData';
 import { Characters } from './sections/Characters';
 import { Cutaways } from './sections/Cutaways';
+import { ExportGame } from './sections/ExportGame';
 import { Interface } from './sections/Interface';
 import { Items } from './sections/Items';
 import { Maps } from './sections/Maps';
@@ -81,6 +82,7 @@ function Studio() {
           <button type="button" className="icon" title={s.past.length ? `${t(S.undo)}: ${t(s.past.at(-1)!.label)}` : t(S.undo)} aria-label={t(S.undo)} disabled={!s.past.length} onClick={undo}><Undo2 size={16} strokeWidth={1.6} /></button>
           <button type="button" className="icon" title={s.future.length ? `${t(S.redo)}: ${t(s.future[0].label)}` : t(S.redo)} aria-label={t(S.redo)} disabled={!s.future.length} onClick={redo}><Redo2 size={16} strokeWidth={1.6} /></button>
           <button type="button" disabled={!dirty} title={`${CMD}S`} onClick={() => { void save(); }}><Save size={16} strokeWidth={1.6} />{t(S.save)}</button>
+          <button type="button" className="to-export" title={`${t(S.export)} (${CMD}E)`} aria-label={t(S.export)} onClick={() => { useStore.setState({ exporting: true }); }}><Package size={16} strokeWidth={1.6} /><span>{t(S.export)}</span></button>
           <button type="button" className="primary" title={MAC ? '⌘P' : 'F5'} onClick={() => { void play(); }}><Play size={14} fill="currentColor" />{t(S.play)}</button>
         </div>
       </header>
@@ -96,6 +98,7 @@ function Studio() {
         {s.problemsOpen && <Problems />}
       </div>
       {s.palette && <Palette />}
+      {s.exporting && <ExportGame />}
       {s.conflict.length > 0 && <Dialog title={t(T.conflict)} onClose={() => { useStore.setState({ conflict: [] }); }}><p>{t(T.conflictText)}</p><ul className="files">{s.conflict.map(f => <li key={f}>{f}</li>)}</ul><div className="actions"><button type="button" onClick={() => { useStore.setState({ conflict: [] }); }}>{t(S.cancel)}</button><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="primary" onClick={() => { void save(true); }}>{t(T.over)}</button></div></Dialog>}
     </div>
   );

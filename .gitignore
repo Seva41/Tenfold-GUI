@@ -5,3 +5,5 @@ shots/
 .DS_Store
 player-shots/
 editor-shots/
+editor-shots-*/
+apps/editor/build/bin/

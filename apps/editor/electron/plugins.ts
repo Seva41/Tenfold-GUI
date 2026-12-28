@@ -79,11 +79,12 @@ function confined(folder: ProjectFolder, id: string, used: Set<string>): Plugin 
 }
 
 export interface Compiled { code: string; errors: string[] }
-export async function compilePlugin(folder: ProjectFolder, m: Pick<PluginManifest, 'id' | 'main'>): Promise<Compiled> {
+/** `release`: para un juego exportado, compacto y sin el código original adentro. */
+export async function compilePlugin(folder: ProjectFolder, m: Pick<PluginManifest, 'id' | 'main'>, release = false): Promise<Compiled> {
   const used = new Set<string>();
   try {
     const r = await build({
-      entryPoints: [m.main || 'main.ts'], plugins: [confined(folder, m.id, used)], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2023', charset: 'utf8', tsconfigRaw: {}, sourcemap: 'inline', logLevel: 'silent', outfile: `${m.id}.js`, absWorkingDir: folder.root,
+      entryPoints: [m.main || 'main.ts'], plugins: [confined(folder, m.id, used)], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2023', charset: 'utf8', tsconfigRaw: {}, sourcemap: release ? false : 'inline', minify: release, logLevel: 'silent', outfile: `${m.id}.js`, absWorkingDir: folder.root,
     });
     return { code: `await globalThis.tenfoldNeed(${JSON.stringify([...used])});${r.outputFiles[0].text}`, errors: [] };
   } catch (e) {
