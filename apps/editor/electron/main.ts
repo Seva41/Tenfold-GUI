@@ -1,11 +1,12 @@
 // El proceso principal: la ventana del editor, la del juego, los menús y el disco. La interfaz no toca archivos: los pide por
 // los canales de `api.ts`, y solo de la carpeta abierta.
-import { emptyProject, MANIFEST_FILE, parse, serialize, slug, starterProject, type Files } from '@tenfold-gui/core';
+import { emptyProject, MANIFEST_FILE, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-gui/core';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, screen, session, shell, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { EditorApi, MenuCommand, Opened, Recent } from './api';
+import { AUDIO, IMAGES, importFiles, importTiledFiles } from './imports';
 import { createFolder, ProjectFolder, readJson, writeAtomic } from './project-fs';
 import { EDITOR, editorHandler, GAME, gameHandler } from './protocol';
 
@@ -66,6 +67,12 @@ async function pickFolder(title: string, button: string): Promise<string | null>
   if (!app.isPackaged && process.env.TENFOLD_PICK) return process.env.TENFOLD_PICK;
   const r = await dialog.showOpenDialog(win!, { title, buttonLabel: button, properties: ['openDirectory', 'createDirectory'], defaultPath: app.getPath('documents') });
   return r.canceled ? null : r.filePaths[0] ?? null;
+}
+
+async function pickFiles(title: string, name: string, extensions: string[], many: boolean): Promise<string[] | null> {
+  if (!app.isPackaged && process.env.TENFOLD_PICK_FILES) return process.env.TENFOLD_PICK_FILES.split(path.delimiter).filter(f => extensions.includes(path.extname(f).slice(1).toLowerCase()));
+  const r = await dialog.showOpenDialog(win!, { title, buttonLabel: t('Traer', 'Import'), properties: ['openFile', ...(many ? ['multiSelections' as const] : [])], filters: [{ name, extensions }] });
+  return r.canceled || !r.filePaths.length ? null : r.filePaths;
 }
 
 function create(o: Parameters<EditorApi['create']>[0], parent: string): Opened {
@@ -185,6 +192,16 @@ function channels() {
   handle('recents', listRecents);
   handle('forgetRecent', (dir: string) => { setRecents(recents().filter(r => r.dir !== dir)); return listRecents(); });
   handle('play', (b: string) => { need(); bundle = String(b); openGame(); });
+  handle('importFiles', async (o: Parameters<EditorApi['importFiles']>[0]) => {
+    const f = need(), image = o.kind === 'image';
+    if (!/^[a-z]+$/.test(o.to)) throw new Error('Carpeta no válida');
+    const files = await pickFiles(image ? t('Traer una imagen', 'Import an image') : t('Traer un sonido', 'Import a sound'), image ? t('Imágenes', 'Images') : t('Sonidos', 'Sounds'), image ? IMAGES : AUDIO, !!o.many);
+    return files && { added: importFiles(f, files, o.kind, o.to), assets: f.assets() };
+  });
+  handle('importTiled', async () => {
+    const f = need(), files = await pickFiles(t('Traer mapas de Tiled', 'Import Tiled maps'), t('Mapas de Tiled', 'Tiled maps'), ['tmx', 'json', 'tmj'], true);
+    try { return files && { maps: importTiledFiles(f, files), assets: f.assets() }; } catch (e) { throw e instanceof TiledError ? new Error(e.text[state.lang]) : e; }
+  });
   handle('reveal', () => { shell.showItemInFolder(path.join(need().root, MANIFEST_FILE)); });
   handle('status', (s: Parameters<EditorApi['status']>[0]) => {
     const menu = s.lang !== state.lang || (s.name === null) !== (state.name === null);

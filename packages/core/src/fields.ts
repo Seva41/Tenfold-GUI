@@ -36,7 +36,7 @@ export type Field = Base & (
   /** Texto del juego, con códigos de color y botones. */
   | { kind: 'rich'; init?: string }
   /** `scale`: cómo se muestra (100 para porcentajes guardados como fracción; 1/60 para cuadros en segundos). */
-  | { kind: 'number'; init?: number; min?: number; max?: number; step?: number; int?: boolean; unit?: 'percent' | 'frames' | 'ms' | 'px' | 's' }
+  | { kind: 'number'; init?: number; min?: number; max?: number; step?: number; int?: boolean; unit?: 'percent' | 'frames' | 'ms' | 'px' | 's'; /** Se guarda desde 0 y se muestra desde 1. */ ordinal?: boolean }
   | { kind: 'bool'; init?: boolean }
   | { kind: 'choice'; init?: string | number; options: readonly Option[] }
   | { kind: 'dir'; init?: string }

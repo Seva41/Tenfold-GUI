@@ -54,6 +54,17 @@ export class ProjectFolder {
   /** Los archivos de `assets/`, sin esa parte de la ruta. */
   assets(): string[] { return this.list('assets').map(f => f.slice('assets/'.length)).sort(); }
 
+  /** Copia un archivo a `assets/<dir>`. Si ya está el mismo, se usa ese; si hay otro con su nombre, no lo pisa. Devuelve su ruta en `assets/`. */
+  addAsset(dir: string, name: string, bytes: Uint8Array): string {
+    const ext = path.extname(name).toLowerCase(), base = path.basename(name, path.extname(name)).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, '-').replace(/^[ .]+|[ .]+$/g, '') || 'archivo';
+    for (let n = 1; ; n++) {
+      const rel = `${dir}/${base}${n === 1 ? '' : `-${n}`}${ext}`, file = this.resolve(`assets/${rel}`);
+      if (!file) throw new Error(`No se puede guardar «${name}» en el proyecto`);
+      if (!fs.existsSync(file)) { writeAtomic(file, bytes); return rel; }
+      if (Buffer.compare(fs.readFileSync(file), bytes) === 0) return rel;
+    }
+  }
+
   /** Los archivos del proyecto que hoy dicen otra cosa que la última vez. */
   changedOutside(): string[] {
     const now = this.scan();
@@ -72,7 +83,7 @@ export class ProjectFolder {
 }
 
 /** Escribe en un archivo al lado y lo cambia de nombre: un corte de luz deja el anterior o el nuevo, nunca uno a medias. */
-export function writeAtomic(file: string, text: string) {
+export function writeAtomic(file: string, text: string | Uint8Array) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, file); } catch (e) { fs.rmSync(tmp, { force: true }); throw e; }

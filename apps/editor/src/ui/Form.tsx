@@ -1,12 +1,15 @@
 // El formulario de cualquier ficha, armado con su descriptor: un campo nuevo en `core` aparece aquí solo. Lo común se ve
 // siempre y lo demás va en «Avanzado», con una marca si algo cambió respecto de fábrica.
-import { checkFormula, initOf, type Expr, type Field, type Fields, type Path, type RefKind } from '@tenfold-gui/core';
+import { checkFormula, idsOf, initOf, type Expr, type Field, type Fields, type Path, type RefKind } from '@tenfold-gui/core';
 import { ChevronRight, Plus, RotateCcw, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { S } from '../lib/strings';
-import { useStore } from '../lib/store';
+import { change, useStore } from '../lib/store';
 import { at, choicesOf, factoryAt, isChanged, nameOf, put } from '../lib/values';
-import { DIR_ICONS, useProject, useT } from './bits';
+import { DIR_ICONS, MapPicture, useProject, useT } from './bits';
+import { CommandList, CondForm, CondList, Options, Steps, TargetSelect } from './Commands';
+import { GraphicButton } from './Graphic';
+import { Rich } from './Rich';
 
 type Of<K extends Field['kind']> = Extract<Field, { kind: K }>;
 interface Ctl<F extends Field = Field> { field: F; value: unknown; path: Path; id: string }
@@ -14,20 +17,20 @@ type Bag = Record<string, unknown>;
 
 /** Un número mientras se escribe: el proyecto solo recibe lo que ya es un número válido. */
 function NumberBox({ field, value, onValue, id, label }: { field: Of<'number'>; value: number | undefined; onValue: (n: number | undefined) => void; id?: string; label?: string }) {
-  const scale = field.unit === 'percent' ? 100 : field.unit === 'frames' ? 1 / 60 : 1, t = useT();
-  const shown = value === undefined ? '' : String(Math.round(value * scale * 10000) / 10000), [text, setText] = useState(shown), [bad, setBad] = useState(false), editing = useRef(false);
+  const scale = field.unit === 'percent' ? 100 : field.unit === 'frames' ? 1 / 60 : 1, from = field.ordinal ? 1 : 0, t = useT();
+  const shown = value === undefined ? '' : String(Math.round((value * scale + from) * 10000) / 10000), [text, setText] = useState(shown), [bad, setBad] = useState(false), editing = useRef(false);
   useEffect(() => { if (!editing.current) { setText(shown); setBad(false); } }, [shown]);
   const lo = field.min, hi = field.max;
   const commit = (raw: string, final: boolean) => {
     if (raw.trim() === '' && field.optional) { setBad(false); onValue(undefined); return; }
-    let n = Number(raw.replace(',', '.')) / scale;
+    let n = (Number(raw.replace(',', '.')) - from) / scale;
     if (raw.trim() === '' || !Number.isFinite(n)) { setBad(true); return; }
     if (field.int) n = Math.round(n);
     const ok = (lo === undefined || n >= lo) && (hi === undefined || n <= hi);
     setBad(!ok);
     if (ok) onValue(n); else if (final) onValue(Math.min(hi ?? n, Math.max(lo ?? n, n)));
   };
-  const step = (dir: number) => { const n = (value ?? field.init ?? 0) + dir * (field.step ?? (field.unit === 'percent' ? 0.01 : 1)); const c = Math.round(Math.min(hi ?? n, Math.max(lo ?? n, n)) * 1e6) / 1e6; onValue(c); setText(String(Math.round(c * scale * 10000) / 10000)); setBad(false); };
+  const step = (dir: number) => { const n = (value ?? field.init ?? 0) + dir * (field.step ?? (field.unit === 'percent' ? 0.01 : 1)); const c = Math.round(Math.min(hi ?? n, Math.max(lo ?? n, n)) * 1e6) / 1e6; onValue(c); setText(String(Math.round((c * scale + from) * 10000) / 10000)); setBad(false); };
   const unit = field.unit && { percent: '%', frames: 's', ms: 'ms', px: 'px', s: 's' }[field.unit];
   return (
     <span className="number" data-bad={bad || undefined}>
@@ -74,6 +77,19 @@ function Refs({ field, value, path }: Ctl<Of<'refs'>>) {
       <RefSelect kind={field.ref} value="" label={t(S.add)} exclude={ids} onValue={v => { if (v) put(path, [...ids, v], field.label); }} />
     </div>
   );
+}
+
+/** Un nombre que se inventa al escribirlo (interruptores, variables): sugiere los que ya se usan. */
+function FreeRef({ field, value, path, id }: Ctl<Of<'ref'>>) {
+  const p = useProject(), known = useMemo(() => [...new Set([...(field.ref === 'self' ? ['A', 'B', 'C', 'D'] : []), ...idsOf(p, field.ref)])], [p, field.ref]);
+  return <><input id={id} list={`${id}-known`} spellCheck={false} value={String(value ?? '')} onChange={e => { put(path, e.target.value === '' && field.optional ? undefined : e.target.value, field.label); }} /><datalist id={`${id}-known`}>{known.filter(k => k !== value).map(k => <option key={k} value={k} />)}</datalist></>;
+}
+
+/** Un lugar del juego: se elige haciendo clic en su mapa. */
+function Place({ path }: { path: Path }) {
+  const p = useProject(), t = useT(), { map, x, y } = at(p, path) as { map: number; x: number; y: number }, m = p.maps[map]?.meta;
+  if (!m) return null;
+  return <div className="field" data-wide><p className="muted">{t(S.pickCell)}</p><div className="picker" style={{ maxWidth: `min(100%, ${Math.round(420 * m.width / m.height)}px)` }}><MapPicture id={map} label={m.name} pin={{ x, y }} onCell={(cx, cy) => { change(S.changeField(S.place), q => { Object.assign(at(q, path) as Bag, { x: cx, y: cy }); }); }} /></div></div>;
 }
 
 function RecordRows({ field, value, path }: Ctl<Of<'record'>>) {
@@ -123,12 +139,12 @@ function Control({ field, path, id }: { field: Field; path: Path; id: string }) 
       const p = { id, value: String(value ?? ''), placeholder: field.placeholder && t(field.placeholder), onChange: (e: { target: { value: string } }) => { set(e.target.value === '' && field.optional ? undefined : e.target.value); } };
       return field.kind === 'text' && field.multiline ? <textarea rows={3} {...p} /> : <input {...p} maxLength={field.kind === 'text' ? field.max : undefined} />;
     }
-    case 'rich': return <textarea id={id} rows={3} value={String(value ?? '')} onChange={e => { set(e.target.value === '' && field.optional ? undefined : e.target.value); }} />;
+    case 'rich': return <Rich id={id} value={String(value ?? '')} onValue={v => { set(v === '' && field.optional ? undefined : v); }} />;
     case 'number': return <NumberBox id={id} field={field} value={value as number | undefined} onValue={set} />;
     case 'bool': return <input id={id} type="checkbox" role="switch" checked={!!(value ?? field.init)} onChange={e => { set(e.target.checked); }} />;
     case 'choice': return <select id={id} value={String(value ?? field.init)} onChange={e => { set(field.options.find(o => String(o.value) === e.target.value)!.value); }}>{field.options.map(o => <option key={o.value} value={o.value}>{t(o.label)}</option>)}</select>;
     case 'dir': return <span className="segments" role="radiogroup" id={id}>{(['up', 'down', 'left', 'right'] as const).map(d => { const D = DIR_ICONS[d]; return <button key={d} type="button" role="radio" aria-checked={value === d} aria-label={t(DIRS[d])} onClick={() => { set(d); }}><D size={14} /></button>; })}</span>;
-    case 'ref': return <RefSelect id={id} kind={field.ref} value={value as string} optional={field.optional} onValue={v => { set(v === '' ? (field.optional ? undefined : initOf(field)) : typeof value === 'number' || field.ref === 'map' ? Number(v) : v); }} />;
+    case 'ref': if (field.free) return <FreeRef {...{ field, value, path, id }} />; return <RefSelect id={id} kind={field.ref} value={value as string} optional={field.optional} onValue={v => { set(v === '' ? (field.optional ? undefined : initOf(field)) : typeof value === 'number' || field.ref === 'map' ? Number(v) : v); }} />;
     case 'refs': return <Refs {...{ field, value, path, id }} />;
     case 'formula': return <Formula {...{ field, value, path, id }} />;
     case 'color': return <Color {...{ field, value, path, id }} />;
@@ -136,17 +152,24 @@ function Control({ field, path, id }: { field: Field; path: Path; id: string }) 
     case 'list': return <ListRows {...{ field, value, path, id }} />;
     case 'numbers': return <Numbers {...{ field, value, path, id }} />;
     case 'object': return <div className="grid nested"><FieldSet fields={field.fields} path={path} /></div>;
-    // Los lenguajes del motor (comandos, condiciones, efectos…) tienen su propio editor en las secciones que los usan.
+    case 'commands': return <CommandList path={path} />;
+    case 'conds': return <CondList path={path} label={field.label} />;
+    case 'cond': return value === undefined ? <button type="button" className="quiet" id={id} onClick={() => { set(initOf(field)); }}><Plus size={14} />{t(S.add)}</button> : <CondForm path={path} label={field.label} />;
+    case 'steps': return <Steps path={path} label={field.label} />;
+    case 'options': return <Options path={path} label={field.label} />;
+    case 'target': return <TargetSelect path={path} id={id} label={field.label} />;
+    case 'graphic': return <GraphicButton path={path} label={field.label} />;
+    // Los efectos de una habilidad y lo que aprende un personaje van con sus secciones.
     default: return null;
   }
 }
 const DIRS = { up: { es: 'Arriba', en: 'Up' }, down: { es: 'Abajo', en: 'Down' }, left: { es: 'Izquierda', en: 'Left' }, right: { es: 'Derecha', en: 'Right' } };
-const WIDE: ReadonlySet<Field['kind']> = new Set<Field['kind']>(['rich', 'object', 'list', 'record', 'refs']);
+const WIDE: ReadonlySet<Field['kind']> = new Set<Field['kind']>(['rich', 'object', 'list', 'record', 'refs', 'commands', 'conds', 'cond', 'steps', 'options']);
 
 function Row({ field, name, path }: { field: Field; name: string; path: Path }) {
   const project = useProject(), t = useT(), id = useId(), key = path.join('/'), focus = useStore(s => s.focus === key), ref = useRef<HTMLDivElement>(null);
-  const value = at(project, path), base = factoryAt(project, path), changed = (field.advanced || field.optional) && isChanged(field, value, base);
-  useEffect(() => { if (focus) { ref.current?.scrollIntoView({ block: 'center' }); ref.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus(); } }, [focus]);
+  const value = at(project, path), base = factoryAt(project, path, field), changed = (field.advanced || field.optional) && isChanged(field, value, base);
+  useEffect(() => { if (focus) { ref.current?.scrollIntoView({ block: 'nearest' }); ref.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus(); } }, [focus]);
   return (
     <div ref={ref} className="field" data-kind={field.kind} data-wide={WIDE.has(field.kind) || (field.kind === 'text' && field.multiline) || undefined} data-focus={focus || undefined} data-field={name}>
       <div className="field-head"><label htmlFor={id}>{t(field.label)}</label>{changed && <button type="button" className="restore" title={t(S.restore)} aria-label={`${t(S.restore)}: ${t(field.label)}`} onClick={() => { put(path, base, field.label); }}><RotateCcw size={12} /></button>}</div>
@@ -161,10 +184,11 @@ export function FieldSet({ fields, path, skip = [] }: { fields: Fields; path: Pa
   const project = useProject(), t = useT(), owner = (at(project, path) ?? {}) as Bag, focus = useStore(s => s.focus), root = path.join('/');
   const list = Object.entries(fields).filter(([k, f]) => f.kind !== 'internal' && !skip.includes(k) && (f.when?.(owner) ?? true)), plain = list.filter(([, f]) => !f.advanced), more = list.filter(([, f]) => f.advanced);
   const wanted = more.some(([k]) => focus === `${root}/${k}` || focus?.startsWith(`${root}/${k}/`)), [open, setOpen] = useState(false);
-  const changed = more.some(([k, f]) => isChanged(f, owner[k], factoryAt(project, [...path, k])));
+  const changed = more.some(([k, f]) => isChanged(f, owner[k], factoryAt(project, [...path, k], f)));
   const row = ([k, f]: [string, Field]) => <Row key={k} field={f} name={k} path={[...path, k]} />;
   return (
     <>
+      {fields.map?.kind === 'ref' && fields.map.ref === 'map' && 'x' in fields && 'y' in fields && !skip.includes('map') && <Place path={path} />}
       {plain.map(row)}
       {more.length > 0 && (
         <details open={open || wanted} onToggle={e => { setOpen(e.currentTarget.open); }}>

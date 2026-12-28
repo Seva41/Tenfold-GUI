@@ -1,15 +1,15 @@
 // Piezas chicas de la interfaz.
 import type { ImageArt, L, Project } from '@tenfold-gui/core';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Backpack, BookOpen, Clapperboard, LayoutDashboard, Map as MapIcon, Music, PanelsTopLeft, Puzzle, Settings, Swords, Users, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { characterArt, drawMap, loadImage } from '../lib/draw';
 import { useStore } from '../lib/store';
+import { ICONS } from './icons';
 
 export const useT = () => { const lang = useStore(s => s.lang); return (t: L) => t[lang]; };
 export const useProject = () => useStore(s => s.project)!;
 
-const ICONS: Record<string, LucideIcon> = { 'layout-dashboard': LayoutDashboard, map: MapIcon, users: Users, swords: Swords, backpack: Backpack, 'book-open': BookOpen, 'panels-top-left': PanelsTopLeft, music: Music, clapperboard: Clapperboard, puzzle: Puzzle, settings: Settings };
-export function Icon({ name }: { name: string }) { const C = ICONS[name] ?? Puzzle; return <C size={16} strokeWidth={1.6} aria-hidden />; }
+export function Icon({ name, size = 16 }: { name: string; size?: number }) { const C = ICONS[name] ?? ICONS.puzzle; return <C size={size} strokeWidth={1.6} aria-hidden />; }
 export const DIR_ICONS = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight };
 
 /** El abanico de Tenfold. */

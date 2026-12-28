@@ -1,5 +1,5 @@
 // Lo que la ventana del editor le puede pedir al proceso principal: el contrato que comparten `main`, `preload` y la interfaz.
-import type { Files, Lang } from '@tenfold-gui/core';
+import type { Files, ImportedMap, Lang } from '@tenfold-gui/core';
 import type { SaveRequest, SaveResult } from './project-fs';
 
 export interface Opened { dir: string; files: Files; assets: string[]; /** Trabajo sin guardar de una vez anterior que se cerró mal. */ recovery: { at: number; files: Files } | null }
@@ -24,6 +24,10 @@ export interface EditorApi {
   forgetRecent(dir: string): Promise<Recent[]>;
   /** Abre el juego en su propia ventana, con lo que hay en pantalla aunque no esté guardado. */
   play(bundle: string): Promise<void>;
+  /** Pregunta por archivos y los copia a `assets/<to>`. `added`: sus rutas ahí; `assets`: la lista entera, ya con ellos. */
+  importFiles(o: { kind: 'image' | 'audio'; to: string; many?: boolean }): Promise<{ added: string[]; assets: string[] } | null>;
+  /** Pregunta por mapas de Tiled, copia sus imágenes y los devuelve listos para sumar al proyecto. */
+  importTiled(): Promise<{ maps: ImportedMap[]; assets: string[] } | null>;
   reveal(): Promise<void>;
   /** Nombre, idioma y si hay cambios sin guardar: para el título, los menús y el aviso al cerrar. */
   status(s: { name: string | null; dirty: boolean; lang: Lang; theme: 'light' | 'dark' | 'system' }): Promise<void>;

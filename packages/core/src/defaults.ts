@@ -59,10 +59,11 @@ export function defaultData(lang: Lang): ProjectData {
   return d;
 }
 
+const across = (t: TilesetEntry, n: number) => 2 * (t.margin ?? 0) + n * t.tile + Math.max(0, n - 1) * (t.spacing ?? 0);
 /** Datos del tileset como los pide Tiled; `path` es la imagen vista desde `maps/`. */
 export const tilesetRef = (id: string, t: TilesetEntry, firstgid = 1): TiledTilesetRef => ({
-  firstgid, name: id, image: `../assets/${t.image}`, imagewidth: t.columns * t.tile, imageheight: Math.ceil(t.count / t.columns) * t.tile,
-  tilewidth: t.tile, tileheight: t.tile, tilecount: t.count, columns: t.columns, margin: 0, spacing: 0,
+  firstgid, name: id, image: `../assets/${t.image}`, imagewidth: across(t, t.columns), imageheight: across(t, Math.ceil(t.count / t.columns)),
+  tilewidth: t.tile, tileheight: t.tile, tilecount: t.count, columns: t.columns, margin: t.margin ?? 0, spacing: t.spacing ?? 0,
 });
 
 /** Un mapa vacío con sus capas. */

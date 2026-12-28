@@ -6,9 +6,13 @@ import { api } from './lib/api';
 import { S, SECTIONS } from './lib/strings';
 import { closeProject, connect, discardRecovery, go, isDirty, openProject, play, recover, redo, reload, save, undo, useStore, type SectionId } from './lib/store';
 import { Contents } from './sections/Contents';
+import { Maps } from './sections/Maps';
 import { Overview } from './sections/Overview';
+import { Story } from './sections/Story';
 import { Settings } from './sections/Settings';
 import { NewProject, Welcome } from './sections/Welcome';
+import { reveal } from './lib/work';
+import { useDescribe } from './ui/Commands';
 import { Dialog, Icon, Mark, useProject, useT } from './ui/bits';
 import { Palette } from './ui/Palette';
 
@@ -30,13 +34,13 @@ const sectionOf = (p: Problem): SectionId => {
 function Banner({ children, actions }: { children: ReactNode; actions: ReactNode }) { return <div className="banner" role="status"><span>{children}</span>{actions}</div>; }
 
 function Problems() {
-  const t = useT(), list = useStore(s => s.problems), playErrors = useStore(s => s.playErrors);
+  const t = useT(), list = useStore(s => s.problems), playErrors = useStore(s => s.playErrors), words = useDescribe();
   return (
     <div className="problems" id="problems">
       {!list.length && !playErrors.length && <p className="empty">{t(T.none)}</p>}
       <ul>
         {playErrors.map((m, i) => <li key={`p${i}`}><span className="row"><span className="pill bad">{t(T.playing)}</span><span>{m}</span></span></li>)}
-        {list.map((p, i) => <li key={i}><button type="button" className="row" onClick={() => { go(sectionOf(p), { tab: p.path[1] === 'options' ? 'options' : 'game', focus: p.path.join('/') }); }}><span className={`pill ${p.level === 'error' ? 'bad' : 'warn'}`}>{t(p.level === 'error' ? T.error : T.warn)}</span><span>{t(p.text)}</span><span className="muted">{t(SECTIONS[sectionOf(p)].name)}</span></button></li>)}
+        {list.map((p, i) => <li key={i}><button type="button" className="row" onClick={() => { if (!reveal(p.path, p.at)) go(sectionOf(p), { tab: p.path[1] === 'options' ? 'options' : 'game', focus: p.path.join('/') }); }}><span className={`pill ${p.level === 'error' ? 'bad' : 'warn'}`}>{t(p.level === 'error' ? T.error : T.warn)}</span><span>{t(p.text)}</span><span className="muted">{p.path.length > 1 && p.path[0] === 'maps' ? words.place(p.path) : t(SECTIONS[sectionOf(p)].name)}</span></button></li>)}
       </ul>
     </div>
   );
@@ -60,8 +64,10 @@ function ProjectMenu() {
 function Studio() {
   const t = useT(), s = useStore(), dirty = isDirty(s), errors = s.problems.filter(x => x.level === 'error').length + s.playErrors.length, warns = s.problems.filter(x => x.level === 'warn').length;
   const hour = new Intl.DateTimeFormat(s.lang, { timeStyle: 'short' }), day = new Intl.DateTimeFormat(s.lang, { dateStyle: 'medium', timeStyle: 'short' });
+  // Sobre un mapa cada píxel cuenta: en ventanas angostas las secciones quedan como íconos.
+  const full = s.section === 'maps';
   return (
-    <div className="studio">
+    <div className="studio" data-full={full || undefined}>
       <header className="bar">
         <div className="brand"><Mark size={22} /><ProjectMenu /></div>
         <button type="button" className="search" onClick={() => { useStore.setState({ palette: true }); }}><Search size={14} />{t(S.search)}<kbd>{CMD}K</kbd></button>
@@ -72,11 +78,11 @@ function Studio() {
           <button type="button" className="primary" title={MAC ? '⌘P' : 'F5'} onClick={() => { void play(); }}><Play size={14} fill="currentColor" />{t(S.play)}</button>
         </div>
       </header>
-      <nav aria-label={t(T.sections)}>{(Object.keys(SECTIONS) as SectionId[]).map(id => <button key={id} type="button" aria-current={s.section === id ? 'page' : undefined} onClick={() => { go(id); }}><Icon name={SECTIONS[id].icon} />{t(SECTIONS[id].name)}</button>)}</nav>
+      <nav aria-label={t(T.sections)}>{(Object.keys(SECTIONS) as SectionId[]).map(id => <button key={id} type="button" aria-current={s.section === id ? 'page' : undefined} title={full ? t(SECTIONS[id].name) : undefined} aria-label={t(SECTIONS[id].name)} onClick={() => { go(id); }}><Icon name={SECTIONS[id].icon} /><span>{t(SECTIONS[id].name)}</span></button>)}</nav>
       <div className="sheet">
         {s.recovery && <Banner actions={<><button type="button" onClick={recover}>{t(T.recover)}</button><button type="button" className="quiet" onClick={() => { void discardRecovery(); }}>{t(T.discard)}</button></>}>{t(T.recovery(day.format(s.recovery.at)))}</Banner>}
         {s.outside.length > 0 && <Banner actions={<><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="quiet" onClick={() => { useStore.setState({ outside: [] }); }}>{t(T.mine)}</button></>}>{t(T.outside(s.outside.length))}</Banner>}
-        <main key={s.section}>{s.section === 'project' ? <Overview /> : s.section === 'settings' ? <Settings /> : <Contents section={s.section} />}</main>
+        <main key={s.section} data-full={full || undefined}>{s.section === 'project' ? <Overview /> : full ? <Maps /> : s.section === 'story' ? <Story /> : s.section === 'settings' ? <Settings /> : <Contents section={s.section} />}</main>
         <footer>
           <button type="button" className="quiet" aria-expanded={s.problemsOpen} aria-controls="problems" onClick={() => { useStore.setState({ problemsOpen: !s.problemsOpen }); }}>{s.problemsOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}<span className="state" data-level={errors ? 'bad' : warns ? 'warn' : 'good'} />{t(T.problems(errors, warns))}</button>
           <span className="muted">{dirty ? t(S.unsaved) : s.savedAt ? `${t(S.saved)} ${hour.format(s.savedAt)}` : ''}</span>

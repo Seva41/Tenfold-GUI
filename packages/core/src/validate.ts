@@ -60,13 +60,16 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   const unknown = (v: unknown, path: Path) => {
     if (Array.isArray(v)) v.forEach((c: { t?: string } | null, i) => { if (!c?.t || !commands[c.t]) add('error', 'command', `Comando desconocido: ${c?.t ?? '?'}`, `Unknown command: ${c?.t ?? '?'}`, [...path, i], cell(path)); });
   };
-  walkProject(p, ({ field, value, path }) => {
+  walkProject(p, ({ field, value, path, owner }) => {
     if (field.kind === 'formula') {
       const e = checkFormula(value as Expr, field.vars);
       if (e) { const why = FORMULA_ERRORS[e.code]; add('error', 'formula', `Fórmula: ${why.es}${e.token && ` «${e.token}»`}`, `Formula: ${why.en}${e.token && ` “${e.token}”`}`, path); }
     } else if (field.kind === 'commands') unknown(value, path);
     else if (field.kind === 'branches' && Array.isArray(value)) value.forEach((b, i) => { unknown(b, [...path, i]); });
-    else if (field.kind === 'ref' && !field.optional && value === '' && !SOFT.has(field.ref)) add('warn', 'empty', `Sin elegir: ${field.label.es}`, `Not chosen: ${field.label.en}`, path, cell(path));
+    else if (field.kind === 'ref' && field.ref === 'map' && path[0] !== 'manifest' && typeof owner.x === 'number' && typeof owner.y === 'number') {
+      const m = p.maps[Number(value)]?.meta;
+      if (m && (owner.x >= m.width || owner.y >= m.height)) add('error', 'place', `El destino queda fuera de «${m.name}»`, `The destination is outside “${m.name}”`, path, cell(path));
+    } else if (field.kind === 'ref' && !field.optional && value === '' && !SOFT.has(field.ref)) add('warn', 'empty', `Sin elegir: ${field.label.es}`, `Not chosen: ${field.label.en}`, path, cell(path));
   });
 
   // Inicio
@@ -85,6 +88,7 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   for (const id of mapIds(p)) {
     const { meta, tiled } = p.maps[id], n = meta.width * meta.height;
     if (tiled.width !== meta.width || tiled.height !== meta.height || meta.collision.length !== n || tiled.layers.some(y => y.type === 'tilelayer' && y.data.length !== n)) { add('error', 'size', `Las medidas del mapa «${meta.name}» no coinciden`, `The sizes of the map “${meta.name}” don’t match`, ['maps', id]); continue; }
+    if (new Set(tiled.layers.map(y => y.name)).size !== tiled.layers.length) add('error', 'layers', `Dos capas de «${meta.name}» se llaman igual`, `Two layers of “${meta.name}” share a name`, ['maps', id]);
     const seen = new Set<number>();
     p.maps[id].events.forEach((e, i) => {
       if (seen.has(e.id)) add('error', 'event-id', `Hay dos eventos con el número ${e.id}`, `Two events share the number ${e.id}`, ['maps', id, 'events', i], { map: id, x: e.x, y: e.y });

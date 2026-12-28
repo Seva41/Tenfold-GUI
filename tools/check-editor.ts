@@ -1,9 +1,10 @@
 // Usa el editor de verdad (Electron con Playwright): crea un proyecto, lo cambia, deshace, guarda, lo juega, nota los
 // cambios de afuera, recupera lo que quedó sin guardar y revisa que el juego esté aislado. Antes: `npm run build`.
-// Uso: npx tsx tools/check-editor.ts [carpeta de capturas]
+// Uso: npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|looking]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
 import { readFiles, root } from '../tests/util';
 
@@ -14,11 +15,12 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tenfold-check
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (!ok) failures.push(msg); };
 
-async function launch(name: string, lang = 'es'): Promise<{ app: ElectronApplication; page: Page; errors: string[]; pick: string }> {
+async function launch(name: string, lang = 'es', files: string[] = []): Promise<{ app: ElectronApplication; page: Page; errors: string[]; pick: string }> {
   const pick = path.join(tmp, name);
   fs.mkdirSync(pick, { recursive: true });
-  const app = await _electron.launch({ args: [path.join(root, 'apps/editor'), `--lang=${lang}`], env: { ...process.env as Record<string, string>, TENFOLD_USER_DATA: path.join(tmp, `${name}-data`), TENFOLD_PICK: pick } });
+  const app = await _electron.launch({ args: [path.join(root, 'apps/editor'), `--lang=${lang}`], env: { ...process.env as Record<string, string>, TENFOLD_USER_DATA: path.join(tmp, `${name}-data`), TENFOLD_PICK: pick, TENFOLD_PICK_FILES: files.join(path.delimiter) } });
   const page = await app.firstWindow(), errors: string[] = [];
+  page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.waitForSelector('main');
@@ -125,6 +127,143 @@ async function working() {
   await kill(again.app);
 }
 
+/** Una plantilla de 47 piezas en PNG: camino café sobre pasto, con 3 px de orilla donde no hay vecino. Devuelve también sus vecinos. */
+function blobSheet(): { png: Buffer; masks: number[] } {
+  const N = 1, E = 2, S = 4, W = 8, NE = 16, SE = 32, SW = 64, NW = 128, masks = Array.from({ length: 256 }, (_, m) => m).filter(m => !((m & NE && (m & (N | E)) !== (N | E)) || (m & SE && (m & (S | E)) !== (S | E)) || (m & SW && (m & (S | W)) !== (S | W)) || (m & NW && (m & (N | W)) !== (N | W))));
+  const w = 160, h = 80, raw = Buffer.alloc(h * (w * 4 + 1));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const m = masks[Math.floor(y / 16) * 10 + Math.floor(x / 16)], u = x % 16, v = y % 16, n = v < 3, s = v > 12, o = u < 3, e = u > 12;
+    const land = m !== undefined && !((n && !(m & N)) || (s && !(m & S)) || (o && !(m & W)) || (e && !(m & E)) || (n && e && !(m & NE)) || (s && e && !(m & SE)) || (s && o && !(m & SW)) || (n && o && !(m & NW)));
+    raw.set(land ? [150, 100, 50, 255] : [90, 170, 80, 255], y * (w * 4 + 1) + 1 + x * 4);
+  }
+  const chunk = (type: string, data: Buffer) => { const b = Buffer.concat([Buffer.from(type), data]), out = Buffer.alloc(b.length + 8); out.writeUInt32BE(data.length, 0); b.copy(out, 4); out.writeUInt32BE(zlib.crc32(b), b.length + 4); return out; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head.set([8, 6, 0, 0, 0], 8);
+  return { png: Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]), masks };
+}
+
+/** Un juego chico desde cero: dos mapas, un cofre, una puerta, alguien que habla y una ruta, todo con clics y teclas. */
+async function making() {
+  const tiled = path.join(tmp, 'tiled'), sheet = path.join(root, 'templates/village/assets/tiles/starter.png');
+  fs.mkdirSync(tiled); fs.copyFileSync(sheet, path.join(tiled, 'cueva.png'));
+  fs.writeFileSync(path.join(tiled, 'cueva.tmx'), `<?xml version="1.0"?><map orientation="orthogonal" width="4" height="3" tilewidth="16" tileheight="16" infinite="0"><tileset firstgid="1" name="Cueva" tilewidth="16" tileheight="16" tilecount="14" columns="14"><image source="cueva.png" width="224" height="16"/></tileset><layer id="1" name="Piso" width="4" height="3"><data encoding="csv">5,5,5,5,5,3,3,5,5,5,5,5</data></layer></map>`);
+  const blob = blobSheet(); fs.writeFileSync(path.join(tiled, 'camino.png'), blob.png);
+  const { app, page, errors, pick } = await launch('make', 'es', [path.join(tiled, 'cueva.tmx'), path.join(tiled, 'camino.png')]);
+  await create(page, 'Mi juego');
+  const dir = path.join(pick, 'mi-juego'), json = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), canvas = page.locator('.map-canvas');
+  const spot = async (x: number, y: number) => { const [vx, vy, z] = (await canvas.getAttribute('data-view'))!.split(',').map(Number), b = (await canvas.boundingBox())!; return [b.x + vx + (x + 0.5) * z, b.y + vy + (y + 0.5) * z] as const; };
+  const tap = async (x: number, y: number) => { await page.mouse.click(...await spot(x, y)); await page.waitForTimeout(40); };
+  const pull = async (a: [number, number], b: [number, number]) => { await page.mouse.move(...await spot(...a)); await page.mouse.down(); await page.mouse.move(...await spot(...b), { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(40); };
+  const save = async () => { await page.locator('.tools button').nth(2).click(); await page.waitForFunction(() => document.querySelectorAll<HTMLButtonElement>('.tools button')[2].disabled); };
+  const clip = (kind: 'copy' | 'paste', text = '') => page.evaluate(([k, s]) => { const d = new DataTransfer(); if (s) d.setData('text/plain', s); dispatchEvent(new ClipboardEvent(k, { clipboardData: d, bubbles: true, cancelable: true })); return d.getData('text/plain'); }, [kind, text] as const);
+
+  // Un mapa nuevo, pintado.
+  await page.locator('nav button').nth(1).click();
+  await page.locator('.map-list .list-head button').nth(1).click();
+  await page.fill('#map-name', 'Casa'); await page.fill('#map-w', '12'); await page.fill('#map-h', '8');
+  await page.locator('dialog .sheet-view').click({ position: { x: 28 * 5.5, y: 14 } }); await shot(page, '10-new-map');
+  await page.click('dialog button.primary'); await page.waitForTimeout(250);
+  check(await page.locator('.list-body [aria-current]').textContent() === 'Casa12×8', 'a new map opens as soon as it is created');
+  await page.keyboard.press('2');
+  const palette = page.locator('.side-body .sheet-scroll .sheet-view'), swatch = async (n: number) => { const b = (await palette.boundingBox())!, k = b.width / 14; await palette.click({ position: { x: k * (n + 0.5), y: k / 2 } }); };
+  await swatch(4); await page.keyboard.press('r'); await pull([0, 0], [11, 1]);
+  await page.keyboard.press('b'); await swatch(6); await pull([2, 5], [6, 5]); await shot(page, '11-paint');
+  await page.click('button[aria-label="Deshacer"]'); await page.waitForTimeout(80);
+  await save();
+  let m = json('maps/map2.json'), meta = json('maps/map2.meta.json');
+  check(m.layers[0].data.slice(0, 24).every((g: number) => g === 5) && m.layers[0].data.slice(24).every((g: number) => g === 6), 'painting a rectangle and undoing a whole stroke leave exactly the wall and the floor');
+  check(meta.collision.slice(0, 24).every((c: number) => c === 15) && meta.collision.slice(24).every((c: number) => c === 0), 'painted walls block the way on their own');
+  await page.keyboard.press('3'); await page.keyboard.press('r'); await pull([9, 6], [10, 7]); await shot(page, '12-passage');
+  await page.keyboard.press('4'); await page.locator('.regions button').nth(8).click(); await page.keyboard.press('b'); await pull([1, 7], [4, 7]); await shot(page, '13-zones');
+
+  // Eventos con plantillas, comandos y condiciones.
+  await page.keyboard.press('1');
+  await tap(4, 4); await page.locator('[data-template="chest"]').click(); await page.waitForTimeout(80);
+  check(await page.locator('.cmd[aria-expanded="true"]').count() === 1, 'a template opens the command to fill in');
+  await page.locator('.cmd-form [data-field="n"] input').fill('3'); await page.locator('.cmd-form [data-field="n"] input').blur(); await shot(page, '14-chest');
+  await tap(8, 4); await page.locator('[data-template="person"]').click(); await page.waitForTimeout(80);
+  await page.fill('.event-name', 'Guía');
+  await page.locator('.rich textarea').fill('Hola, \\N[1]. Ya abriste el cofre.');
+  await page.locator('.event-cmds .add').last().click(); await page.keyboard.type('interruptor'); await page.waitForTimeout(80); await shot(page, '15-picker'); await page.keyboard.press('Enter');
+  await page.locator('.cmd-form [data-field="name"] input').fill('HabloConGuia'); await page.locator('.cmd-form [data-field="name"] input').blur();
+  await page.locator('.event-cmds .add').last().click(); await page.keyboard.type('mover'); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  await page.locator('.route-tools button', { hasText: 'Dibujar' }).click(); await tap(8, 6); await tap(6, 6); await page.waitForTimeout(80); await shot(page, '16-route');
+  await canvas.focus(); await page.keyboard.press('Escape');
+  await page.click('button[aria-label="Agregar una página"]'); await page.locator('.conds .add').click(); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  await page.locator('.cond [data-field="name"] input').fill('HabloConGuia'); await page.locator('.cond [data-field="name"] input').blur(); await shot(page, '17-second-page');
+  await save();
+  let events = json('maps/map2.events.json');
+  check(events[0].pages[0].cmds[0].n === 3 && events[0].pages.length === 2, 'the chest gives what the form says');
+  check(events[1].name === 'Guía' && events[1].pages[0].cmds.map((c: any) => c.t).join() === 'say,flag,route' && events[1].pages[1].conds[0].name === 'HabloConGuia', `an event is built with commands and conditions (${events[1].pages[0].cmds.map((c: any) => c.t).join()})`);
+  check(events[1].pages[0].cmds[2].steps.map((s: any) => s.dir).join() === 'down,down,left,left', `a route is drawn on the map (${events[1].pages[0].cmds[2].steps.map((s: any) => s.dir).join()})`);
+
+  // Una puerta entre los dos mapas, copiar entre mapas y mover arrastrando.
+  await tap(5, 7); await page.locator('[data-template="door"]').click(); await page.waitForTimeout(80); await page.locator('.cmd-form .picker .map-picture').scrollIntoViewIfNeeded(); await shot(page, '18-door');
+  await tap(4, 4); const copied = await clip('copy');
+  await page.locator('.list-body li button').first().click(); await page.waitForTimeout(250); await tap(3, 3); await clip('paste', copied); await page.waitForTimeout(80);
+  await pull([3, 3], [5, 5]); await save();
+  events = json('maps/map1.events.json');
+  check(events.at(-1).x === 5 && events.at(-1).y === 5 && events.at(-1).pages[0].cmds[0].n === 3, `an event is copied to another map and dragged into place (${events.at(-1).x}, ${events.at(-1).y})`);
+
+  // Traer un mapa de Tiled.
+  await page.locator('.map-list .list-head button').first().click(); await page.waitForFunction(() => document.querySelectorAll('.list-body li').length === 3); await page.waitForTimeout(300); await shot(page, '19-tiled');
+  await page.locator('dialog button.primary').click({ timeout: 500 }).catch(() => undefined);
+  await save(); m = json('maps/map3.json');
+  check(m.layers[0].data.join() === '5,5,5,5,5,3,3,5,5,5,5,5' && fs.existsSync(path.join(dir, 'assets/tiles/cueva.png')), 'a Tiled map arrives with its tiles and its image');
+
+  // Qué bloquea cada tile, y los mapas ya pintados se ponen al día.
+  await page.locator('.view-tabs button').nth(1).click(); await page.locator('.list-body li button').nth(1).click(); await page.waitForTimeout(150);
+  const at3 = page.locator('.sheet-stage .sheet-view'), side = (await at3.boundingBox())!.width / 14; await at3.click({ position: { x: side * 2.5, y: side / 2 } });
+  await page.locator('.side-body .segments.wide button').nth(1).click(); await page.waitForTimeout(80); await shot(page, '20-tileset'); await save();
+  check(json('maps/map3.meta.json').collision.join() === '0,0,0,0,0,15,15,0,0,0,0,0', 'saying that a tile blocks updates the maps that use it');
+
+  // Una plantilla de 47 piezas se vuelve un pincel que elige solo cada pieza.
+  await page.locator('.map-list .list-head button').click(); await page.waitForFunction(() => document.querySelectorAll('.list-body li').length === 3); await page.waitForTimeout(200);
+  await page.locator('.sheet-stage .sheet-view').click({ position: { x: 5, y: 5 } }); await page.locator('.side-body section button', { hasText: 'Agregar desde' }).click(); await page.locator('.auto-list select').selectOption('corner'); await page.waitForTimeout(150); await shot(page, '20b-auto');
+  await page.locator('.view-tabs button').first().click(); await page.locator('.list-body li button').nth(1).click(); await page.waitForTimeout(250); await page.keyboard.press('2');
+  await page.locator('.layers .layer').nth(1).click(); await page.locator('.side-body select').selectOption({ label: 'camino' }); await page.waitForTimeout(150); await page.locator('.autos button').click(); await page.keyboard.press('r'); await pull([8, 2], [10, 4]); await shot(page, '20c-auto-paint'); await save();
+  m = json('maps/map2.json');
+  const first = m.tilesets.find((t: any) => t.name === 'camino').firstgid, piece = (x: number, y: number) => blob.masks[m.layers[1].data[y * 12 + x] - first];
+  check([[8, 2], [9, 3], [10, 4], [9, 2]].map(([x, y]) => piece(x, y)).join() === [2 + 4 + 32, 255, 1 + 8 + 128, 2 + 4 + 8 + 32 + 64].join(), `an automatic brush picks the piece that fits (${[piece(8, 2), piece(9, 3), piece(10, 4), piece(9, 2)].join()})`);
+
+  // Cambiar el nombre de un interruptor llega a cada uso.
+  await page.locator('nav button').nth(5).click(); await page.locator('.tabs button').nth(1).click();
+  await page.locator('.name-row input').first().fill('ConoceAlGuia'); await page.locator('.name-row input').first().blur(); await page.locator('.name-row .quiet').first().click(); await shot(page, '21-switches');
+  await page.locator('.uses .link').first().click(); await page.waitForTimeout(250);
+  check(await page.locator('.event-name').inputValue() === 'Guía', 'a use of a switch leads to its event');
+  await save(); events = json('maps/map2.events.json');
+  check(events[1].pages[0].cmds[1].name === 'ConoceAlGuia' && events[1].pages[1].conds[0].name === 'ConoceAlGuia', 'renaming a switch updates every use');
+
+  // Cambiar las medidas y volver atrás.
+  await canvas.focus(); await page.keyboard.press('Escape'); await page.locator('.side-body .inline-row button').click(); await page.fill('#size-w', '6'); await page.waitForTimeout(60); await shot(page, '22-size');
+  check(await page.locator('dialog .warning').count() === 1, 'making a map smaller warns about the events it would lose');
+  await page.click('dialog button.primary'); await page.waitForTimeout(100); await page.click('button[aria-label="Deshacer"]');
+
+  // Reabrir: todo sigue igual, y se juega desde al lado del cofre.
+  check(/Sin problemas/.test((await page.locator('footer').textContent())!), `the finished game has no problems (${await page.locator('footer').textContent()})`);
+  const before = readFiles(dir);
+  await kill(app);
+  const again = await launch('make');
+  await again.page.locator('.recent').first().click(); await again.page.waitForSelector('.studio'); await again.page.waitForTimeout(400);
+  check(JSON.stringify(readFiles(dir)) === JSON.stringify(before), 'opening the project again changes nothing on disk');
+  await again.page.locator('nav button').nth(1).click(); await again.page.locator('.list-body li button').nth(1).click(); await again.page.waitForTimeout(300);
+  const box = again.page.locator('.map-canvas'), [vx, vy, z] = (await box.getAttribute('data-view'))!.split(',').map(Number), b = (await box.boundingBox())!;
+  await again.page.locator('.here').click(); await again.page.waitForTimeout(80); await shot(again.page, '23-play-aim');
+  const [game] = await Promise.all([again.app.waitForEvent('window'), again.page.mouse.click(b.x + vx + 4.5 * z, b.y + vy + 3.5 * z)]);
+  await game.waitForFunction(() => { const g = (window as any).tenfold?.map(); return g && !g.busy; }, null, { timeout: 20000 });
+  const from = await game.evaluate(() => (window as any).tenfold.save());
+  check(from.map === 2 && from.x === 4 && from.y === 3, `Play from here starts on that tile (${from.map}, ${from.x}, ${from.y})`);
+  await game.waitForTimeout(500);
+  const chest = () => game.evaluate(() => { const v = (window as any).tenfold.save(); return { n: v.items?.potion ?? 0, busy: !!(window as any).tenfold.map()?.busy }; }), had = (await chest()).n;
+  await game.keyboard.press('Enter'); await game.waitForTimeout(700); await shot(game, '24-chest');
+  for (let i = 0; i < 30 && (await chest()).busy; i++) { await game.keyboard.press('Enter'); await game.waitForTimeout(150); }
+  await game.waitForTimeout(300); await shot(game, '25-chest-open');
+  const got = (await chest()).n; await game.keyboard.press('Enter'); await game.waitForTimeout(500);
+  check(got === had + 3 && (await chest()).n === got, `the chest made in the editor gives its items only once (${had}, ${got}, ${(await chest()).n})`);
+  await game.close();
+  check(!errors.length && !again.errors.length, `no errors while making a game ${[...errors, ...again.errors].join(' | ')}`);
+  await kill(again.app);
+}
+
 async function looking() {
   const { app, page, errors, pick } = await launch('look', 'en');
   fs.mkdirSync(path.join(pick, 'nada'));
@@ -134,7 +273,26 @@ async function looking() {
     await theme(page, mode);
     for (const [i, name] of [[0, 'overview'], [1, 'maps'], [3, 'battle'], [10, 'settings']] as const) { await page.locator('nav button').nth(i).click(); await page.waitForTimeout(350); await shot(page, `${mode}-${name}`); }
   }
+  for (const mode of ['light', 'dark'] as const) {
+    await theme(page, mode);
+    await page.locator('.search').click(); await page.keyboard.type('elder'); await page.waitForTimeout(150); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    if (await page.locator('.cmd[aria-expanded="true"]').count() === 0) await page.locator('.event-cmds .cmd').first().click();
+    await page.waitForTimeout(100); await shot(page, `${mode}-event`);
+    await page.locator('.map-canvas').focus(); await page.keyboard.press('2'); await page.waitForTimeout(150); await shot(page, `${mode}-paint`); await page.keyboard.press('1');
+    await page.locator('.view-tabs button').nth(1).click(); await page.waitForTimeout(150); await shot(page, `${mode}-tilesets`); await page.locator('.view-tabs button').first().click();
+    await page.locator('nav button').nth(5).click(); await page.waitForTimeout(150); await shot(page, `${mode}-story`);
+  }
   await theme(page, 'light');
+  // Un evento común, y borrar un mapa al que lleva una puerta: el problema conduce al evento que quedó sin destino.
+  await page.locator('.side-list .add').click(); await page.waitForTimeout(80); await page.locator('.common-cmds .add').click(); await page.keyboard.type('wait'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); await shot(page, 'light-common');
+  check(await page.locator('.common-cmds .cmd').count() === 1, 'a common event is created and takes commands');
+  await page.locator('nav button').nth(1).click(); await page.locator('.list-body li button').nth(1).click(); await page.locator('.list-tools button').last().click(); await page.waitForTimeout(80); await shot(page, 'light-delete-map'); await page.locator('dialog button.primary').click();
+  await page.waitForFunction(() => /1 error/.test(document.querySelector('footer')!.textContent!)); await page.locator('footer button').click(); await page.locator('.problems button.row').first().click(); await page.waitForTimeout(250); await shot(page, 'light-map-problem');
+  check(await page.locator('.event-name').count() === 1 && await page.locator('.cmd-form').count() === 1, 'a problem leads to the event and the command that cause it');
+  await page.locator('footer button').click();
+  for (let i = 0; i < 3; i++) await page.click('button[aria-label="Undo"]');
+  check(await page.locator('.tools button').nth(2).isDisabled(), 'undoing leaves the village as it was');
+  await page.locator('nav button').last().click();
   await page.locator('.tabs button').nth(1).click(); await page.locator('summary').first().click(); await shot(page, 'light-options');
   await page.locator('.tabs button').nth(2).click(); await shot(page, 'light-editor');
   await page.locator('.search').click(); await page.keyboard.type('slime'); await page.waitForTimeout(200); await shot(page, 'light-search');
@@ -169,11 +327,13 @@ async function looking() {
   check(/No problems/.test((await page.locator('footer').textContent())!), 'the village reports no errors while playing');
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setSize(960, 600); });
   await page.locator('nav button').first().click(); await page.waitForTimeout(400); await shot(page, 'small-overview');
+  await page.locator('nav button').nth(1).click(); await page.waitForTimeout(400); await page.keyboard.press('2'); await page.waitForTimeout(200); await shot(page, 'small-maps');
+  check(await page.evaluate(() => { const m = document.querySelector('.map-stage')!.getBoundingClientRect(), b = document.querySelector('.stage-bar')!; return m.width > 300 && b.scrollWidth <= b.clientWidth && b.clientHeight < 100; }), 'the map still has room in the smallest window');
   await page.locator('nav button').last().click(); await page.waitForTimeout(300); await shot(page, 'small-settings');
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('main')!.scrollWidth <= document.querySelector('main')!.clientWidth), 'everything fits in the smallest window');
   check(!errors.length, `no errors while looking around ${errors.join(' | ')}`);
   await kill(app);
 }
 
-try { await Promise.all([working(), looking()]); } catch (e) { console.error(e); failures.push('error'); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+try { await Promise.all(Object.entries({ working, making, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 process.exit(failures.length ? 1 : 0);

@@ -61,7 +61,7 @@ export const CORE_COMMANDS = {
     fields: {
       options: f.is('options', l('Opciones', 'Options')),
       branches: f.is('branches', l('Qué pasa con cada una', 'What each one does')),
-      cancel: f.int(l('Al cancelar, elige', 'Cancelling picks'), 0, { optional: true, min: 0 }),
+      cancel: f.int(l('Al cancelar, elige la opción n.º', 'Cancelling picks choice no.'), 0, { optional: true, min: 0, ordinal: true, placeholder: l('No se puede cancelar', 'Can’t cancel') }),
     },
   },
   if: {
@@ -193,7 +193,7 @@ export const COMMANDS: Readonly<Record<string, Variant>> = { ...CORE_COMMANDS, .
 
 const has = (es: string, en: string) => f.bool(l(es, en), true);
 export const CONDITIONS = {
-  flag: { label: l('Interruptor', 'Switch'), icon: 'toggle-right', group: 'state', summary: l('{name} es {v}', '{name} is {v}'), fields: { name: f.ref(l('Interruptor', 'Switch'), 'flag', { free: true }), v: has('Encendido', 'On') } },
+  flag: { label: l('Interruptor', 'Switch'), icon: 'toggle-right', group: 'state', summary: l('{name} está {v}', '{name} is {v}'), fields: { name: f.ref(l('Interruptor', 'Switch'), 'flag', { free: true }), v: has('Encendido', 'On') } },
   self: { label: l('Interruptor propio', 'Self switch'), icon: 'toggle-left', group: 'state', summary: l('propio {key} es {v}', 'self {key} is {v}'), fields: { key: f.ref(l('Interruptor propio', 'Self switch'), 'self', { init: 'A', free: true }), v: has('Encendido', 'On') } },
   var: { label: l('Variable', 'Variable'), icon: 'variable', group: 'state', summary: l('{name} {op} {v}', '{name} {op} {v}'), fields: { name: f.ref(l('Variable', 'Variable'), 'var', { free: true }), op: f.choice(l('Comparación', 'Comparison'), OPS), v: f.num(l('Valor', 'Value'), 1) } },
   gold: { label: l('Dinero', 'Money'), icon: 'coins', group: 'state', summary: l('dinero {op} {v}', 'money {op} {v}'), fields: { op: f.choice(l('Comparación', 'Comparison'), OPS, { init: '>=' }), v: f.int(l('Cantidad', 'Amount'), 100) } },

@@ -126,11 +126,15 @@ export interface TilesetEntry {
   tile: number;
   columns: number;
   count: number;
+  /** Borde de la imagen y espacio entre tiles (px), en las hojas que los traen. */
+  margin?: number;
+  spacing?: number;
   /** Lo que una casilla hereda al pintar con cada tile. */
   props: Record<string, TileProps>;
   /** Pinceles de 47 piezas: la esquina de la plantilla en el tileset. */
   autotiles?: { name: string; col: number; row: number; background?: [number, number, number] }[];
 }
+/** `solid` en 0 deja pasar aunque la capa de abajo bloquee (un puente sobre el agua); sin valor, no opina. */
 export interface TileProps { solid?: number; counter?: boolean; region?: number; brush?: boolean; above?: boolean; ambient?: string }
 
 export interface AudioData {

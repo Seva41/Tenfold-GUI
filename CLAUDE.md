@@ -16,6 +16,13 @@ documentación (`README.md`) va en inglés. Presentación y estructura en `READM
   cambios tiene que dejar los archivos iguales byte a byte.
 - Todo cambio al proyecto en la interfaz pasa por `change` (o `put`) de `lib/store.ts` y `lib/values.ts`: deshacer, revisión y
   recuperación dependen de eso.
+  Una clave de trazo que empieza con `!` junta todo lo que se pinta de una vez en un solo paso de deshacer.
+- Mapas: lo que cambia un mapa está en `core/mapedit.ts` y los eventos y plantillas en `core/eventedit.ts`, sin interfaz y con
+  pruebas. Una casilla hereda paso, región y maleza del tile de más arriba que diga algo; lo marcado a mano se respeta.
+- En qué se está trabajando (mapa, modo, herramienta, evento abierto) vive en `lib/work.ts` y no se deshace. `reveal(ruta)` lleva
+  a cualquier lugar del proyecto: la usan los problemas, la búsqueda y los usos de un interruptor.
+- El resumen de cada comando lo escribe `core/describe.ts` con el `summary` de su descriptor.
+- Un ícono nuevo de un descriptor se agrega en `ui/icons.ts` (`tests/icons.test.ts` avisa si falta).
 - Seguridad: la interfaz no toca el disco, lo pide por `electron/api.ts`; toda ruta pasa por `ProjectFolder.resolve`. La ventana
   del juego va con `sandbox`, sin preload, en su propia sesión y con CSP sin `unsafe-eval`. Las pruebas evalúan con funciones,
   no con texto, porque la CSP lo bloquea.
@@ -25,5 +32,5 @@ documentación (`README.md`) va en inglés. Presentación y estructura en `READM
   lo elegido. Variables en `styles.css` con `light-dark()`: no hay reglas aparte para el tema oscuro.
 - `templates/village` se genera: `npx tsx tools/make-templates.ts`. No editarla a mano.
 - Verificar: `npm run check`; después de tocar el reproductor, `npm run check:player`; después de tocar la app, `npm run build &&
-  npm run check:editor`. Mirar las capturas.
+  npm run check:editor` (acepta un escenario: `npx tsx tools/check-editor.ts <carpeta> making`). Mirar las capturas.
 - Commits: agregar los archivos por nombre o carpeta, no con `git add -A`.

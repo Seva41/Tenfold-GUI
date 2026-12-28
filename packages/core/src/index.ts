@@ -14,3 +14,7 @@ export * from './descriptors/system';
 export * from './starter';
 export * from './runtime';
 export * from './cutaway';
+export * from './mapedit';
+export * from './eventedit';
+export * from './describe';
+export * from './tiled';

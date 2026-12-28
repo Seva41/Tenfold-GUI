@@ -3,8 +3,9 @@
 A visual editor for [Tenfold Engine](https://github.com/Seva41/tenfold) games: maps, characters, turn-based battles and
 story, without writing code. A desktop app for macOS and Windows.
 
-> **Status: phase 1 of 6.** You can create, open, save and play projects, and edit the game settings. The other sections
-> show what a project contains; their editors arrive in the next phases (see [Roadmap](#roadmap)).
+> **Status: phase 2 of 6.** You can build a small game from scratch: tilesets, maps, events, switches and game settings.
+> Characters, battles, items, interface and sound show what a project contains; their editors arrive in the next phases
+> (see [Roadmap](#roadmap)).
 
 ## Run it
 
@@ -17,6 +18,32 @@ npm start         # opens the editor
 ```
 
 `npm run dev` opens the app with hot reload for the interface.
+
+## What you can edit
+
+**Maps.** Four modes over the same canvas (keys `1` to `4`):
+
+| Mode | What it does |
+| --- | --- |
+| Events | Click a tile to place an event from a template (person, sign, chest, door, shopkeeper, companion, boss, bed, pushable block, pressure plate) or a blank one. Drag to move it, copy and paste it into any map or project. |
+| Paint | Layers with pencil (`B`), rectangle (`R`), fill (`G`) and eraser (`E`). Right-click takes a tile from the map. |
+| Passage | Where you can walk, by whole tiles or one side at a time. Painted tiles already bring their own passage. |
+| Zones | Regions for random battles and ice, counters to talk over, and tall grass. |
+
+`P` and a click start the game on any tile. The wheel moves the view; with Ctrl or Cmd it zooms.
+
+**Events** have pages with conditions, a graphic, a trigger and a list of commands that covers the engine's whole event
+language. Routes can be drawn on the map, and dialogue shows a preview with its colors and buttons. In the command list,
+the arrows move, Alt with the arrows reorders, and copy, cut, paste and Delete work as usual.
+
+**Tilesets** say what each tile does once, and every map that uses it is updated, except tiles changed by hand on a map.
+Automatic brushes take a 47-piece template of 10 × 5 tiles.
+
+**Story** holds common events, and lists every switch and variable with the places that use it. Renaming one updates them all.
+
+**Importing from Tiled** reads `.tmx` and `.json` maps (embedded or external tilesets, any encoding except Zstandard,
+infinite maps, layer groups), with their images. If a `.meta.json` or `.events.json` in the engine's format sits beside
+the map, it comes along. Whatever can't be brought is listed at the end.
 
 ## How it works
 
@@ -64,14 +91,14 @@ runs in the editor's process.
 | --- | --- |
 | `npm run check` | Types and unit tests. |
 | `npm run check:player` | Plays the example village from start to finish in Chromium, at several resolutions, and compares a seeded battle with the engine's own example. |
-| `npm run check:editor` | Drives the real app: create, edit, undo, save, play, outside changes, crash recovery, isolation. Run `npm run build` first. |
+| `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
 
 The two browser checks leave screenshots in `player-shots/` and `editor-shots/`. They need `npx playwright install chromium`.
 
 ## Roadmap
 
 1. **Base and player** (done)
-2. Maps and events, Tiled importer
+2. **Maps and events, Tiled importer** (done)
 3. Data and battle, balance simulator
 4. Interface, sound, cinematics, localization, plugins
 5. Export for web, Windows and macOS; installers

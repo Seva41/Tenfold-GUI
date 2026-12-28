@@ -77,7 +77,7 @@ export const GRAPHICS_FIELDS = {
 
 export const TILESET_FIELDS = {
   name: f.text(l('Nombre', 'Name')), image: f.ref(l('Imagen', 'Image'), 'image'),
-  tile: f.internal(16), columns: f.internal(1), count: f.internal(1), props: f.internal({}), autotiles: f.internal(),
+  tile: f.internal(16), columns: f.internal(1), count: f.internal(1), margin: f.internal(), spacing: f.internal(), props: f.internal({}), autotiles: f.internal(),
 } as const satisfies FieldsOf<TilesetEntry>;
 
 const audioFile = (es: string, en: string) => f.ref(l(es, en), 'audioFile');

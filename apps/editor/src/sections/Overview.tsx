@@ -3,6 +3,7 @@ import { l, mapIds, type DocName } from '@tenfold-gui/core';
 import { DOC_LABELS, SECTIONS } from '../lib/strings';
 import { go, useStore, type SectionId } from '../lib/store';
 import { nameOf } from '../lib/values';
+import { openMap, setWork } from '../lib/work';
 import { Character, MapPicture, useProject, useT } from '../ui/bits';
 
 const T = {
@@ -28,7 +29,7 @@ export function Overview() {
           <h2 id="ov-maps">{t(T.maps)}</h2>
           <div className="map-wall">{ids.map(id => {
             const m = p.maps[id], here = id === start.map;
-            return <button key={id} type="button" className="map-card" data-first={here || undefined} onClick={() => { go('maps'); }}><MapPicture id={id} label={m.meta.name} pin={here ? start : undefined} /><strong>{m.meta.name}</strong><span>{t(T.size(m.meta.width, m.meta.height, m.events.length))}{here && <span className="pin-note"><i />{t(T.start)}</span>}</span></button>;
+            return <button key={id} type="button" className="map-card" data-first={here || undefined} onClick={() => { go('maps'); openMap(id); }}><MapPicture id={id} label={m.meta.name} pin={here ? start : undefined} /><strong>{m.meta.name}</strong><span>{t(T.size(m.meta.width, m.meta.height, m.events.length))}{here && <span className="pin-note"><i />{t(T.start)}</span>}</span></button>;
           })}</div>
         </section>
         <div className="side">
@@ -40,7 +41,7 @@ export function Overview() {
           </section>
           <section aria-labelledby="ov-in">
             <h2 id="ov-in">{t(T.inside)}</h2>
-            <ul className="counts">{COUNTED.map(d => <li key={d}><button type="button" onClick={() => { go(homeOf(d)); }}><span>{t(DOC_LABELS[d])}</span><span className="num">{Object.keys(p.data[d]).length}</span></button></li>)}</ul>
+            <ul className="counts">{COUNTED.map(d => <li key={d}><button type="button" onClick={() => { go(homeOf(d), { tab: 'common' }); if (d === 'tilesets') setWork({ view: 'tilesets' }); }}><span>{t(DOC_LABELS[d])}</span><span className="num">{Object.keys(p.data[d]).length}</span></button></li>)}</ul>
           </section>
         </div>
       </div>

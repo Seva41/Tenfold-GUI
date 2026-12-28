@@ -1,6 +1,6 @@
 // El estado del editor: el proyecto abierto, su historia para deshacer y dónde está mirando quien lo usa. Todo cambio al
 // proyecto pasa por `change`: así se puede deshacer, se revisa y queda en la copia de recuperación.
-import { changes, makeBundle, parse, ProjectError, serialize, validate, type Files, type L, type Lang, type Problem, type Project } from '@tenfold-gui/core';
+import { changes, makeBundle, parse, ProjectError, serialize, validate, type Files, type L, type Lang, type Problem, type Project, type StartPoint } from '@tenfold-gui/core';
 import { applyPatches, enablePatches, produceWithPatches, setAutoFreeze, type Draft, type Patch } from 'immer';
 import { create } from 'zustand';
 import type { Opened, Recent, Template } from '../../electron/api';
@@ -12,6 +12,7 @@ setAutoFreeze(true);
 
 export type SectionId = 'project' | 'maps' | 'actors' | 'battle' | 'items' | 'story' | 'interface' | 'sound' | 'cutaways' | 'plugins' | 'settings';
 export type SettingsTab = 'game' | 'options' | 'editor';
+export type StoryTab = 'common' | 'flags' | 'vars';
 export type Theme = 'system' | 'light' | 'dark';
 /** Un cambio en la historia. Los seguidos con la misma `key` (escribir en un campo) son uno solo. */
 interface Entry { label: L; patches: Patch[]; inverse: Patch[]; key?: string; at: number }
@@ -35,7 +36,9 @@ interface State {
   playErrors: string[];
   outside: string[];
   recovery: Opened['recovery'];
-  section: SectionId; tab: SettingsTab;
+  section: SectionId; tab: SettingsTab | StoryTab;
+  /** La ficha elegida en una lista de la sección. */
+  pick: string;
   /** Campo al que hay que llevar la vista (`manifest/start/map`). */
   focus: string | null;
   palette: boolean; problemsOpen: boolean; creating: Template | null;
@@ -44,7 +47,7 @@ interface State {
 }
 
 const pref = <T extends string>(key: string, allowed: readonly T[], or: T): T => { const v = localStorage.getItem(key) as T | null; return v && allowed.includes(v) ? v : or; };
-const blank = { project: null, dir: '', disk: {}, assets: new Set<string>(), assetsAt: 0, past: [], future: [], saved: null, savedAt: null, problems: [], playErrors: [], outside: [], recovery: null, section: 'project', tab: 'game', focus: null, palette: false, problemsOpen: false, conflict: [] } satisfies Partial<State>;
+const blank = { project: null, dir: '', disk: {}, assets: new Set<string>(), assetsAt: 0, past: [], future: [], saved: null, savedAt: null, problems: [], playErrors: [], outside: [], recovery: null, section: 'project', tab: 'game', pick: '', focus: null, palette: false, problemsOpen: false, conflict: [] } satisfies Partial<State>;
 
 export const useStore = create<State>(() => ({
   ...blank, lang: pref('lang', ['es', 'en'], navigator.language.startsWith('es') ? 'es' : 'en'), theme: pref('theme', ['system', 'light', 'dark'], 'system'), recents: [], creating: null, notices: [],
@@ -79,7 +82,8 @@ export function change(label: L, recipe: (p: Draft<Project>) => void, key?: stri
   if (!patches.length) return;
   const top = s.past.at(-1), at = Date.now();
   // El que ya está guardado no se toca: si no, el proyecto parecería guardado con un cambio de más.
-  const joins = !!top && !!key && top.key === key && at - top.at < MERGE_MS && top !== s.saved;
+  // Un trazo (`!…`) es uno solo aunque dure más.
+  const joins = !!top && !!key && top.key === key && (key.startsWith('!') || at - top.at < MERGE_MS) && top !== s.saved;
   const entry: Entry = joins ? { ...top, patches: [...top.patches, ...patches], inverse: [...inverse, ...top.inverse], at } : { label, patches, inverse, key, at };
   const past = [...(joins ? s.past.slice(0, -1) : s.past), entry], cut = past.length > MAX_UNDO;
   // Si lo guardado queda más atrás de lo que se puede deshacer, ya no se puede volver a ello.
@@ -122,11 +126,12 @@ export const save = (force = false): Promise<boolean> => attempt(async () => {
   return true;
 }).then(ok => ok ?? false);
 
-export const play = () => attempt(async () => {
+/** `from`: empieza en esa casilla, sin pasar por el título. */
+export const play = (from?: StartPoint) => attempt(async () => {
   const { project } = get();
   if (!project) return;
   set({ playErrors: [] });
-  await api.play(makeBundle(project, { dev: true }));
+  await api.play(makeBundle(project, { dev: true, ...(from ? { from } : {}) }));
 });
 
 export function recover() {
@@ -136,9 +141,13 @@ export function recover() {
 }
 export const discardRecovery = () => attempt(async () => { await api.recovery(null); set({ recovery: null }); });
 
+/** Trae archivos al proyecto. Devuelve sus rutas en `assets/`. */
+export const bring = (kind: 'image' | 'audio', to: string, many = false) => attempt(async () => { const r = await api.importFiles({ kind, to, many }); if (r) set({ assets: new Set(r.assets), assetsAt: Date.now() }); return r?.added; });
+export const bringTiled = () => attempt(async () => { const r = await api.importTiled(); if (r) set({ assets: new Set(r.assets), assetsAt: Date.now() }); return r?.maps; });
+
 export const setLang = (lang: Lang) => { localStorage.setItem('lang', lang); set({ lang }); };
 export const setTheme = (theme: Theme) => { localStorage.setItem('theme', theme); set({ theme }); };
-export const go = (section: SectionId, more: Partial<Pick<State, 'tab' | 'focus'>> = {}) => { set({ section, palette: false, focus: null, ...more }); };
+export const go = (section: SectionId, more: Partial<Pick<State, 'tab' | 'focus' | 'pick'>> = {}) => { set({ section, palette: false, focus: null, ...more }); };
 
 // ---------- Lo que se mantiene al día solo ----------
 

@@ -1,5 +1,5 @@
 // Leer y cambiar un valor del proyecto por su ruta, y saber qué valor traía de fábrica.
-import { defaultData, defaultManifest, FILE_REFS, idsOf, type Field, type L, type Path, type Project, type RefKind } from '@tenfold-gui/core';
+import { defaultData, defaultManifest, DOCS, FILE_REFS, idsOf, initOf, nameOf, type DocName, type Field, type L, type Path, type Project, type RefKind } from '@tenfold-gui/core';
 import { S } from './strings';
 import { change } from './store';
 
@@ -15,8 +15,9 @@ export function put(path: Path, value: unknown, name: L) {
 }
 
 const factory = new Map<string, unknown>();
-/** Lo que trae un proyecto recién creado en esa ruta (solo de los documentos que son una ficha). */
-export function factoryAt(p: Project, path: Path): unknown {
+/** El valor de fábrica de un campo: el de un proyecto recién creado o, en fichas, mapas y eventos, el de uno nuevo. */
+export function factoryAt(p: Project, path: Path, field: Field): unknown {
+  if (path[0] !== 'manifest' && (path[0] !== 'data' || DOCS[path[1] as DocName]?.shape !== 'one')) return field.optional ? undefined : initOf(field);
   const lang = p.manifest.language;
   if (!factory.has(lang)) factory.set(lang, { manifest: defaultManifest(lang), data: defaultData(lang) });
   return at(factory.get(lang), path);
@@ -25,12 +26,5 @@ export const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) ===
 /** ¿Quien hace el juego cambió este valor? Un campo opcional está cambiado si está puesto. */
 export const isChanged = (field: Field, value: unknown, base: unknown) => (field.optional && base === undefined ? value !== undefined : !same(value, base));
 
-/** El nombre legible de un id. */
-export function nameOf(p: Project, kind: RefKind, id: string): string {
-  if (kind === 'map') return p.maps[Number(id)]?.meta.name || id;
-  const d = p.data as unknown as Record<string, Record<string, { name?: string; title?: string }>>;
-  const doc = ({ actor: 'actors', skill: 'skills', enemy: 'enemies', troop: 'troops', item: 'items', status: 'statuses', element: 'elements', tileset: 'tilesets', tutorial: 'tutorials', cutaway: 'cutaways', common: 'common' } as Partial<Record<RefKind, string>>)[kind];
-  const e = doc ? d[doc]?.[id] : undefined;
-  return (e?.name ?? e?.title) || id;
-}
+export { nameOf };
 export const choicesOf = (p: Project, kind: RefKind, assets: ReadonlySet<string>): string[] => (FILE_REFS.has(kind) ? [...assets].filter(f => (kind === 'audioFile' ? /\.(ogg|mp3|m4a|wav)$/i : /\.(png|jpe?g|webp|gif)$/i).test(f)) : idsOf(p, kind));

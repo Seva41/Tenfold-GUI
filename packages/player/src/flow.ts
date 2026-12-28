@@ -19,7 +19,7 @@ import type { Ui } from './scenes/ui';
 import { session } from './session';
 
 export const ui = () => session().game.scene.getScene('ui') as Ui;
-export const map = () => { const m = session().game.scene.getScene('map') as MapView; return m.sys.isActive() || m.sys.isPaused() ? m : null; };
+export const map = () => { const m = session().game.scene.getScene('map') as MapView | null; return m && (m.sys.isActive() || m.sys.isPaused()) ? m : null; };
 /** Una promesa que nunca termina: lo que venía después se abandona (la partida ya no sigue). */
 const never = () => new Promise<never>(() => undefined);
 
