@@ -107,7 +107,12 @@ jobs:
         shell: bash
         run: |
           ok=0
-          for scenario in working making data finishing looking; do npx tsx tools/check-editor.ts "editor-shots-$scenario" "$scenario" || ok=1; done
+          for scenario in working making data finishing looking; do
+            echo "--- $scenario"
+            npx tsx tools/check-editor.ts "editor-shots-$scenario" "$scenario" || ok=1
+            # Si una prueba deja la máquina ocupada, las siguientes fallan por lentas: aquí se ve quién fue.
+            if [ "$RUNNER_OS" = Windows ]; then powershell -NoProfile -Command "Get-Process | Sort-Object CPU -Descending | Select-Object -First 6 Name,Id,CPU,@{n='MB';e={[int](\$_.WorkingSet64/1MB)}} | Format-Table -AutoSize; 'Free MB: ' + [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1KB)" || true; fi
+          done
           exit $ok
       - name: Keep the screenshots
         if: ${{ !cancelled() }}

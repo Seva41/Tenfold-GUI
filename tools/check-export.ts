@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import { root } from '../tests/util';
+import { endTree, removeTemp, SLOW } from './processes';
 
 const out = process.argv[2] ?? path.join(root, 'editor-shots'), installed = process.argv[3] && !process.argv[3].startsWith('--') ? path.resolve(process.argv[3]) : undefined, MAC = process.platform === 'darwin', WIN = process.platform === 'win32';
 fs.mkdirSync(out, { recursive: true });
@@ -21,15 +22,15 @@ async function start(exe: string, args: string[], name: string, env: Record<stri
   const data = path.join(tmp, `${name}-data`), port = path.join(data, 'DevToolsActivePort');
   const proc = spawn(exe, [...args, `--user-data-dir=${data}`, '--remote-debugging-port=0', ...(process.env.CI ? ['--enable-unsafe-swiftshader'] : [])], { env: { ...process.env as Record<string, string>, ...env }, stdio: 'ignore' });
   open.push(proc);
-  for (let i = 0; i < 150 && !fs.existsSync(port); i++) await sleep(200);
+  for (let i = 0; i < 150 * SLOW && !fs.existsSync(port); i++) await sleep(200);
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${fs.readFileSync(port, 'utf8').split('\n')[0]}`), context = browser.contexts()[0], page = context.pages()[0] ?? await context.waitForEvent('page'), errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(15000 * SLOW);
   return { browser, page, proc, errors };
 }
 /** Empieza una partida y da un paso: el juego exportado se puede jugar. */
 async function playGame(page: Page, shot: string): Promise<string> {
-  await page.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 40000 }); await sleep(900);
+  await page.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 40000 * SLOW }); await sleep(900);
   await page.screenshot({ path: path.join(out, `${shot}-title.png`) });
   for (let i = 0; i < 40 && !await page.evaluate(() => { const m = (window as any).tenfold.map(); return !!m && !m.busy; }); i++) { await page.keyboard.press('Enter', { delay: 40 }); await sleep(350); }
   await sleep(600);
@@ -62,16 +63,19 @@ async function main() {
   check(await page.locator('.export-targets input:enabled').count() === want, `this system offers ${want} targets`);
   for (let i = 0; i < want; i++) await boxes.nth(i).check();
   // Cancelar a la mitad no deja nada.
-  await page.click('dialog button.primary'); await page.waitForSelector('.export-list'); await page.waitForFunction(() => /[1-9]\d?%|Building|Compress/.test(document.querySelector('.export-list')!.textContent!), null, { timeout: 60000 });
+  await page.click('dialog button.primary'); await page.waitForSelector('.export-list'); await page.waitForFunction(() => /[1-9]\d?%|Building|Compress/.test(document.querySelector('.export-list')!.textContent!), null, { timeout: 60000 * SLOW });
   await page.screenshot({ path: path.join(out, 'export-2-running.png') }); await page.locator('dialog .actions button').first().click(); await page.waitForFunction(() => document.querySelector('.export-targets')); if (await page.locator('.failed').count()) throw new Error(`export: ${await page.locator('.failed').textContent()}`);
   const folder = path.join(pick, 'Isla - Ñandú 0.8'), left = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
   check(!left.some(f => f === '.tenfold-tmp' || /game\.zip/.test(f)), `cancelling leaves nothing half done (${left.join(', ')})`);
-  const t0 = Date.now(); await page.click('dialog button.primary'); await page.waitForFunction(() => document.querySelector('.export-list .path') || document.querySelector('.failed'), null, { timeout: 400000 });
+  const t0 = Date.now(); await page.click('dialog button.primary'); await page.waitForFunction(() => document.querySelector('.export-list .path') || document.querySelector('.failed'), null, { timeout: 400000 * SLOW });
   await page.screenshot({ path: path.join(out, 'export-3-done.png') });
   const failed = await page.locator('.failed').count() ? await page.locator('.failed').textContent() : ''; check(!failed, `the export finishes (${Math.round((Date.now() - t0) / 1000)} s) ${failed}`);
   if (failed) return;
   const names = fs.readdirSync(folder).filter(f => !f.startsWith('.')), zips = names.filter(f => f.endsWith('.zip'));
   check(names.length === want * 2 && zips.length === want, `a folder and a zip per target: ${zips.map(f => `${f} ${size(path.join(folder, f))}`).join(', ')}`);
+
+  // El nombre exacto, letra por letra: macOS abre igual uno con la ñ descompuesta, pero Windows no.
+  const inside = fs.readdirSync(path.join(folder, 'windows')); check(inside.includes('Isla - Ñandú.exe') && !inside.includes('game.exe'), `the Windows app is called like the game (${inside.filter(f => f.endsWith('.exe')).join(', ')})`);
 
   // La web, servida como lo hace «Probar en el navegador».
   const url = await page.evaluate(() => (window as any).editor.tryWeb()) as string, chrome = await chromium.launch(), web = await chrome.newPage({ viewport: { width: 1152, height: 648 } }), bad: string[] = [];
@@ -101,15 +105,15 @@ async function main() {
     await sleep(3500); 
     check(game.proc.exitCode === null && await game.page.evaluate(() => !!(window as any).tenfold.map()), 'closing the window with unsaved progress asks first');
     await game.page.evaluate(() => { (window as any).desktop.quit(); }).catch(() => undefined);
-    check(await Promise.race([gone.then(() => true), sleep(8000).then(() => false)]), 'the game quits from its own menu');
+    check(await Promise.race([gone.then(() => true), sleep(8000 * SLOW).then(() => false)]), 'the game quits from its own menu');
     await game.browser.close().catch(() => undefined);
   }
   await page.locator('dialog .actions .primary').click(); check(!errors.length, `no errors in the editor ${errors.join(' | ')}`);
   await browser.close().catch(() => undefined);
 }
 try { await main(); } catch (e) { console.error(e); failures.push('error'); } finally {
-  for (const p of open) if (p.exitCode === null) p.kill('SIGKILL');
+  await Promise.all(open.map(endTree));
   await sleep(500);
-  if (!process.env.KEEP) fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); else console.log(tmp);
+  if (!process.env.KEEP) removeTemp(tmp); else console.log(tmp);
 }
 process.exit(failures.length ? 1 : 0);

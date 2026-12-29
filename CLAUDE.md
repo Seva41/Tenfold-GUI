@@ -47,6 +47,8 @@ documentación (`README.md`, `docs/`) va en inglés. Presentación y estructura 
 - Instaladores: `tools/dist.ts` y `apps/editor/electron-builder.config.mjs`. Nunca firmar con un certificado que no se pidió: sin
   `CSC_LINK` ni `CSC_NAME`, `identity: null`. Lo que cambie en `electron/` o en el empaquetado se prueba también con la app
   empaquetada (`tools/check-export.ts <carpeta> <ejecutable>`): hay fallas que solo aparecen ahí.
+  `@electron/packager` descompone las tildes de los nombres (NFD): macOS no lo nota y Windows no encuentra el archivo. Un nombre
+  se compara letra por letra (`readdirSync`), no con `existsSync`. Las pruebas cierran la app con `endTree` (`tools/processes.ts`).
 - Seguridad: la interfaz no toca el disco, lo pide por `electron/api.ts`; toda ruta pasa por `ProjectFolder.resolve`. La ventana
   del juego va con `sandbox`, sin preload, en su propia sesión y con CSP sin `unsafe-eval`. Las pruebas evalúan con funciones,
   no con texto, porque la CSP lo bloquea.

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { openGame } from 'tenfold-engine/node/capture';
 import { root } from '../tests/util';
+import { SLOW } from './processes';
 
 const out = process.argv[2] ?? path.join(root, 'player-shots');
 fs.rmSync(path.join(root, 'player-shots'), { recursive: true, force: true });
@@ -25,7 +26,7 @@ async function splash() {
 
 async function story() {
   const game = await openGame({ ...opts, storage: {} }), { page, errors } = game;
-  await game.until('window.tenfold?.ui()?.kit');
+  await game.until('window.tenfold?.ui()?.kit', 15000 * SLOW);
   const state = () => page.evaluate(() => { const p = (window as any).tenfold.save(); return { map: p.map, x: p.x, y: p.y, party: [...p.party], items: { ...p.items }, flags: { ...p.flags }, gold: p.gold, foes: p.foes }; });
   const key = (k: string, times = 1, ms = 260) => game.press(k, times, ms);
   const walk = async (steps: string) => { for (const p of steps) await key({ U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' }[p]!, 1, 280); };
@@ -40,7 +41,7 @@ async function story() {
   await game.wait(600); await shot('title');
   await key('Enter', 1, 800); await shot('start');
   await key('Enter', 1, 500);
-  await game.until('!!window.tenfold.map()');
+  await game.until('!!window.tenfold.map()', 15000 * SLOW);
   await game.wait(400); await shot('village');
 
   await walk('RRDD');
@@ -54,10 +55,10 @@ async function story() {
   await walk('UURRUR'); await walk('D');
   await game.wait(400); await shot('block');
   check(!!(await state()).flags.Bridge, 'the block on the plate turns on "Bridge"');
-  await page.waitForFunction('window.tenfold.cutaway() > 1.6', null, { timeout: 10000 });
+  await page.waitForFunction('window.tenfold.cutaway() > 1.6', null, { timeout: 10000 * SLOW });
   await shot('cutaway');
   const before = await state();
-  await page.waitForFunction('window.tenfold.map() && !window.tenfold.map().busy', null, { timeout: 15000 });
+  await page.waitForFunction('window.tenfold.map() && !window.tenfold.map().busy', null, { timeout: 15000 * SLOW });
   await game.wait(400);
   const after = await state();
   check(await page.evaluate('window.tenfold.cutaway()') === null && after.map === before.map && after.x === before.x && after.y === before.y, 'the cutaway ends and the game goes back to the map');
@@ -87,7 +88,7 @@ async function story() {
   check(end.foes.slime_king?.won === 1, 'the bestiary records the Slime King as defeated');
   await open('bestiary'); await shot('bestiary'); await close();
 
-  await page.reload(); await game.until('window.tenfold?.ui()?.kit'); await game.wait(800); await shot('title-continue');
+  await page.reload(); await game.until('window.tenfold?.ui()?.kit', 15000 * SLOW); await game.wait(800); await shot('title-continue');
   await key('Enter', 1, 500); await shot('load'); await key('Enter', 1, 500); await key('Enter', 1, 1000);
   check(!!await page.evaluate("!!window.tenfold.map() && window.tenfold.save().party.includes('leo')"), 'Continue loads the saved game');
   check(!errors.length, `no page errors ${errors.join(' | ')}`);
@@ -96,9 +97,9 @@ async function story() {
 
 async function size(w: number, h: number, port: number) {
   const g = await openGame({ ...opts, port, path: `/?seed=7&size=${w}x${h}`, width: w, height: h, storage: {} });
-  await g.until('window.tenfold?.ui()?.kit'); await g.wait(600);
+  await g.until('window.tenfold?.ui()?.kit', 15000 * SLOW); await g.wait(600);
   await g.press('Enter', 1, 800); await g.press('Enter', 1, 500);
-  await g.until('!!window.tenfold.map()'); await g.wait(300); await g.shot(`size-${w}x${h}-map`);
+  await g.until('!!window.tenfold.map()', 15000 * SLOW); await g.wait(300); await g.shot(`size-${w}x${h}-map`);
   void g.page.evaluate("void window.tenfold.fight('slimes')");
   await g.wait(1500); await g.shot(`size-${w}x${h}-battle`);
   for (let i = 0; i < 200 && await g.page.evaluate('!!window.tenfold.map()?.busy'); i++) await g.press('Enter', 1, 200);
@@ -109,9 +110,9 @@ async function size(w: number, h: number, port: number) {
 /** El mismo combate en el ejemplo del motor y en el reproductor, recién empezada la partida: qué dice y cómo termina. */
 async function duel(where: 'example' | 'tenfold', port: number): Promise<string> {
   const g: Game = await openGame({ ...opts, root: where === 'example' ? ENGINE : opts.root, port, storage: {} });
-  await g.until(`window.${where}?.ui()?.kit`); await g.wait(600);
+  await g.until(`window.${where}?.ui()?.kit`, 15000 * SLOW); await g.wait(600);
   await g.press('Enter', 1, 800); await g.press('Enter', 1, 500);
-  await g.until(`!!window.${where}.map()`); await g.wait(300);
+  await g.until(`!!window.${where}.map()`, 15000 * SLOW); await g.wait(300);
   await g.page.evaluate(`(() => {
     const scene = window.${where}.map().scene.get('battle'), show = scene.show;
     window.log = [];
@@ -125,9 +126,12 @@ async function duel(where: 'example' | 'tenfold', port: number): Promise<string>
   return r;
 }
 
-await Promise.all([splash(), story(), size(1280, 720, 5313), size(640, 360, 5314), size(540, 960, 5315), Promise.all([duel('example', 5316), duel('tenfold', 5317)]).then(([a, b]) => {
-  const x = JSON.parse(a), y = JSON.parse(b);
+const duels = async () => {
+  const [a, b] = await Promise.all([duel('example', 5316), duel('tenfold', 5317)]), x = JSON.parse(a), y = JSON.parse(b);
   check(x.log.length > 3 && a === b, `with the same seed, the battle is identical to the engine's example (${x.log.length} and ${y.log.length} steps)`);
   if (a !== b) { const i = x.log.findIndex((l: string, k: number) => l !== y.log[k]); console.log(i, x.log[i], '\n', y.log[i], '\n', JSON.stringify(x.save), '\n', JSON.stringify(y.save)); }
-})]);
+};
+const parts = [splash, () => size(1280, 720, 5313), () => size(640, 360, 5314), () => size(540, 960, 5315), duels];
+// Sin GPU, siete juegos a la vez se quitan el procesador unos a otros: en CI, la historia va sola y lo demás, de a uno.
+if (process.env.CI) { await story(); for (const p of parts) await p(); } else await Promise.all([story(), ...parts.map(p => p())]);
 process.exit(failures.length ? 1 : 0);

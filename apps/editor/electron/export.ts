@@ -108,10 +108,13 @@ export async function exportGame(job: ExportJob, report: (p: ExportProgress) => 
         const [built] = await packager!.packager({
           dir: app, name, out: path.join(tmp, 'built'), tmpdir: path.join(tmp, 'work'), platform, arch: target === 'mac-arm64' ? 'arm64' : 'x64', electronVersion: job.electron.version, asar: true, prune: false, overwrite: true, quiet: true,
           icon: path.join(tmp, platform === 'win32' ? 'icon.ico' : 'icon.icns'), appVersion: numericVersion(m.version), appBundleId: bundleId(m.id), appCategoryType: 'public.app-category.role-playing-games',
-          ...(m.author ? { appCopyright: `© ${m.author}`, win32metadata: { CompanyName: m.author } } : {}),
+          ...(m.author ? { appCopyright: `© ${m.author}` } : {}),
+          // El empaquetador descompone las letras con tilde (ñ → n + ˜), y para Windows ese ya es otro nombre: se arma con uno simple.
+          ...(platform === 'win32' ? { executableName: 'game', win32metadata: { OriginalFilename: `${name}.exe`, ...(m.author ? { CompanyName: m.author } : {}) } } : {}),
           download: { checksums: job.electron.checksums, downloadOptions: { quiet: true, getProgressCallback: async (p: { percent: number }) => { report({ target, step: p.percent < 1 ? 'download' : 'build', part: p.percent < 1 ? p.percent : undefined }); } } },
           afterInitialize: [async () => { report({ target, step: 'build' }); }],
         });
+        if (platform === 'win32') fs.renameSync(path.join(built, 'game.exe'), path.join(built, `${name}.exe`));
         const exe = platform === 'win32' ? path.join(built, `${name}.exe`) : path.join(built, `${name}.app`);
         // El ejecutable solo sirve para abrir este juego: no hace de Node ni carga otro código.
         await fuses!.flipFuses(exe, { version: fuses!.FuseVersion.V1, [fuses!.FuseV1Options.RunAsNode]: false, [fuses!.FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false, [fuses!.FuseV1Options.EnableNodeCliInspectArguments]: false, [fuses!.FuseV1Options.OnlyLoadAppFromAsar]: true, [fuses!.FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true });

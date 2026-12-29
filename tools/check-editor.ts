@@ -1,6 +1,7 @@
 // Usa el editor de verdad (Electron con Playwright): crea un proyecto, lo cambia, deshace, guarda, lo juega, nota los
 // cambios de afuera, recupera lo que quedó sin guardar y revisa que el juego esté aislado. Antes: `npm run build`.
 // Uso: npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|finishing|looking]
+import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,20 +9,22 @@ import zlib from 'node:zlib';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
 import { parse, validate } from '@tenfold-gui/core';
 import { assetsOf, readFiles, root } from '../tests/util';
+import { endTree, removeTemp, SLOW } from './processes';
 
 const out = process.argv[2] ?? path.join(root, 'editor-shots');
 fs.rmSync(path.join(root, 'editor-shots'), { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tenfold-check-')));
-const failures: string[] = [];
+const failures: string[] = [], procs: ChildProcess[] = [];
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (!ok) failures.push(msg); };
 
 async function launch(name: string, lang = 'es', files: string[] = []): Promise<{ app: ElectronApplication; page: Page; errors: string[]; pick: string }> {
   const pick = path.join(tmp, name);
   fs.mkdirSync(pick, { recursive: true });
   const app = await _electron.launch({ args: [path.join(root, 'apps/editor'), `--lang=${lang}`, ...(process.env.CI ? ['--enable-unsafe-swiftshader'] : [])], env: { ...process.env as Record<string, string>, TENFOLD_USER_DATA: path.join(tmp, `${name}-data`), TENFOLD_PICK: pick, TENFOLD_PICK_FILES: files.join(path.delimiter) } });
-  const page = await app.firstWindow(), errors: string[] = [];
-  page.setDefaultTimeout(8000);
+  procs.push(app.process());
+  const page = await app.firstWindow({ timeout: 30000 * SLOW }), errors: string[] = [];
+  page.setDefaultTimeout(8000 * SLOW);
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.waitForSelector('main');
@@ -29,7 +32,7 @@ async function launch(name: string, lang = 'es', files: string[] = []): Promise<
   await page.reload(); await page.waitForSelector('main');
   return { app, page, errors, pick };
 }
-const shot = (page: Page, name: string) => page.screenshot({ path: path.join(out, `${name}.png`) });
+const shot = (page: Page, name: string) => page.screenshot({ path: path.join(out, `${name}.png`), timeout: 30000 * SLOW });
 const theme = async (page: Page, t: 'light' | 'dark') => { await page.emulateMedia({ colorScheme: t }); await page.waitForTimeout(150); };
 async function create(page: Page, name: string, example = false) {
   await page.locator('.choice').nth(example ? 1 : 0).click();
@@ -37,7 +40,7 @@ async function create(page: Page, name: string, example = false) {
   await page.waitForSelector('.studio');
   await page.waitForTimeout(700);
 }
-const kill = async (app: ElectronApplication) => { const p = app.process(), gone = new Promise(r => p.once('exit', r)); p.kill('SIGKILL'); await gone; };
+const kill = (app: ElectronApplication) => endTree(app.process());
 
 async function working() {
   const { app, page, errors, pick } = await launch('work');
@@ -79,10 +82,10 @@ async function working() {
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]);
   const gameErrors: string[] = [];
   game.on('pageerror', e => gameErrors.push(String(e)));
-  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 });
+  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 * SLOW });
   check(await game.title() === 'Sin guardar' && manifest().name === 'Isla Ñandú 2', 'Play uses what is on screen, saved or not');
   await game.waitForTimeout(500); await game.keyboard.press('Enter');
-  await game.waitForFunction(() => !!(window as any).tenfold.map(), null, { timeout: 10000 });
+  await game.waitForFunction(() => !!(window as any).tenfold.map(), null, { timeout: 10000 * SLOW });
   await game.waitForTimeout(800); await shot(game, '04-play');
   check(await game.evaluate(() => (window as any).tenfold.save().x) === 5, 'the game starts where the editor says');
   check(!/error/.test((await page.locator('footer').textContent())!), `playing reports no errors (${await page.locator('footer').textContent()})`);
@@ -112,7 +115,7 @@ async function working() {
   await page.waitForFunction(() => document.querySelector('.scope')!.textContent === 'Isla Ñandú 2');
   check(await page.locator('[data-field="author"] input').inputValue() === 'Afuera', 'the version on disk can be read again');
   fs.writeFileSync(path.join(dir, 'tenfold.json'), JSON.stringify({ ...manifest(), author: 'Otra vez' }, null, 2));
-  await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[data-field="author"] input')!.value === 'Otra vez', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[data-field="author"] input')!.value === 'Otra vez', null, { timeout: 5000 * SLOW });
   check(true, 'with nothing pending, a change made outside is read by itself');
   await page.waitForTimeout(3200);
 
@@ -250,7 +253,7 @@ async function making() {
   const box = again.page.locator('.map-canvas'), [vx, vy, z] = (await box.getAttribute('data-view'))!.split(',').map(Number), b = (await box.boundingBox())!;
   await again.page.locator('.here').click(); await again.page.waitForTimeout(80); await shot(again.page, '23-play-aim');
   const [game] = await Promise.all([again.app.waitForEvent('window'), again.page.mouse.click(b.x + vx + 4.5 * z, b.y + vy + 3.5 * z)]);
-  await game.waitForFunction(() => { const g = (window as any).tenfold?.map(); return g && !g.busy; }, null, { timeout: 20000 });
+  await game.waitForFunction(() => { const g = (window as any).tenfold?.map(); return g && !g.busy; }, null, { timeout: 20000 * SLOW });
   const from = await game.evaluate(() => (window as any).tenfold.save());
   check(from.map === 2 && from.x === 4 && from.y === 3, `Play from here starts on that tile (${from.map}, ${from.x}, ${from.y})`);
   await game.waitForTimeout(500);
@@ -340,7 +343,7 @@ async function data() {
 
   // El simulador: el mismo combate da lo mismo, y el nivel cambia el resultado.
   await nav(3); await tab('Grupos'); await entry('Slime King'); await page.getByRole('button', { name: 'Simular' }).click();
-  const settled = async () => { await page.waitForTimeout(400); await page.waitForFunction(() => document.querySelector('.sim-head')?.hasAttribute('data-busy') === false && document.querySelectorAll('.charts .chart')[0]?.querySelectorAll('tbody tr').length === 9, null, { timeout: 15000 }); await page.waitForTimeout(100); return (await page.locator('.figures').textContent())! + await page.locator('.sim-table tbody').textContent(); };
+  const settled = async () => { await page.waitForTimeout(400); await page.waitForFunction(() => document.querySelector('.sim-head')?.hasAttribute('data-busy') === false && document.querySelectorAll('.charts .chart')[0]?.querySelectorAll('tbody tr').length === 9, null, { timeout: 15000 * SLOW }); await page.waitForTimeout(100); return (await page.locator('.figures').textContent())! + await page.locator('.sim-table tbody').textContent(); };
   const first = await settled(); await shot(page, 'data-simulator');
   await page.locator('.sim-member input[aria-label^="Nivel"]').first().fill('9'); const strong = await settled();
   await page.locator('.sim-member input[aria-label^="Nivel"]').first().fill('2'); const again = await settled();
@@ -349,11 +352,11 @@ async function data() {
   // Probar el combate: el motor de verdad, sin pasar por el mapa, y la ventana se cierra sola.
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.sim-head button').click()]), wrong: string[] = [];
   game.on('pageerror', e => wrong.push(String(e)));
-  await game.waitForFunction(() => (window as any).tenfold?.battling(), null, { timeout: 20000 }); await game.waitForTimeout(1200); await shot(game, 'data-try');
+  await game.waitForFunction(() => (window as any).tenfold?.battling(), null, { timeout: 20000 * SLOW }); await game.waitForTimeout(1200); await shot(game, 'data-try');
   for (let i = 0; i < 400 && !game.isClosed() && await game.evaluate(() => (window as any).tenfold.battling()).catch(() => false); i++) { await game.keyboard.press('Enter').catch(() => undefined); await game.waitForTimeout(60).catch(() => undefined); }
   check(!game.isClosed(), 'a test battle plays to the end in the real engine');
   await game.waitForTimeout(900); await shot(game, 'data-try-end');
-  const closed = game.waitForEvent('close', { timeout: 8000 }).then(() => true, () => false);
+  const closed = game.waitForEvent('close', { timeout: 8000 * SLOW }).then(() => true, () => false);
   for (let i = 0; i < 6 && !game.isClosed(); i++) { await game.keyboard.press('Escape').catch(() => undefined); await page.waitForTimeout(300); }
   check(await closed && !wrong.length, `and its window closes when you are done ${wrong.join(' | ')}`);
 
@@ -420,12 +423,12 @@ async function looking() {
   await page.locator('footer button').click();
   // La aldea dentro de la app: la cinemática y un combate, con las mismas protecciones que tendrá quien la juegue.
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]);
-  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 });
+  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 * SLOW });
   await game.waitForTimeout(500); await game.keyboard.press('Enter'); await game.waitForTimeout(700); await game.keyboard.press('Enter');
-  await game.waitForFunction(() => { const m = (window as any).tenfold.map(); return m && !m.busy; }, null, { timeout: 10000 });
+  await game.waitForFunction(() => { const m = (window as any).tenfold.map(); return m && !m.busy; }, null, { timeout: 10000 * SLOW });
   await game.evaluate(() => { void (window as any).tenfold.playCutaway('rock'); });
-  await game.waitForFunction(() => (window as any).tenfold.cutaway() > 1.6, null, { timeout: 10000 }); await shot(game, 'play-cutaway');
-  await game.waitForFunction(() => (window as any).tenfold.cutaway() === null, null, { timeout: 15000 });
+  await game.waitForFunction(() => (window as any).tenfold.cutaway() > 1.6, null, { timeout: 10000 * SLOW }); await shot(game, 'play-cutaway');
+  await game.waitForFunction(() => (window as any).tenfold.cutaway() === null, null, { timeout: 15000 * SLOW });
   await game.waitForTimeout(500);
   await game.evaluate(() => { void (window as any).tenfold.fight('slimes'); });
   await game.waitForTimeout(1800); await shot(game, 'play-battle');
@@ -449,9 +452,9 @@ async function finishing() {
   const { app, page, errors, pick } = await launch('finish');
   await create(page, 'Faro');
   const dir = path.join(pick, 'faro'), json = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), nav = (i: number) => page.locator('nav button').nth(i).click(), tab = (i: number) => page.locator('main [role="tablist"]').first().locator('button').nth(i).click();
-  const save = async () => { await page.locator('.tools button').nth(2).click(); await page.waitForFunction(() => document.querySelectorAll<HTMLButtonElement>('.tools button')[2].disabled, null, { timeout: 20000 }); };
+  const save = async () => { await page.locator('.tools button').nth(2).click(); await page.waitForFunction(() => document.querySelectorAll<HTMLButtonElement>('.tools button')[2].disabled, null, { timeout: 20000 * SLOW }); };
   /** La vista previa es otro juego: hay que esperar a que avise que ya se ve. */
-  const seen = async (name: string) => { await page.waitForSelector('.preview [data-ready] iframe[data-on]', { timeout: 15000 }); await page.waitForTimeout(400); await shot(page, name); };
+  const seen = async (name: string) => { await page.waitForSelector('.preview [data-ready] iframe[data-on]', { timeout: 15000 * SLOW }); await page.waitForTimeout(400); await shot(page, name); };
 
   // El aspecto, con el juego de verdad al lado.
   await nav(6); await seen('50-look');
@@ -466,7 +469,7 @@ async function finishing() {
   await page.waitForSelector('.roll canvas'); const roll = page.locator('.roll-body canvas'); await roll.scrollIntoViewIfNeeded(); const notes = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.roll-body canvas')!; return c.toDataURL().length; }), was = await notes();
   await roll.click({ position: { x: 5, y: 30 } }); await page.waitForTimeout(150);
   check(await notes() !== was, 'a click on the piano roll writes a note');
-  await page.locator('.song-top .primary').click(); await page.waitForSelector('.song-strip [data-live]', { timeout: 15000 }); await shot(page, '56-song'); await page.locator('.song-top .primary').click();
+  await page.locator('.song-top .primary').click(); await page.waitForSelector('.song-strip [data-live]', { timeout: 15000 * SLOW }); await shot(page, '56-song'); await page.locator('.song-top .primary').click();
   await tab(2); await page.locator('[data-field="title"] select').selectOption('mar');
   await save();
   const audio = json('data/audio.json'), track = audio.music.mar, sound = await page.evaluate(async u => { const b = await new AudioContext().decodeAudioData(await (await fetch(`/assets-of-project/${u}?check`)).arrayBuffer()); const d = b.getChannelData(0); let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); return { s: b.duration, top }; }, track.url as string);
@@ -502,7 +505,7 @@ async function finishing() {
 
   // Las teclas, y el recorrido automático.
   await nav(10); await tab(2); await page.locator('.key-rows li').nth(4).locator('button').last().click(); await page.keyboard.press('e'); await page.waitForTimeout(80); await shot(page, '63-keys');
-  await nav(5); await tab(3); await page.locator('.walk button').first().click(); await page.waitForSelector('[data-verdict]', { timeout: 20000 }); await shot(page, '64-walk');
+  await nav(5); await tab(3); await page.locator('.walk button').first().click(); await page.waitForSelector('[data-verdict]', { timeout: 20000 * SLOW }); await shot(page, '64-walk');
   check(/saludos:greet/i.test((await page.locator('[data-verdict]').textContent())!), 'the automatic walk finishes and says which plugin commands it skipped');
   await save();
   check(json('data/options.json').keys.ok.join() === 'Z,ENTER,SPACE,E' && json('tenfold.json').plugins.join() === 'saludos' && json('maps/map1.meta.json').ambient.weather === 'snow' && json('data/texts.json').ui['title.newGame'] === 'Zarpar', 'keys, plugins, weather and texts are saved');
@@ -510,9 +513,9 @@ async function finishing() {
 
   // Y se juega: la tecla nueva, el comando del plugin y su cambio a la escena del mapa.
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]), bad: string[] = []; game.on('pageerror', e => bad.push(String(e)));
-  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 }); await game.waitForTimeout(700); await shot(game, 'play-title');
+  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 * SLOW }); await game.waitForTimeout(700); await shot(game, 'play-title');
   await game.keyboard.press('e'); await game.waitForTimeout(700); await game.keyboard.press('e');
-  await game.waitForFunction(() => { const m = (window as any).tenfold.map(); return m && !m.busy; }, null, { timeout: 10000 });
+  await game.waitForFunction(() => { const m = (window as any).tenfold.map(); return m && !m.busy; }, null, { timeout: 10000 * SLOW });
   await game.keyboard.press('ArrowRight', { delay: 60 }); await game.waitForTimeout(300); await shot(game, 'play-ambient'); await game.keyboard.press('e'); await game.waitForTimeout(500);
   for (let i = 0; i < 12 && !await game.evaluate(() => (window as any).greeted); i++) { await game.keyboard.press('e'); await game.waitForTimeout(250); } await shot(game, 'play-plugin');
   const own = await game.evaluate(() => [(window as any).greeted, (window as any).own].join('|'));
@@ -531,5 +534,5 @@ async function finishing() {
   await kill(app);
 }
 
-try { await Promise.all(Object.entries({ working, making, data, finishing, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+try { await Promise.all(Object.entries({ working, making, data, finishing, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { await Promise.all(procs.map(endTree)); removeTemp(tmp); }
 process.exit(failures.length ? 1 : 0);
