@@ -7,7 +7,7 @@ import { ping } from '../lib/audio';
 import { useT } from './bits';
 
 const T = { roll: l('Melodía: haz clic y arrastra para poner una nota', 'Melody: click and drag to place a note'), at: l('Compás', 'Bar') };
-const ROW = 13, KEYS = 44, LOW = 57, HIGH = 84, MIN_STEP = 11;
+const ROW = 13, KEYS = 44, LOW = 57, HIGH = 84, MIN_STEP = 10;
 interface Props { bars: number; lead: readonly string[] | undefined; chords: readonly string[]; scale: string; onLead: (bars: string[], key: string) => void; /** Paso que suena ahora (−1: ninguno). */ head: () => number; playing: boolean }
 type Held = { bar: number; note: Note; mode: 'new' | 'move' | 'size'; grab: number; from: string[]; moved: boolean; key: string };
 let strokes = 0;

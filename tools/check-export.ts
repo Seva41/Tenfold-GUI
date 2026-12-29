@@ -39,7 +39,8 @@ async function playGame(page: Page, shot: string): Promise<string> {
   const after = await page.evaluate(() => (window as any).tenfold.save().x as number);
   await page.screenshot({ path: path.join(out, `${shot}-map.png`) });
   await page.keyboard.press('F9'); await sleep(200);
-  return after === before + 1 || after === before + 2 ? '' : `x ${before} → ${after}`;
+  // Cuántas casillas avanza depende de lo que tarde cada cuadro: en una máquina lenta son más.
+  return after > before ? '' : `x ${before} → ${after}`;
 }
 
 /** `quick`: solo que el editor abre y compila, sin exportar. */
@@ -86,7 +87,8 @@ async function main() {
   check(/^hola 4\.\d.* function$/.test(facts.hola) && !facts.dev, `its plugin runs and the debug menu is off (${facts.hola})`);
   check(!bad.length, `the web build has no errors ${bad.join(' | ')}`); await chrome.close();
   const licenses = fs.readFileSync(path.join(folder, 'web/licenses.txt'), 'utf8'); check(/Tenfold Engine/.test(licenses) && /Phaser/.test(licenses), 'the licenses go along');
-  if (WIN) execFileSync('tar', ['-tf', path.join(folder, zips.find(f => /web/.test(f))!)]); else for (const f of zips) execFileSync('unzip', ['-tqq', path.join(folder, f)]);
+  // El `tar` de Windows, no el de Git: ese toma `C:` por el nombre de otra máquina.
+  if (WIN) execFileSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe'), ['-tf', path.join(folder, zips.find(f => /web/.test(f))!)]); else for (const f of zips) execFileSync('unzip', ['-tqq', path.join(folder, f)]);
   check(true, 'the zips open with the system’s own tool');
 
   // La app de este sistema.

@@ -1,6 +1,6 @@
 // Usa el editor de verdad (Electron con Playwright): crea un proyecto, lo cambia, deshace, guarda, lo juega, nota los
 // cambios de afuera, recupera lo que quedó sin guardar y revisa que el juego esté aislado. Antes: `npm run build`.
-// Uso: npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|finishing|looking]
+// Uso: [SIZE=1024x720] npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|finishing|looking]
 import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,6 +27,9 @@ async function launch(name: string, lang = 'es', files: string[] = []): Promise<
   page.setDefaultTimeout(8000 * SLOW);
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  // `SIZE=1024x720` repite aquí lo que se ve en una pantalla chica, como la de las máquinas de CI.
+  const size = process.env.SIZE?.split('x').map(Number);
+  if (size) await app.evaluate(({ BrowserWindow }, [w, h]) => { BrowserWindow.getAllWindows()[0].setSize(w, h); }, size);
   await page.waitForSelector('main');
   await page.evaluate(l => { localStorage.setItem('lang', l); }, lang);
   await page.reload(); await page.waitForSelector('main');
@@ -466,7 +469,7 @@ async function finishing() {
 
   // Una canción: se compone, se escucha y al guardar queda su archivo.
   await nav(7); await page.locator('.stage.none button').first().click(); await page.locator('dialog .toggles button').last().click(); await page.fill('#song-name', 'Mar'); await page.click('dialog button.primary');
-  await page.waitForSelector('.roll canvas'); const roll = page.locator('.roll-body canvas'); await roll.scrollIntoViewIfNeeded(); const notes = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.roll-body canvas')!; return c.toDataURL().length; }), was = await notes();
+  await page.waitForSelector('.roll canvas'); const roll = page.locator('.roll-body canvas'); await roll.scrollIntoViewIfNeeded(); await page.locator('.roll').evaluate(e => { e.scrollTo(0, 0); }); const notes = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.roll-body canvas')!; return c.toDataURL().length; }), was = await notes();
   await roll.click({ position: { x: 5, y: 30 } }); await page.waitForTimeout(150);
   check(await notes() !== was, 'a click on the piano roll writes a note');
   await page.locator('.song-top .primary').click(); await page.waitForSelector('.song-strip [data-live]', { timeout: 15000 * SLOW }); await shot(page, '56-song'); await page.locator('.song-top .primary').click();
