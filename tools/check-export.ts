@@ -22,8 +22,11 @@ async function start(exe: string, args: string[], name: string, env: Record<stri
   const data = path.join(tmp, `${name}-data`), port = path.join(data, 'DevToolsActivePort');
   const proc = spawn(exe, [...args, `--user-data-dir=${data}`, '--remote-debugging-port=0', ...(process.env.CI ? ['--enable-unsafe-swiftshader'] : [])], { env: { ...process.env as Record<string, string>, ...env }, stdio: 'ignore' });
   open.push(proc);
-  for (let i = 0; i < 150 * SLOW && !fs.existsSync(port); i++) await sleep(200);
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${fs.readFileSync(port, 'utf8').split('\n')[0]}`), context = browser.contexts()[0], page = context.pages()[0] ?? await context.waitForEvent('page'), errors: string[] = [];
+  // Recién creado, Windows puede tenerlo ocupado o todavía vacío: se lee hasta que dé un número.
+  let at = '';
+  for (let i = 0; i < 150 * SLOW && !at; i++) { try { at = /^\d+/.exec(fs.readFileSync(port, 'utf8'))?.[0] ?? ''; } catch { /* todavía no */ } if (!at) await sleep(200); }
+  if (!at) throw new Error(`${name}: la app no abrió su puerto de depuración`);
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${at}`), context = browser.contexts()[0], page = context.pages()[0] ?? await context.waitForEvent('page'), errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.setDefaultTimeout(15000 * SLOW);
   return { browser, page, proc, errors };
