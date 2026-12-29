@@ -38,6 +38,6 @@ export const gamePage = (html: string, m: Pick<Manifest, 'name' | 'language'>): 
 
 /** Los avisos del sistema de la app de escritorio, en el idioma del juego. */
 export const DESKTOP_TEXT = {
-  es: { leave: 'Salir sin guardar', cancel: 'Cancelar', crashed: 'El juego se cerró de improviso', crashedDetail: 'Tus partidas guardadas están a salvo. Se perdió lo que avanzaste desde la última.', reopen: 'Abrir de nuevo', quit: 'Salir' },
-  en: { leave: 'Quit without saving', cancel: 'Cancel', crashed: 'The game closed unexpectedly', crashedDetail: 'Your saved games are safe. Progress since the last save was lost.', reopen: 'Open again', quit: 'Quit' },
+  es: { leave: 'Salir sin guardar', cancel: 'Cancelar', crashed: 'El juego se cerró de improviso', crashedDetail: 'Tus partidas guardadas están a salvo. Se perdió lo que avanzaste desde la última.', reopen: 'Abrir de nuevo', quit: 'Salir', frozen: 'El juego no responde', frozenDetail: 'Si sales ahora, se perderá lo que avanzaste desde la última partida guardada.', wait: 'Esperar' },
+  en: { leave: 'Quit without saving', cancel: 'Cancel', crashed: 'The game closed unexpectedly', crashedDetail: 'Your saved games are safe. Progress since the last save was lost.', reopen: 'Open again', quit: 'Quit', frozen: 'The game is not responding', frozenDetail: 'If you quit now, progress since the last save will be lost.', wait: 'Wait' },
 } as const;

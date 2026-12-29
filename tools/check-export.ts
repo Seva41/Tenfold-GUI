@@ -98,13 +98,14 @@ async function main() {
     const game = await start(exe, [], 'game'), off = await playGame(game.page, 'app');
     check(game.page.url().startsWith('app://game/') && await game.page.evaluate(() => 'desktop' in window && typeof (window as any).require === 'undefined') && !off, `the desktop app plays, without Node ${off}`);
     check(/^hola /.test(await game.page.evaluate(() => (window as any).hola)) && !game.errors.length, `the plugin runs in the app, without errors ${game.errors.join(' | ')}`);
-    // Con avances sin guardar, cerrar la ventana pregunta: la app sigue abierta.
+    // Con avances sin guardar, cerrar la ventana pregunta: la app sigue abierta aunque el juego tarde en contestar.
     const asked = await game.page.evaluate(async () => { let n = 0; const s = (window as any).tenfold.session(); n = s.dirty.clean() ? 0 : 1; return n; });
     check(asked === 1, 'progress since the last save counts as unsaved');
     const gone = new Promise(r => game.proc.once('exit', r));
+    await game.page.evaluate(() => { setTimeout(() => { const t = Date.now(); while (Date.now() - t < 4000); }, 50); }); await sleep(200);
     // Así pide cerrar el sistema; cerrar desde la página se saltaría el aviso.
     if (WIN) execFileSync('taskkill', ['/PID', String(game.proc.pid)]); else game.proc.kill('SIGTERM');
-    await sleep(3500); 
+    await sleep(3000); check(game.proc.exitCode === null, 'a game that takes long to answer is not closed without asking'); await sleep(3000);
     check(game.proc.exitCode === null && await game.page.evaluate(() => !!(window as any).tenfold.map()), 'closing the window with unsaved progress asks first');
     await game.page.evaluate(() => { (window as any).desktop.quit(); }).catch(() => undefined);
     check(await Promise.race([gone.then(() => true), sleep(8000 * SLOW).then(() => false)]), 'the game quits from its own menu');

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { afterAll, describe, expect, it } from 'vitest';
+import { DEFAULT_TEXT } from 'tenfold-engine/desktop/main.cjs';
 import { bundleId, DESKTOP_TEXT, fileName, gamePage, makeBundle, numericVersion, windowSize } from '@tenfold-gui/core';
 import { exportFolder, exportGame, TEMP, tidyExport, type ExportJob, type ExportProgress } from '../apps/editor/electron/export';
 import { ICON_SIZES, icns, ico, type IconSet } from '../apps/editor/electron/icons';
@@ -49,7 +50,7 @@ describe('nombres para cada sistema', () => {
     const html = gamePage('<html lang="en"><title>Tenfold</title>', { name: '</title><script>$& "x"', language: 'es' });
     expect(html).toContain('<html lang="es">'); expect(html).toContain('<title>&lt;/title&gt;&lt;script&gt;$&amp; &quot;x&quot;</title>'); expect(html).not.toContain('<script>');
   });
-  it('los avisos de escritorio están en los dos idiomas', () => { expect(Object.keys(DESKTOP_TEXT.es)).toEqual(Object.keys(DESKTOP_TEXT.en)); });
+  it('los avisos de escritorio están en los dos idiomas, y son todos los del motor', () => { for (const t of [DESKTOP_TEXT.es, DESKTOP_TEXT.en]) expect(Object.keys(t).sort()).toEqual(Object.keys(DEFAULT_TEXT).sort()); });
 });
 
 describe('archivos', () => {

@@ -7,6 +7,6 @@
   "dependencies": {
     "@tenfold-gui/core": "*",
     "phaser": "^4.3.0",
-    "tenfold-engine": "https://codeload.github.com/Seva41/tenfold/tar.gz/4dc46c346168f174b3a0173d8961402d47e1acd5"
+    "tenfold-engine": "https://codeload.github.com/Seva41/tenfold/tar.gz/16cb368bec6b1880df7fc61e7f059c0433206f01"
   }
 }

@@ -30,11 +30,13 @@ import { buildWorld } from './world';
 const KIND_COLOR: Record<string, string> = { item: '#8fd8ff', key: '#ffe066' };
 export const itemColor = (id: string): string => { const i = session().project.data.items[id]; return i?.color ?? KIND_COLOR[i?.kind ?? 'item'] ?? '#ffb070'; };
 const itemName = (id: string) => session().project.data.items[id]?.name ?? id;
-const icon = (id: string, x: number, y: number, scale: number) => drawIcon(ui().panels().scene, session().project.data.items[id]?.icon, x, y, scale);
+const icon = (id: string, x: number, y: number, scale: number, kit = ui().panels()) => drawIcon(kit.scene, session().project.data.items[id]?.icon, x, y, scale);
 const statName = (k: StatKey) => { const { data, manifest } = session().project; return data.progression.statNames[k] || STAT_LABELS[k][manifest.language]; };
+/** Desde este tamaño, los menús de equipo y de opciones del motor se acomodan solos: la cámara no se aleja. */
+const FITS = [640, 480] as const;
 const slotName = (id: string) => session().project.data.progression.slots.find(s => s.id === id)?.name;
 const kindName = (kind: string) => slotName(kind) ?? (kind === 'key' ? uiText.items.key : uiText.items.item);
-const face = (id: string, x: number, y: number, size: number) => actorFace(ui().panels().scene, id, x, y, size);
+const face = (id: string, x: number, y: number, size: number, kit = ui().panels()) => actorFace(kit.scene, id, x, y, size);
 
 // ---------- Objetos ----------
 
@@ -91,14 +93,14 @@ const items = () => {
 
 const bonusText = (id: string) => STATS.flatMap(k => { const n = session().project.data.items[id]?.bonus?.[k]; return n ? [`${statName(k)} ${n > 0 ? '+' : ''}${n}`] : []; }).join('  ');
 const equip = (want?: string) => {
-  const s = session(), { save, project } = s, slot = (x: string) => x as EquipSlot;
-  return equipMenu(ui().panels(), {
+  const s = session(), { save, project } = s, slot = (x: string) => x as EquipSlot, kit = ui().panels(...FITS);
+  return equipMenu(kit, {
     members: save.everyone, slots: project.data.progression.slots, stats: STATS.map(k => ({ key: k, label: statName(k) })),
     options: (who, sl) => [null, ...save.equippable(who, slot(sl))], worn: (who, sl) => save.actor(who)[slot(sl)] ?? null,
     statsOf: (who, change) => { const st = { ...save.actor(who) } as Record<string, unknown>; if (change) st[change.slot] = change.item ?? undefined; return { ...save.progression.statsOf(save.actorDef(who)!, st as { level: number }) }; },
     gauge: (who, k) => (k === 'hp' ? save.actor(who).hp : k === 'mp' ? save.actor(who).mp : undefined),
     score: id => STATS.reduce((n, k) => n + ((id && project.data.items[id]?.bonus?.[k]) || 0) * (k === 'hp' ? 0.2 : 1), 0),
-    name: itemName, count: id => save.count(id), icon, face, memberName: id => save.nameOf(id), level: id => save.actor(id).level,
+    name: itemName, count: id => save.count(id), icon: (id, x, y, k) => icon(id, x, y, k, kit), face: (id, x, y, size) => face(id, x, y, size, kit), memberName: id => save.nameOf(id), level: id => save.actor(id).level,
     subtitle: id => `${uiText.level(save.actor(id).level)}  ${save.actorDef(id)?.role ?? ''}`, inReserve: id => save.reserve.includes(id),
     describe: id => [project.data.items[id].desc, bonusText(id)].filter(Boolean).join('<br>'),
     idle: who => { const st = save.actor(who); return st.level >= save.progression.maxLevel ? s.text.maxLevel : s.text.expNext(save.progression.expToNext(st.level) - st.exp); },
@@ -180,7 +182,7 @@ const travel = async () => {
 // ---------- Opciones y partidas ----------
 
 export async function options() {
-  const s = session(), { settings, project, game } = s, kit = ui().panels(840, 24 + 90 + (project.data.interface.options.length + 2) * 38 + 64 + 24), d = settings.data, t = s.text.options, B = ['auto', 'keys', 'xbox', 'ps', 'nintendo'] as const;
+  const s = session(), { settings, project, game } = s, kit = ui().panels(...FITS), d = settings.data, t = s.text.options, B = ['auto', 'keys', 'xbox', 'ps', 'nintendo'] as const;
   const range = (k: 'master' | 'music' | 'sfx') => rangeRow(kit, t[k][0], t[k][1], () => d[k], v => { settings.set(k, v); });
   const toggle = (k: 'mute' | 'run' | 'shake' | 'ambient') => toggleRow(kit, t[k][0], t[k][1], () => d[k], v => { settings.set(k, v); });
   const ROWS: Record<OptionId, () => OptionRow> = {

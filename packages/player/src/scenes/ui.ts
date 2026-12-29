@@ -1,5 +1,5 @@
-// La interfaz: va encima de todo, con el tema del proyecto y el nombre del lugar. Los menús a pantalla completa del motor
-// están medidos para 1152×648: `panels` los dibuja en otra escena, con la cámara alejada si la pantalla es más chica.
+// La interfaz: va encima de todo, con el tema del proyecto y el nombre del lugar. Casi todos los menús a pantalla completa
+// del motor están medidos para 1152×648: `panels` los dibuja en otra escena, con la cámara alejada si la pantalla es más chica.
 import Phaser from 'phaser';
 import { UiScene } from 'tenfold-engine/scenes/ui';
 import { resolveTheme } from 'tenfold-engine/ui/theme';
