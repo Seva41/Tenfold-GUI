@@ -21,6 +21,18 @@ function project(): Plugin {
             res.end(makeBundle(parse(files), { dev: true }));
             return;
           }
+          const plugin = /^plugins\/([\w-]+)\.js$/.exec(url)?.[1];
+          if (plugin) {
+            // Por el servidor y no con `import`: así compilar el reproductor no arrastra el compilador de plugins.
+            const app = (f: string) => server.ssrLoadModule(path.resolve(import.meta.dirname, '../../apps/editor/electron', f));
+            const { compilePlugin } = await app('plugins.ts') as typeof import('../../apps/editor/electron/plugins'), { ProjectFolder } = await app('project-fs.ts') as typeof import('../../apps/editor/electron/project-fs');
+            const m = JSON.parse(fs.readFileSync(path.join(root, 'plugins', plugin, 'plugin.json'), 'utf8')) as { main?: string }, r = await compilePlugin(new ProjectFolder(root), { id: plugin, main: m.main ?? '' });
+            for (const e of r.errors) console.error(`Plugin «${plugin}»: ${e}`);
+            res.setHeader('content-type', 'text/javascript');
+            res.statusCode = r.errors.length ? 500 : 200;
+            res.end(r.code);
+            return;
+          }
           const file = path.resolve(root, url);
           if (!file.startsWith(path.join(root, 'assets') + path.sep) || !fs.existsSync(file)) { res.statusCode = 404; res.end(); return; }
           res.end(fs.readFileSync(file));

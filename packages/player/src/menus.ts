@@ -23,6 +23,7 @@ import type Phaser from 'phaser';
 import { idsOf } from '@tenfold-gui/core';
 import { actorFace, animOf, drawIcon, frameOf } from './art';
 import { cutaway, fight, map, toTitle, ui } from './flow';
+import { pluginMenu } from './plugins';
 import { AUTO_SLOT, session } from './session';
 import { buildWorld } from './world';
 
@@ -226,18 +227,24 @@ const RUN: Record<Exclude<MenuEntryId, 'close'>, () => Promise<unknown>> = {
   title: async () => { const s = session(); if (await confirmLeave(ui().kit, { saved: () => s.dirty.clean(), save: async () => { await saveSlot(); } })) await toTitle(); },
 };
 
+const SYSTEM = new Set<MenuEntryId>(['options', 'save', 'load', 'title', 'close']);
+
 export async function openMenu(id: Extract<PlayerCmd, { t: 'menu' }>['id'] | 'status' = 'main'): Promise<void> {
   if (id !== 'main') { await RUN[id](); return; }
-  const { project, save } = session(), kit = ui().panels(360, project.data.interface.menu.length * ui().kit.theme.lineH + 90);
+  const { project, save } = session(), own = pluginMenu(), kit = ui().panels(360, (project.data.interface.menu.length + own.length) * ui().kit.theme.lineH + 90);
   let sel = 0;
   for (;;) {
-    const entries = project.data.interface.menu.filter(e => (e.id !== 'travel' || project.maps[project.data.world.map]) && (!e.cond || save.check(e.cond, save.map, 0)));
+    const shown = project.data.interface.menu.filter(e => (e.id !== 'travel' || project.maps[project.data.world.map]) && (!e.cond || save.check(e.cond, save.map, 0)));
+    const entries: { label: string; id?: MenuEntryId; run: () => Promise<unknown> }[] = shown.map(e => ({ ...e, run: e.id === 'close' ? () => Promise.resolve() : RUN[e.id] }));
+    // Las de los plugins van antes de las del sistema (opciones, guardar…).
+    const system = shown.findIndex(e => SYSTEM.has(e.id));
+    entries.splice(system < 0 ? entries.length : system, 0, ...own.map(e => ({ label: e.label(), run: e.run })));
     if (!entries.length) return;
     const close = entries.findIndex(e => e.id === 'close');
     const i = await kit.list(entries.map(e => e.label), { x: 40, bottom: 40 + entries.length * kit.theme.lineH + 32, width: 280, initial: Math.min(sel, entries.length - 1), ...(close < 0 ? { allowCancel: true } : { cancel: close }) });
     if (i < 0 || entries[i].id === 'close') return;
     sel = i;
-    await RUN[entries[i].id as keyof typeof RUN]();
+    await entries[i].run();
   }
 }
 

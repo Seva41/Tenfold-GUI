@@ -30,7 +30,7 @@ export function pluginField(raw: unknown, key: string): Field {
     case 'rich': return f.rich(label, { optional });
     case 'dir': return f.dir(label, { optional });
     case 'commands': case 'cond': case 'target': return f.is(r.kind, label, { optional });
-    default: return f.text(label, { optional, init: typeof r.init === 'string' ? r.init : '' });
+    default: return f.text(label, { optional, init: typeof r.init === 'string' ? r.init : '', ...(r.multiline === true ? { multiline: true } : {}) });
   }
 }
 export function pluginVariant(plugin: PluginManifest, c: PluginCommand): Variant {

@@ -56,6 +56,8 @@ export interface PluginApi {
   extendUi: Extend;
   extendTitle: Extend;
   extendCutaway: Extend;
+  /** Adds an entry to the main menu, above options and saving. Pass a function if the label changes. */
+  addMenuEntry(label: string | (() => string), run: () => Promise<void> | void): void;
   /** Adds a scene of your own to the game. */
   addScene(make: () => any): void;
   /** Runs once, when the game has started. */

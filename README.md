@@ -3,8 +3,8 @@
 A visual editor for [Tenfold Engine](https://github.com/Seva41/tenfold) games: maps, characters, turn-based battles and
 story, without writing code. A desktop app for macOS and Windows.
 
-> **Status: phase 5 of 6.** You can build a whole game (maps, events, characters, battles, menus, music, cinematics and plugins),
-> play it, and export it for web, Windows and macOS. See the [Roadmap](#roadmap).
+You can build a whole game (maps, events, characters, battles, menus, music, cinematics and plugins), play it, and export it
+for web, Windows and macOS.
 
 ## Run it
 
@@ -131,11 +131,21 @@ import type { PluginApi } from '../plugin';
 export default function setup(api: PluginApi) {
   api.command('greet', async c => { await api.say(`Hello, ${c.who}!`); });
   api.extendMap(Base => class extends Base { /* … */ });
+  api.addMenuEntry('Field notes', async () => { await api.say('Nothing yet.'); });
 }
 ```
 
+A text field with `"multiline": true` gets a larger box. The whole API is in
+[`plugin-api.d.ts`](packages/player/src/plugin-api.d.ts), which is copied into the project as `plugins/plugin.d.ts`.
+
 Write it in the app or in your own code editor: the app compiles it and points to the line of any error. A plugin can import
 its own files, `phaser` and `tenfold-engine/…`, and nothing else. Previews don't load plugins.
+
+### A game already written in code
+
+Its maps come in through the Tiled importer. For the rest, a script can write the project's JSON straight from the game's own
+data, since commands, skills, enemies and items use the engine's format, and what the game adds to the engine's scenes goes in
+plugins.
 
 ## Security
 
@@ -154,12 +164,3 @@ runs in the editor's process: plugins are only compiled there, and run inside th
 | `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, edits, simulates and plays battle data, composes a song, builds a cinematic, writes a plugin and plays the result, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
 
 The two browser checks leave screenshots in `player-shots/` and `editor-shots/`. They need `npx playwright install chromium`.
-
-## Roadmap
-
-1. **Base and player** (done)
-2. **Maps and events, Tiled importer** (done)
-3. **Data and battle, balance simulator** (done)
-4. **Interface, sound, cinematics, localization, plugins** (done)
-5. **Export for web, Windows and macOS; installers** (done)
-6. Migration of an existing game

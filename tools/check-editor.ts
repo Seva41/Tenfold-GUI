@@ -508,7 +508,7 @@ async function finishing() {
   await nav(9); await page.locator('.stage.none button').first().click(); await page.fill('#plugin-name', 'Saludos'); await page.click('dialog button.primary'); await page.waitForSelector('.code textarea');
   const code = page.locator('.code textarea'); await code.fill("import Phaser from 'phaser';\nimport { nada } from 'node:fs';\nexport default () => nada;"); await page.waitForSelector('.code-errors');
   check(/main\.ts:2.*node:fs/.test((await page.locator('.code-errors').textContent())!), 'code that reaches for the disk doesn’t compile, and the message says where'); await shot(page, '60-plugin-error');
-  await code.fill("import Phaser from 'phaser';\nimport { rand } from 'tenfold-engine/render/pixels';\n\nexport default function setup(api) {\n  api.command('greet', async c => { window.greeted = api.settings.shout ? c.who.toUpperCase() : c.who; await api.say(window.greeted); });\n  api.extendMap(Base => class extends Base { create() { super.create(); window.own = `${Phaser.VERSION} ${rand(1) > 0}`; } });\n}\n");
+  await code.fill("import Phaser from 'phaser';\nimport { rand } from 'tenfold-engine/render/pixels';\n\nexport default function setup(api) {\n  api.command('greet', async c => { window.greeted = api.settings.shout ? c.who.toUpperCase() : c.who; await api.say(window.greeted); });\n  api.extendMap(Base => class extends Base { create() { super.create(); window.own = `${Phaser.VERSION} ${rand(1) > 0}`; } });\n  let times = 0;\n  api.addMenuEntry(() => `Marea ${times}`, () => { window.tide = ++times; });\n}\n");
   await page.waitForFunction(() => !document.querySelector('.code-errors') && /Compila/.test(document.querySelector('.entry-form [role="status"]')?.textContent ?? '')); await page.locator('.side-panel input[role="switch"]').first().click(); await shot(page, '61-plugin');
   await nav(1); await page.waitForTimeout(250); await page.locator('.map-canvas').focus(); await page.keyboard.press('1'); await page.mouse.click(...spot(sx + 1, sy)); await page.locator('[data-template="sign"]').click(); await page.waitForTimeout(80);
   await page.locator('.event-cmds .add').last().click(); await page.keyboard.type('saludar'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); await page.locator('.cmd-form [data-field="who"] input').fill('marea'); await page.locator('.cmd-form [data-field="who"] input').blur(); await shot(page, '62-plugin-command');
@@ -529,6 +529,12 @@ async function finishing() {
   for (let i = 0; i < 12 && !await game.evaluate(() => (window as any).greeted); i++) { await game.keyboard.press('e'); await game.waitForTimeout(250); } await shot(game, 'play-plugin');
   const own = await game.evaluate(() => [(window as any).greeted, (window as any).own].join('|'));
   check(/^MAREA\|4\.\d.* true$/.test(own), `the plugin runs its command with its settings, and extends the map (${own})`);
+  // Su entrada en el menú: va justo antes de «Opciones» y su texto se vuelve a pedir cada vez.
+  for (let i = 0; i < 12 && await game.evaluate(() => (window as any).tenfold.map().busy); i++) { await game.keyboard.press('e'); await game.waitForTimeout(250); }
+  const at = (JSON.parse(files['data/interface.json']) as { menu: { id: string }[] }).menu.findIndex(e => e.id === 'options');
+  await game.keyboard.press('Escape', { delay: 40 }); await game.waitForTimeout(400); for (let i = 0; i < at; i++) { await game.keyboard.press('ArrowDown', { delay: 40 }); await game.waitForTimeout(150); }
+  await game.keyboard.press('Enter', { delay: 40 }); await game.waitForTimeout(400); await shot(game, 'play-plugin-menu');
+  check(await game.evaluate(() => (window as any).tide) === 1, 'a plugin adds an entry to the main menu');
   await game.close();
   check(!bad.length && !errors.length, `no errors while finishing a game ${[...bad, ...errors].join(' | ')}`);
 

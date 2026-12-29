@@ -15,6 +15,7 @@ export type SceneName = 'map' | 'battle' | 'ui' | 'title' | 'cutaway';
 
 const commands = new Map<string, Run>(), changes: Record<SceneName, { id: string; change: Change }[]> = { map: [], battle: [], ui: [], title: [], cutaway: [] };
 const scenes: { id: string; make: () => unknown }[] = [], starts: { id: string; run: (game: unknown) => void }[] = [];
+const menu: { id: string; label: string | (() => string); run: () => Promise<void> | void }[] = [];
 const trouble = (id: string, e: unknown) => { console.error(`Plugin «${id}»: ${e instanceof Error ? e.message : String(e)}`); };
 
 // Los módulos que un plugin puede importar: las mismas copias que usa el juego, y solo se piden si alguno las necesita.
@@ -41,7 +42,7 @@ function api(id: string, settings: Record<string, unknown>): PluginApi {
     say: async (text, who) => { await flow.ui().say({ text, ...(who ? { who } : {}) }); }, choice: (options, cancel) => flow.ui().choice(options, cancel), toast: text => { void flow.ui().toast(text); },
     sound: name => { session().se(name); }, run: (cmds, map, event) => flow.runCommands(cmds as AnyCmd[], map ?? session().save.map, event ?? 0), asset: assetUrl, map: flow.map, ui: flow.ui,
     extendMap: extend('map'), extendBattle: extend('battle'), extendUi: extend('ui'), extendTitle: extend('title'), extendCutaway: extend('cutaway'),
-    addScene: make => { scenes.push({ id, make }); }, onStart: run => { starts.push({ id, run }); },
+    addMenuEntry: (label, run) => { menu.push({ id, label, run }); }, addScene: make => { scenes.push({ id, make }); }, onStart: run => { starts.push({ id, run }); },
   };
 }
 
@@ -69,6 +70,12 @@ export function extended<T extends AnyClass>(scene: SceneName, Base: T): T {
 }
 export const pluginScenes = (): Phaser.Scene[] => scenes.flatMap(({ id, make }) => { try { return [make() as Phaser.Scene]; } catch (e) { trouble(id, e); return []; } });
 export function pluginsReady(game: Phaser.Game) { for (const { id, run } of starts) try { run(game); } catch (e) { trouble(id, e); } }
+
+/** Las entradas que los plugins suman al menú principal. */
+export const pluginMenu = (): { label: () => string; run: () => Promise<void> }[] => menu.map(({ id, label, run }) => ({
+  label: () => { try { return typeof label === 'function' ? label() : label; } catch (e) { trouble(id, e); return id; } },
+  run: async () => { try { await run(); } catch (e) { trouble(id, e); } },
+}));
 
 /** Corre un comando de un plugin. `undefined`: ninguno lo atiende. */
 export function pluginCommand(cmd: CustomCmd, ctx: Ctx<CustomCmd>): Promise<boolean | void> | undefined {

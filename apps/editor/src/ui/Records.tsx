@@ -84,7 +84,6 @@ export function Records({ doc, words, parts, skip = [], side, groups, note }: Pr
         {ids.length > 8 && <input type="search" className="list-filter" placeholder={t(T.filter)} aria-label={t(T.filter)} value={query} onChange={e => { setQuery(e.target.value); }} />}
         <div className="list-body">
           {groups && !q ? groups(ids).filter(g => g[1].length).map(([title, some]) => <section key={title.en}><h3>{t(title)}</h3><ul>{some.map(row)}</ul></section>) : <ul>{shown.map(row)}</ul>}
-          {!ids.length && <p className="empty">{t(words.none)}</p>}
           {ids.length > 0 && !shown.length && <p className="empty">{t(S.nothing)}</p>}
         </div>
         <div className="list-tools">{tool(words.fresh, <Plus size={16} strokeWidth={1.6} />, add)}{tool(S.copy, <Copy size={16} strokeWidth={1.6} />, () => { copy(id!); }, !id)}{tool(id ? T.drop(nameOf(p, kind, id)) : S.del, <Trash2 size={16} strokeWidth={1.6} />, () => { drop(id!); }, !id || isFixed(doc, id))}</div>

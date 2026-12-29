@@ -3,7 +3,7 @@ import { produce } from 'immer';
 import { render } from 'tenfold-engine/audio/compose';
 import { describe, expect, it } from 'vitest';
 import {
-  activePlugins, ambientCells, barOf, barOk, chordsOf, copyMap, cutNote, EMPTY_BAR, isStale, KITS, kitOf, loopPoints, makeBundle, newPlugin, notesOf, oggOpus, paint, PLUGIN_ID, putNote, renameId, resizeMap, setAmbient, setTileProps, settingValues,
+  activePlugins, ambientCells, barOf, barOk, chordsOf, copyMap, cutNote, EMPTY_BAR, isStale, KITS, kitOf, loopPoints, makeBundle, newPlugin, notesOf, oggOpus, paint, PLUGIN_ID, pluginField, putNote, renameId, resizeMap, setAmbient, setTileProps, settingValues,
   setWeather, songErrors, songHash, songOf, SONG_TEMPLATES, starterProject, START_TILES as T, validate, type AnyCmd, type GameEvent, type KitId, type PluginManifest, type Project, type SongEntry,
 } from '@tenfold-gui/core';
 import { walkStory } from '@tenfold-gui/core/story';
@@ -136,6 +136,10 @@ describe('probar la historia', () => {
 });
 
 describe('plugins', () => {
+  it('un campo de texto puede ser de varias líneas', () => {
+    expect(pluginField({ kind: 'text', label: 'x', multiline: true }, 'x')).toMatchObject({ kind: 'text', multiline: true });
+    expect(pluginField({ kind: 'text', label: 'x' }, 'x')).not.toHaveProperty('multiline');
+  });
   const plugin = (id: string): PluginManifest => JSON.parse(newPlugin(id, 'Saludos', 'es')['plugin.json']) as PluginManifest;
   it('avisa del que falta y de los comandos de uno apagado', () => {
     const p = fresh();

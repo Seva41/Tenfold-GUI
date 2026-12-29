@@ -92,7 +92,7 @@ export function Plugins() {
           {Object.keys(fields).length > 0 && <section><h3>{t(T.settings)}</h3><div className="stack"><FieldSet fields={fields} path={['data', 'options', 'plugins', id]} /></div></section>}
           <section><h3>{t(T.commands)}</h3>{commands.length ? <ul className="plugin-commands">{commands.map(([k, c]) => <li key={k}><Icon name={c.icon ?? 'puzzle'} /><span>{typeof c.label === 'string' ? c.label : k}</span></li>)}</ul> : <p className="muted">{t(T.noCommands)}</p>}</section>
           <p className="help">{t(T.about)}</p>
-          <div className="stack start"><button type="button" onClick={() => { void attempt(() => api.revealPlugin(id)); }}><FolderOpen size={14} />{t(T.reveal)}</button><button type="button" onClick={() => { void drop(); }}><Trash2 size={14} />{t(T.drop(m.name))}</button></div>
+          <div className="stack start plugin-side"><button type="button" onClick={() => { void attempt(() => api.revealPlugin(id)); }}><FolderOpen size={14} />{t(T.reveal)}</button><button type="button" onClick={() => { void drop(); }}><Trash2 size={14} />{t(T.drop(m.name))}</button></div>
         </Side>
       </> : <div className="stage none"><FileCode size={24} strokeWidth={1.4} /><p>{t(T.none)}</p><div className="inline-row"><button type="button" onClick={() => { setMaking(true); }}><Plus size={14} />{t(T.fresh)}</button><button type="button" onClick={() => { void bring(); }}><Import size={14} />{t(T.bring)}</button></div></div>}
       {making && <NewPlugin onClose={() => { setMaking(false); }} onMade={made} />}
