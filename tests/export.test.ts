@@ -6,7 +6,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DEFAULT_TEXT } from 'tenfold-engine/desktop/main.cjs';
-import { bundleId, DESKTOP_TEXT, fileName, gamePage, makeBundle, numericVersion, windowSize } from '@tenfold-gui/core';
+import { bundleId, DESKTOP_TEXT, fileName, gamePage, makeBundle, numericVersion, windowSize } from '@tenfold-studio/core';
 import { exportFolder, exportGame, TEMP, tidyExport, type ExportJob, type ExportProgress } from '../apps/editor/electron/export';
 import { ICON_SIZES, icns, ico, type IconSet } from '../apps/editor/electron/icons';
 import { zipFolder } from '../apps/editor/electron/zip';

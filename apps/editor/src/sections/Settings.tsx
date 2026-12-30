@@ -1,5 +1,5 @@
 // Ajustes: los del juego (el manifiesto), las opciones con que se juega y los de este editor.
-import { l, MANIFEST_FIELDS, OPTIONS_FIELDS, type Field, type Fields, type L, type Path } from '@tenfold-gui/core';
+import { l, MANIFEST_FIELDS, OPTIONS_FIELDS, type Field, type Fields, type L, type Path } from '@tenfold-studio/core';
 import { FolderOpen } from 'lucide-react';
 import { api } from '../lib/api';
 import { setLang, setTheme, useStore, type SettingsTab, type Theme } from '../lib/store';

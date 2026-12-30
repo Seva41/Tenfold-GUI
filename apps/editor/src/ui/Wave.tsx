@@ -1,5 +1,5 @@
 // La onda de una pista, con su bucle: se arrastran los bordes, y un clic en cualquier parte suena desde ahí.
-import { l } from '@tenfold-gui/core';
+import { l } from '@tenfold-studio/core';
 import { useEffect, useRef, useState } from 'react';
 import { peaksOf, playBuffer, soundAt, usePlaying } from '../lib/audio';
 import { useT } from './bits';

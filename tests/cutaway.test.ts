@@ -1,6 +1,6 @@
 import { createPixels } from 'tenfold-engine/render/pixels';
 import { describe, expect, it } from 'vitest';
-import { createEntry, CUES, cutawayArt, cutawaySpan, CUTAWAY_KITS, leadOf, moveExpr, newCue, newShape, SHAPES, starterProject, validate, type CutawayCue, type CutawayEntry, type ShapeKind } from '@tenfold-gui/core';
+import { createEntry, CUES, cutawayArt, cutawaySpan, CUTAWAY_KITS, leadOf, moveExpr, newCue, newShape, SHAPES, starterProject, validate, type CutawayCue, type CutawayEntry, type ShapeKind } from '@tenfold-studio/core';
 
 const scene = () => { const p = starterProject('es', 'Prueba'), id = createEntry(p, 'cutaways', 'Escena'); return { p, e: p.data.cutaways[id] }; };
 /** Cuántos píxeles se ven en algún momento. */

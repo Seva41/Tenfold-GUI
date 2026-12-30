@@ -1,6 +1,6 @@
 // El formulario de cualquier ficha, armado con su descriptor: un campo nuevo en `core` aparece aquí solo. Lo común se ve
 // siempre y lo demás va en «Avanzado», con una marca si algo cambió respecto de fábrica.
-import { checkFormula, curveOf, FILE_REFS, FORMULA_ERRORS, idsOf, IMAGE_FIELDS, initOf, setItemKind, wearables, type Expr, type ItemEntry, type Field, type Fields, type Path, type RefKind } from '@tenfold-gui/core';
+import { checkFormula, curveOf, FILE_REFS, FORMULA_ERRORS, idsOf, IMAGE_FIELDS, initOf, setItemKind, wearables, type Expr, type ItemEntry, type Field, type Fields, type Path, type RefKind } from '@tenfold-studio/core';
 import { ChevronRight, ImagePlus, Plus, RotateCcw, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { S } from '../lib/strings';

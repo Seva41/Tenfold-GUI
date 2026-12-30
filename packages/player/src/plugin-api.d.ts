@@ -1,5 +1,5 @@
 /**
- * What a Tenfold plugin can use. The editor writes this file next to your plugins so your code editor can help you;
+ * What a Tenfold Studio plugin can use. The editor writes this file next to your plugins so your code editor can help you;
  * it is overwritten on every play, so don't change it.
  *
  * Plugins may also `import` from `phaser` and from any engine module (`tenfold-engine/ui/kit`, `tenfold-engine/map/grid`…):

@@ -1,6 +1,6 @@
 // La escena de una cinemática dibujada aquí mismo: el mapa, los personajes con sus sucesos y los dibujos del segundo elegido.
 // Es una vista rápida para armarla (los mismos dibujos del motor); cómo queda de verdad se ve en el juego.
-import { cutawayArt, l, type CutawayCue, type CutawayEntry, type GameEvent } from '@tenfold-gui/core';
+import { cutawayArt, l, type CutawayCue, type CutawayEntry, type GameEvent } from '@tenfold-studio/core';
 import { createPixels, type Pixels } from 'tenfold-engine/render/pixels';
 import type { Dir } from 'tenfold-engine/events/dsl';
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from 'react';

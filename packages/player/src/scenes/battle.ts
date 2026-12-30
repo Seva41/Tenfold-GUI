@@ -1,5 +1,5 @@
 // El combate: la escena del motor con el arte, los colores y las posiciones del proyecto.
-import type { Patch } from '@tenfold-gui/core';
+import type { Patch } from '@tenfold-studio/core';
 import Phaser from 'phaser';
 import type { Combatant } from 'tenfold-engine/battle/battle';
 import { DEFAULT_BATTLE_CONFIG, scaleConfig, TurnBattleScene, type BattleLesson, type BattleSceneConfig, type BattleSound } from 'tenfold-engine/scenes/battle';

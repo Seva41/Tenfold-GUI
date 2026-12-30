@@ -1,6 +1,6 @@
 // Interfaz: el aspecto de cuadros y menús, qué hay en cada menú, el título y las presentaciones, los tutoriales, los créditos y
 // los textos del motor. Al lado, siempre, la pantalla de verdad.
-import { CREDITS_FIELDS, engineTexts, INTERFACE_FIELDS, ITEM_KINDS, l, LOOKS, OPTION_ROWS, THEME_FIELDS, TITLE_FIELDS, type InterfaceData, type L, type LookId, type OptionId, type Preview as Shown } from '@tenfold-gui/core';
+import { CREDITS_FIELDS, engineTexts, INTERFACE_FIELDS, ITEM_KINDS, l, LOOKS, OPTION_ROWS, THEME_FIELDS, TITLE_FIELDS, type InterfaceData, type L, type LookId, type OptionId, type Preview as Shown } from '@tenfold-studio/core';
 import { Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { S, SECTION_TABS } from '../lib/strings';

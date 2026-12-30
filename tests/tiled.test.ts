@@ -1,7 +1,7 @@
 // Mapas de Tiled: cada forma en que guarda las casillas tiene que dar lo mismo.
 import zlib from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { addImported, importTiled, isAbove, parseXml, readTiled, starterProject, TiledError, validate, type TiledSource } from '@tenfold-gui/core';
+import { addImported, importTiled, isAbove, parseXml, readTiled, starterProject, TiledError, validate, type TiledSource } from '@tenfold-studio/core';
 import { readFiles, TEMPLATE } from './util';
 
 const FLIP = 0x80000001, CELLS = [1, 2, 3, FLIP, 0, 5];

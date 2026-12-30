@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
-import { parse, validate } from '@tenfold-gui/core';
+import { parse, validate } from '@tenfold-studio/core';
 import { assetsOf, readFiles, root } from '../tests/util';
 import { endTree, removeTemp, SLOW } from './processes';
 

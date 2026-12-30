@@ -1,7 +1,7 @@
 // La melodía de una sección, como en un rollo de pianola: el tiempo a lo ancho y la altura hacia arriba. Clic y arrastrar pone
 // una nota y su largo; clic sobre una la quita; arrastrarla la mueve, y desde su final la alarga. Con el teclado: flechas para
 // moverse, Enter para poner o quitar, y Mayús con las flechas para el largo.
-import { cutNote, EMPTY_BAR, l, noteName, notesOf, putNote, scaleOf, STEPS, type Note } from '@tenfold-gui/core';
+import { cutNote, EMPTY_BAR, l, noteName, notesOf, putNote, scaleOf, STEPS, type Note } from '@tenfold-studio/core';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { ping } from '../lib/audio';
 import { useT } from './bits';

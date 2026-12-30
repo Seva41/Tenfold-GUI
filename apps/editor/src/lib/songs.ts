@@ -1,6 +1,6 @@
 // Las canciones del compositor hechas archivo. Al guardar o jugar se dibujan las que cambiaron: quien compone nunca tiene
 // que acordarse de exportar.
-import { isStale, songErrors, type SongEntry } from '@tenfold-gui/core';
+import { isStale, songErrors, type SongEntry } from '@tenfold-studio/core';
 import type { SongAsk, SongMade, SongNews } from './song.worker';
 
 let worker: Worker | null = null, asks = 0, hearing = 0;

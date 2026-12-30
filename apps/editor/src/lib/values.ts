@@ -1,5 +1,5 @@
 // Leer y cambiar un valor del proyecto por su ruta, y saber qué valor traía de fábrica.
-import { defaultData, defaultManifest, DOCS, fieldAt, FILE_REFS, idsOf, initOf, nameOf, type DocName, type Field, type Fields, type L, type Path, type Project, type RefKind } from '@tenfold-gui/core';
+import { defaultData, defaultManifest, DOCS, fieldAt, FILE_REFS, idsOf, initOf, nameOf, type DocName, type Field, type Fields, type L, type Path, type Project, type RefKind } from '@tenfold-studio/core';
 import { S } from './strings';
 import { change } from './store';
 

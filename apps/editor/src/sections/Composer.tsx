@@ -1,6 +1,6 @@
 // El compositor: una canción por secciones, con sus acordes, su acompañamiento y una melodía. Suena con el mismo motor que la
 // dibuja en el archivo, así que lo que se oye aquí es lo que se oye en el juego.
-import { BUSES, CHORD, chordsOf, keyOf, KIT_OPTIONS, KITS, kitOf, l, MODES, newSection, NOTES, PARTS, SECTION_FIELDS, songErrors, STEPS, VOICE_FIELDS, VOICED, type Bus, type L, type Mode, type Part, type SongEntry } from '@tenfold-gui/core';
+import { BUSES, CHORD, chordsOf, keyOf, KIT_OPTIONS, KITS, kitOf, l, MODES, newSection, NOTES, PARTS, SECTION_FIELDS, songErrors, STEPS, VOICE_FIELDS, VOICED, type Bus, type L, type Mode, type Part, type SongEntry } from '@tenfold-studio/core';
 import { ArrowLeft, ArrowRight, ChevronRight, Copy, Eraser, Play, Plus, Repeat, Square, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Section } from 'tenfold-engine/audio/compose';

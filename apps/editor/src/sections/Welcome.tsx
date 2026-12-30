@@ -1,5 +1,5 @@
 // Sin proyecto abierto: empezar uno, abrir otro o seguir con uno de antes.
-import { l, type Lang } from '@tenfold-gui/core';
+import { l, type Lang } from '@tenfold-studio/core';
 import { FolderOpen, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Template } from '../../electron/api';

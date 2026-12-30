@@ -1,6 +1,6 @@
 // La pantalla de una colección de fichas (personajes, habilidades, enemigos…): la lista, la ficha abierta por partes y, al lado,
 // lo que ayuda a decidir (cómo se ve, cuánto rinde, dónde se usa).
-import { copyEntry, createEntry, DOCS, freeId, freeName, goodId, idsOf, isFixed, l, refOf, renameId, usesOf, type Field, type L, type ManyDoc } from '@tenfold-gui/core';
+import { copyEntry, createEntry, DOCS, freeId, freeName, goodId, idsOf, isFixed, l, refOf, renameId, usesOf, type Field, type L, type ManyDoc } from '@tenfold-studio/core';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { S } from '../lib/strings';

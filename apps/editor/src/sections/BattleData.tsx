@@ -1,5 +1,5 @@
 // Combate: habilidades, enemigos, grupos, estados, elementos, reglas, la pantalla y el simulador.
-import { BATTLE_FIELDS, enemyAt, l, learnersOf, MAX_FOES, partySpots, RULE_FIELDS, skillCurve, STAT_LABELS, standing, troopSpots, type L } from '@tenfold-gui/core';
+import { BATTLE_FIELDS, enemyAt, l, learnersOf, MAX_FOES, partySpots, RULE_FIELDS, skillCurve, STAT_LABELS, standing, troopSpots, type L } from '@tenfold-studio/core';
 import type { Stats } from 'tenfold-engine/battle/types';
 import { ChartColumn, RotateCcw, Swords } from 'lucide-react';
 import { useMemo, useState } from 'react';

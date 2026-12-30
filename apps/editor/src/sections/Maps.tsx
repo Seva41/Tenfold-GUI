@@ -1,5 +1,5 @@
 // Mapas: la lista a la izquierda, el mapa al centro y a la derecha lo que corresponde a lo que se está haciendo.
-import { addImported, l, lostEvents, mapIds, resizeMap, shiftMap, START_LAYERS, type L } from '@tenfold-gui/core';
+import { addImported, l, lostEvents, mapIds, resizeMap, shiftMap, START_LAYERS, type L } from '@tenfold-studio/core';
 import { Copy, Download, Grid3x3, Map as MapIcon, Minus, MoveDown, MoveUp, PaintBucket, Pencil, Play, Plus, Eraser, Settings2, Square, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { S } from '../lib/strings';

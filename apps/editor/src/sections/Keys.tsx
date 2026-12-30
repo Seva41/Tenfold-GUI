@@ -1,5 +1,5 @@
 // Las teclas del juego: qué hace cada una, y cuáles chocan.
-import { ACTIONS, keyLabel, keyName, keysOf, l, type ActionId, type L } from '@tenfold-gui/core';
+import { ACTIONS, keyLabel, keyName, keysOf, l, type ActionId, type L } from '@tenfold-studio/core';
 import { Plus, RotateCcw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { S } from '../lib/strings';

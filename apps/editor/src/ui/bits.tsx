@@ -1,7 +1,8 @@
 // Piezas chicas de la interfaz.
-import type { ImageArt, L, Project } from '@tenfold-gui/core';
+import type { ImageArt, L, Project } from '@tenfold-studio/core';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { BARE, BARE_BOX, FOLD_PATHS } from '../lib/brand';
 import { characterArt, drawMap, loadImage } from '../lib/draw';
 import { useStore } from '../lib/store';
 import { ICONS } from './icons';
@@ -12,11 +13,8 @@ export const useProject = () => useStore(s => s.project)!;
 export function Icon({ name, size = 16 }: { name: string; size?: number }) { const C = ICONS[name] ?? ICONS.puzzle; return <C size={size} strokeWidth={1.6} aria-hidden />; }
 export const DIR_ICONS = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight };
 
-/** El abanico de Tenfold. */
-export function Mark({ size = 24 }: { size?: number }) {
-  const P = [[31.6, 291.1], [97.3, 263.3], [94.4, 192], [165.4, 199.3], [197.3, 135.4], [256, 176], [314.7, 135.4], [346.6, 199.3], [417.6, 192], [414.7, 263.3], [480.4, 291.1]];
-  return <svg width={size} height={size} viewBox="20 100 472 290" aria-hidden>{P.slice(1).map((p, i) => <path key={i} d={`M256 364 L${P[i].join(' ')} L${p.join(' ')} Z`} fill={i % 2 ? '#e0602f' : '#ffa04a'} />)}</svg>;
-}
+/** El puntero plegado de Tenfold Studio, sin fondo. */
+export const Mark = ({ size = 24 }: { size?: number }) => <svg width={size} height={size} viewBox={BARE_BOX} aria-hidden>{FOLD_PATHS.map((d, i) => <path key={d} d={d} fill={BARE[i % 2]} />)}</svg>;
 
 /** Una parte de una imagen del proyecto, ampliada por enteros. */
 export function Sprite({ art, size }: { art: ImageArt | null | undefined; size: number }) {

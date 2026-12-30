@@ -1,5 +1,5 @@
 // El simulador de balance: el mismo combate, cientos de veces y sin mirar, con el jugador automático del motor.
-import { l, levelsAround, partyLevel, verdict, wearables, type L, type MemberStats, type Project, type Trial, type TrialResult } from '@tenfold-gui/core';
+import { l, levelsAround, partyLevel, verdict, wearables, type L, type MemberStats, type Project, type Trial, type TrialResult } from '@tenfold-studio/core';
 import { ChevronRight, Plus, Swords, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SimAsk, SimNews } from '../lib/sim.worker';

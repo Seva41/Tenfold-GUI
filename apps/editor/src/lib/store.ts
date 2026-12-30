@@ -1,6 +1,6 @@
 // El estado del editor: el proyecto abierto, su historia para deshacer y dónde está mirando quien lo usa. Todo cambio al
 // proyecto pasa por `change`: así se puede deshacer, se revisa y queda en la copia de recuperación.
-import { changes, type DocName, isProjectFile, makeBundle, parse, pluginPath, ProjectError, serialize, songHash, validate, type Files, type L, type Lang, type Problem, type Project, type StartPoint, type Trial } from '@tenfold-gui/core';
+import { changes, type DocName, isProjectFile, makeBundle, parse, pluginPath, ProjectError, serialize, songHash, validate, type Files, type L, type Lang, type Problem, type Project, type StartPoint, type Trial } from '@tenfold-studio/core';
 import { applyPatches, enablePatches, produce, produceWithPatches, setAutoFreeze, type Draft, type Patch } from 'immer';
 import { create } from 'zustand';
 import type { Opened, Recent, Template } from '../../electron/api';

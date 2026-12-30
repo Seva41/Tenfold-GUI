@@ -1,6 +1,6 @@
 # Changelog
 
-Tenfold GUI is at 0.x: minor versions may change how something works. Projects made with an older version are updated when
+Tenfold Studio is at 0.x: minor versions may change how something works. Projects made with an older version are updated when
 you open them.
 
 ## 0.1.0

@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import {
   addArt, BATTLE_SCREEN, copyEntry, createEntry, curveOf, Describe, DOCS, EFFECTS, foeScale, freeId, goodId, initFields, LESSONS, partySpots, renameId, setItemKind, skillCurve, sliceArt, standing, starterProject, troopSpots, validate, wearables,
   type ManyDoc, type Project,
-} from '@tenfold-gui/core';
+} from '@tenfold-studio/core';
 import { assetsOf, root, TEMPLATE, village } from './util';
 
 const MANY = (Object.keys(DOCS) as ManyDoc[]).filter(d => DOCS[d].shape === 'many' && d !== 'tilesets');

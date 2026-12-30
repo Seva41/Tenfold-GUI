@@ -1,5 +1,5 @@
 // Sonido: las pistas (archivos o canciones del compositor), los efectos, qué suena en cada momento y las zonas.
-import { AUDIO_FIELDS, BATTLE_SOUNDS, freeId, goodId, idsOf, isStale, l, loopPoints, MENU_SOUNDS, renameId, SONG_TEMPLATES, SOUND_NAMES, usesOf, WORLD_SOUNDS, type Field, type L } from '@tenfold-gui/core';
+import { AUDIO_FIELDS, BATTLE_SOUNDS, freeId, goodId, idsOf, isStale, l, loopPoints, MENU_SOUNDS, renameId, SONG_TEMPLATES, SOUND_NAMES, usesOf, WORLD_SOUNDS, type Field, type L } from '@tenfold-studio/core';
 import { Copy, FileMusic, Music, Pencil, Play, Plus, Square, Trash2, Upload, Volume2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { loadSound, playFile, stopSound, usePlaying } from '../lib/audio';

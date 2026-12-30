@@ -1,6 +1,6 @@
 // Una pantalla del juego de verdad, dentro del editor. Cada cambio la vuelve a cargar en un segundo marco, escondido, que
 // reemplaza al primero cuando avisa que ya hay algo que mirar: así no parpadea mientras se escribe.
-import { l, makeBundle, type Preview as Shown } from '@tenfold-gui/core';
+import { l, makeBundle, type Preview as Shown } from '@tenfold-studio/core';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { useProject, useT } from './bits';

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { changes, parse } from '@tenfold-gui/core';
+import { changes, parse } from '@tenfold-studio/core';
 import { importFiles, importTiledFiles } from '../apps/editor/electron/imports';
 import { createFolder, ProjectFolder, readJson } from '../apps/editor/electron/project-fs';
 import { TEMPLATE } from './util';

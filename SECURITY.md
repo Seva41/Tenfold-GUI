@@ -2,13 +2,13 @@
 
 ## Supported versions
 
-Tenfold GUI is in 0.x: only the latest version receives fixes. Exported games carry the engine and Electron they were made
+Tenfold Studio is in 0.x: only the latest version receives fixes. Exported games carry the engine and Electron they were made
 with, so export them again to pick up a fix.
 
 ## Reporting a vulnerability
 
 Please don't open a public issue. Report it privately through
-[GitHub's private vulnerability reporting](https://github.com/Seva41/Tenfold-GUI/security/advisories/new), with the
+[GitHub's private vulnerability reporting](https://github.com/Seva41/Tenfold-Studio/security/advisories/new), with the
 affected version, how to reproduce it and its impact.
 
 You can expect a first answer within a week. Once a fix is released, the advisory is published with credit to the reporter,

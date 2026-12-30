@@ -1,12 +1,12 @@
 {
-  "name": "@tenfold-gui/player",
+  "name": "@tenfold-studio/player",
   "version": "0.1.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "exports": { "./*": "./src/*.ts" },
   "dependencies": {
-    "@tenfold-gui/core": "*",
+    "@tenfold-studio/core": "*",
     "phaser": "^4.3.0",
     "tenfold-engine": "0.16.0"
   }

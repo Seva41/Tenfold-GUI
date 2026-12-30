@@ -1,5 +1,5 @@
 // Objetos: consumibles, equipo y objetos clave, con quién puede usar cada uno.
-import { ITEM_KINDS, l, type L } from '@tenfold-gui/core';
+import { ITEM_KINDS, l, type L } from '@tenfold-studio/core';
 import { Character, Sprite, useProject, useT } from '../ui/bits';
 import { Records, type Part } from '../ui/Records';
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isProjectFile, parse, type Files } from '@tenfold-gui/core';
+import { isProjectFile, parse, type Files } from '@tenfold-studio/core';
 
 export const root = path.resolve(import.meta.dirname, '..');
 export const TEMPLATE = path.join(root, 'templates/village');

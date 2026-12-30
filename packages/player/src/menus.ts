@@ -1,7 +1,7 @@
 // Los menús del juego: los del motor (`ui/menus`) con los datos del proyecto y la partida. El menú principal muestra las
 // entradas que el proyecto eligió.
-import { STAT_LABELS, type MenuEntryId, type OptionId, type PlayerCmd } from '@tenfold-gui/core';
-import { rankNumber, STATS } from '@tenfold-gui/core/runtime';
+import { STAT_LABELS, type MenuEntryId, type OptionId, type PlayerCmd } from '@tenfold-studio/core';
+import { rankNumber, STATS } from '@tenfold-studio/core/runtime';
 import type { EnemyDef, Effect, StatKey } from 'tenfold-engine/battle/types';
 import { arrivalOf } from 'tenfold-engine/dev/debug';
 import { worldSpots } from 'tenfold-engine/events/worldmap';
@@ -20,7 +20,7 @@ import { loadMenu, saveMenu, type SlotMenuStore } from 'tenfold-engine/ui/menus/
 import { confirmLeave } from 'tenfold-engine/ui/menus/title';
 import { nearestWalkable, revealed, travelMap } from 'tenfold-engine/ui/menus/travel';
 import type Phaser from 'phaser';
-import { idsOf } from '@tenfold-gui/core';
+import { idsOf } from '@tenfold-studio/core';
 import { actorFace, animOf, drawIcon, frameOf } from './art';
 import { cutaway, fight, map, toTitle, ui } from './flow';
 import { pluginMenu } from './plugins';

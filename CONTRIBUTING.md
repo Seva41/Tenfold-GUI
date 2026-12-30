@@ -1,4 +1,4 @@
-# Contributing to Tenfold GUI
+# Contributing to Tenfold Studio
 
 Thanks for your interest! Bug reports, ideas and pull requests are welcome. Issues and pull requests can be written in
 English or Spanish.
@@ -11,8 +11,8 @@ If what you need is missing from the engine itself (a new battle rule, a new eve
 Needs Node 22 or later, on macOS or Windows.
 
 ```bash
-git clone https://github.com/Seva41/Tenfold-GUI.git
-cd Tenfold-GUI
+git clone https://github.com/Seva41/Tenfold-Studio.git
+cd Tenfold-Studio
 npm install
 npx playwright install chromium   # once, for the browser checks
 npm run dev                       # the editor, with hot reload for the interface

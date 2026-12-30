@@ -1,6 +1,6 @@
 // La pantalla de combate, medida como el motor (1152×648) y dibujada con los datos del proyecto. Cada uno se arrastra, o se
 // mueve con las flechas, para decir dónde se para.
-import { BATTLE_H, BATTLE_SCREEN, BATTLE_W, foeScale, l, nameOf, partySpots, type EnemyEntry, type ImageArt, type L } from '@tenfold-gui/core';
+import { BATTLE_H, BATTLE_SCREEN, BATTLE_W, foeScale, l, nameOf, partySpots, type EnemyEntry, type ImageArt, type L } from '@tenfold-studio/core';
 import { useRef, type ReactNode } from 'react';
 import { assetUrl, characterArt } from '../lib/draw';
 import { useStore } from '../lib/store';

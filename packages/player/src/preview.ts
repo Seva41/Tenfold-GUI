@@ -1,7 +1,7 @@
 // Una sola pantalla del juego, para verla al lado del formulario que la cambia. Es el juego de verdad con una partida de
 // muestra: todos en el equipo y algo de cada objeto.
-import type { Preview } from '@tenfold-gui/core';
-import { Save } from '@tenfold-gui/core/save';
+import type { Preview } from '@tenfold-studio/core';
+import { Save } from '@tenfold-studio/core/save';
 import type Phaser from 'phaser';
 import type { MapEntry } from 'tenfold-engine/scenes/map';
 import { shopMenu } from 'tenfold-engine/ui/menus/shop';

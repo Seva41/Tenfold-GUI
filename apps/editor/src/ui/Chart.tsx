@@ -1,6 +1,6 @@
 // Gráficos de una sola serie: una curva y unas barras. Un solo color, líneas finas y el valor exacto al pasar por encima o con
 // las flechas del teclado. Quien no ve el dibujo tiene los mismos números en una tabla.
-import type { L } from '@tenfold-gui/core';
+import type { L } from '@tenfold-studio/core';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useStore } from '../lib/store';
 import { useT } from './bits';

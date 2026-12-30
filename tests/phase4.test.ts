@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   activePlugins, ambientCells, barOf, barOk, chordsOf, copyMap, cutNote, EMPTY_BAR, isStale, KITS, kitOf, loopPoints, makeBundle, newPlugin, notesOf, oggOpus, paint, PLUGIN_ID, pluginField, putNote, renameId, resizeMap, setAmbient, setTileProps, settingValues,
   setWeather, songErrors, songHash, songOf, SONG_TEMPLATES, starterProject, START_TILES as T, validate, type AnyCmd, type GameEvent, type KitId, type PluginManifest, type Project, type SongEntry,
-} from '@tenfold-gui/core';
-import { walkStory } from '@tenfold-gui/core/story';
+} from '@tenfold-studio/core';
+import { walkStory } from '@tenfold-studio/core/story';
 import { village } from './util';
 
 const fresh = () => starterProject('es', 'Prueba');

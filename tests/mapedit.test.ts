@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addLayer, copyMap, createMap, dropTileset, fitBlobs, floodOf, gidOf, inherited, isAbove, layerName, lineOf, lostEvents, mapIds, moveLayer, paint, recutTileset, rectOf, resizeMap, setTileProps, shiftMap,
   sliceSheet, stampCells, starterProject, START_TILES as T, terrainAt, tileOf, tileXY, useTileset, validate, type Blob, type Project,
-} from '@tenfold-gui/core';
+} from '@tenfold-studio/core';
 
 enablePatches(); setAutoFreeze(true);
 const fresh = () => starterProject('es', 'Prueba');

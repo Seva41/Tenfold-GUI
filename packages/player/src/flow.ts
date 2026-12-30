@@ -1,6 +1,6 @@
 // Lo que pasa entre los eventos y las escenas: el puente del motor (`createHost`), los combates, guardar, los comandos que
 // suma el reproductor y volver al título.
-import { foeLabel, setTrial, zoneLevel, type AnyCmd, type PlayerCmd, type Trial } from '@tenfold-gui/core';
+import { foeLabel, setTrial, zoneLevel, type AnyCmd, type PlayerCmd, type Trial } from '@tenfold-studio/core';
 import { Battle, makeEnemy, rankOf, seeded } from 'tenfold-engine/battle/battle';
 import { runGauntlet } from 'tenfold-engine/battle/gauntlet';
 import type { Cmd, CustomCmd } from 'tenfold-engine/events/dsl';
@@ -17,7 +17,7 @@ import { openMenu, saveSlot } from './menus';
 import { pluginCommand } from './plugins';
 import type { MapView } from './scenes/map';
 import type { Ui } from './scenes/ui';
-import { Save } from '@tenfold-gui/core/save';
+import { Save } from '@tenfold-studio/core/save';
 import { session } from './session';
 
 export const ui = () => session().game.scene.getScene('ui') as Ui;

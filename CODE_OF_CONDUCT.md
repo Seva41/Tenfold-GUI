@@ -9,7 +9,7 @@ space.
 ## Reporting
 
 If someone's behavior concerns you, report it privately to the maintainer through
-[GitHub's private reporting](https://github.com/Seva41/Tenfold-GUI/security/advisories/new) or by contacting
+[GitHub's private reporting](https://github.com/Seva41/Tenfold-Studio/security/advisories/new) or by contacting
 [@Seva41](https://github.com/Seva41) on GitHub. Reports are handled confidentially.
 
 Maintainers may remove comments, commits or contributions that break this code, and may block contributors who

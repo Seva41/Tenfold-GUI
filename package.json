@@ -1,5 +1,5 @@
 {
-  "name": "tenfold-gui",
+  "name": "tenfold-studio",
   "version": "0.1.0",
   "license": "MIT",
   "private": true,
@@ -14,8 +14,8 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run build:player && npm run dev -w @tenfold-gui/editor",
-    "build": "npm run build:player && npm run build -w @tenfold-gui/editor",
+    "dev": "npm run build:player && npm run dev -w @tenfold-studio/editor",
+    "build": "npm run build:player && npm run build -w @tenfold-studio/editor",
     "build:player": "vite build packages/player",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -24,7 +24,7 @@
     "check:export": "tsx tools/check-export.ts",
     "dist": "npm run build && tsx tools/dist.ts",
     "check": "npm run typecheck && npm run test",
-    "start": "npm start -w @tenfold-gui/editor"
+    "start": "npm start -w @tenfold-studio/editor"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

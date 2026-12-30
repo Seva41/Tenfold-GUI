@@ -1,12 +1,13 @@
-// El ícono del editor: el logo del motor, en los formatos de cada sistema. Se guarda en el repo (apps/editor/build).
+// El ícono del editor (apps/editor/src/lib/brand.ts) en los formatos de cada sistema, y el logo del README. Se guardan en el repo.
 // Uso: npx tsx tools/make-icon.ts
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { ICON_SIZES, icns, ico } from '../apps/editor/electron/icons';
+import { badge } from '../apps/editor/src/lib/brand';
 import { root } from '../tests/util';
 
-const svg = fs.readFileSync(path.join(root, 'node_modules/tenfold-engine/src/brand/logo.svg')).toString('base64'), out = path.join(root, 'apps/editor/build');
+const svg = Buffer.from(badge()).toString('base64'), out = path.join(root, 'apps/editor/build');
 const browser = await chromium.launch(), page = await browser.newPage();
 /** `margin`: macOS deja aire alrededor de cada ícono; Windows, no. */
 async function render(margin: number) {
@@ -21,4 +22,5 @@ async function render(margin: number) {
 const mac = await render(0.098), win = await render(0);
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'icon.icns'), icns(mac)); fs.writeFileSync(path.join(out, 'icon.ico'), ico(win)); fs.writeFileSync(path.join(out, 'icon.png'), win[512]);
+fs.writeFileSync(path.join(root, 'docs/images/logo.png'), win[256]);
 await browser.close();

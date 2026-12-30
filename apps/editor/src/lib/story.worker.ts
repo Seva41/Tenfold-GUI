@@ -1,6 +1,6 @@
 // «Probar la historia» fuera del hilo de la interfaz. Un pedido nuevo, o `stop`, corta el que está corriendo.
-import type { Project } from '@tenfold-gui/core';
-import { walkStory, type StoryReport, type StoryStep } from '@tenfold-gui/core/story';
+import type { Project } from '@tenfold-studio/core';
+import { walkStory, type StoryReport, type StoryStep } from '@tenfold-studio/core/story';
 
 export type StoryAsk = { id: number; project: Project; maxSteps: number } | { stop: true };
 export type StoryNews = { id: number } & ({ kind: 'step'; step: StoryStep; n: number } | { kind: 'end'; report: StoryReport } | { kind: 'error'; message: string });

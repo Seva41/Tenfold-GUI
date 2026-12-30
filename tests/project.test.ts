@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changes, eachRef, idsOf, migrate, parse, ProjectError, renameId, serialize, starterProject, startTileset, stringify, usesOf, validate, type AnyCmd } from '@tenfold-gui/core';
+import { changes, eachRef, idsOf, migrate, parse, ProjectError, renameId, serialize, starterProject, startTileset, stringify, usesOf, validate, type AnyCmd } from '@tenfold-studio/core';
 import { assetsOf, readFiles, TEMPLATE, village } from './util';
 
 const files = readFiles(TEMPLATE);

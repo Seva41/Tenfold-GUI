@@ -1,6 +1,6 @@
 // Historia: los eventos comunes (listas de comandos que comparten varios eventos) y los interruptores y variables, con cada
 // lugar donde se usan.
-import { COMMON_FIELDS, idsOf, l, renameId, slug, usesOf, type L } from '@tenfold-gui/core';
+import { COMMON_FIELDS, idsOf, l, renameId, slug, usesOf, type L } from '@tenfold-studio/core';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { change, useStore, type StoryTab } from '../lib/store';

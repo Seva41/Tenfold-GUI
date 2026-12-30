@@ -1,5 +1,5 @@
 // Un texto del juego: se escribe con botones para los colores y las teclas, y abajo se ve como saldrá.
-import { l, type L } from '@tenfold-gui/core';
+import { l, type L } from '@tenfold-studio/core';
 import { useRef } from 'react';
 import { parseText, TEXT_COLORS } from 'tenfold-engine/text/markup';
 import { useProject, useT } from './bits';

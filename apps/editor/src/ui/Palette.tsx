@@ -1,5 +1,5 @@
 // Buscar y hacer (Cmd/Ctrl+K): secciones, mapas, eventos, fichas, ajustes y acciones, todo en una lista.
-import { DOC_NAMES, DOCS, l, mapIds, MANIFEST_FIELDS, OPTIONS_FIELDS, type Fields, type ImageArt, type L, type Path, type Project, type RefKind } from '@tenfold-gui/core';
+import { DOC_NAMES, DOCS, l, mapIds, MANIFEST_FIELDS, OPTIONS_FIELDS, type Fields, type ImageArt, type L, type Path, type Project, type RefKind } from '@tenfold-studio/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DOC_LABELS, S, SECTION_TABS, SECTIONS } from '../lib/strings';
 import { closeProject, go, openProject, play, redo, save, setTheme, undo, useStore, type SectionId, type State } from '../lib/store';

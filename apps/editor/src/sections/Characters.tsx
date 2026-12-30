@@ -1,5 +1,5 @@
 // Personajes: quiénes son, cómo crecen (niveles y fórmulas) y con qué dibujos se ven.
-import { ACTOR_FIELDS, actorStats, growthCurve, l, PROGRESSION_FIELDS, STAT_LABELS, type Field, type L } from '@tenfold-gui/core';
+import { ACTOR_FIELDS, actorStats, growthCurve, l, PROGRESSION_FIELDS, STAT_LABELS, type Field, type L } from '@tenfold-studio/core';
 import type { Stats } from 'tenfold-engine/battle/types';
 import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';

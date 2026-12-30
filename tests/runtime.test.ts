@@ -1,10 +1,10 @@
 // Lo que el reproductor arma con los datos: el catálogo del combate, las curvas, los textos y la partida guardada.
 import { expect, it } from 'vitest';
-import { engineTexts, foeLabel, starterProject, validate, type Project } from '@tenfold-gui/core';
-import { buildCatalog, textPatch } from '@tenfold-gui/core/runtime';
+import { engineTexts, foeLabel, starterProject, validate, type Project } from '@tenfold-studio/core';
+import { buildCatalog, textPatch } from '@tenfold-studio/core/runtime';
 import { autoAction } from 'tenfold-engine/battle/auto';
 import { Battle, makeEnemy, runBattle, seeded, setBattleCatalog } from 'tenfold-engine/battle/battle';
-import { Save } from '@tenfold-gui/core/save';
+import { Save } from '@tenfold-studio/core/save';
 import { assetsOf, TEMPLATE, village } from './util';
 
 async function fight(p: Project, enemies: string[], seed: number) {

@@ -1,5 +1,5 @@
 // El simulador, fuera del hilo de la interfaz: pelea de a tandas y avisa cómo va. Un pedido nuevo deja atrás al anterior.
-import { Arena, atLevel, emptyResult, type Project, type Trial, type TrialResult } from '@tenfold-gui/core';
+import { Arena, atLevel, emptyResult, type Project, type Trial, type TrialResult } from '@tenfold-studio/core';
 
 export interface SimAsk { id: number; project: Project; trial: Trial; fights: number; /** Niveles que se comparan, además del que se prueba. */ levels: readonly number[]; each: number }
 export type SimNews = { id: number } & ({ kind: 'result'; result: TrialResult; done: boolean } | { kind: 'level'; level: number; win: number } | { kind: 'end' } | { kind: 'error'; message: string });

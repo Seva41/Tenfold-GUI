@@ -1,5 +1,5 @@
 // El ícono del juego exportado, en cada tamaño que piden Windows y macOS. Uno chico de pixel art se agranda sin suavizar.
-import type { Project } from '@tenfold-gui/core';
+import type { Project } from '@tenfold-studio/core';
 import LOGO from '../../../../node_modules/tenfold-engine/src/brand/logo.svg?url';
 import { ICON_SIZES, type IconSet } from '../../electron/icons';
 import { assetUrl } from './draw';

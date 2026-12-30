@@ -1,6 +1,6 @@
 // Dibuja canciones fuera del hilo de la interfaz: para escucharlas (las muestras) o para guardarlas (un .ogg con Opus). Un
 // pedido para escuchar deja atrás al anterior; los de guardar se hacen todos, en orden.
-import { kitOf, oggOpus, OPUS_RATE, songOf, type OpusPacket, type SongEntry } from '@tenfold-gui/core';
+import { kitOf, oggOpus, OPUS_RATE, songOf, type OpusPacket, type SongEntry } from '@tenfold-studio/core';
 import { render, type Rendered } from 'tenfold-engine/audio/compose';
 
 export interface SongAsk { id: number; name: string; song: SongEntry; file: boolean }

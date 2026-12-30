@@ -1,6 +1,6 @@
 // Plantillas de eventos, copiar y pegar, y las frases con que el editor cuenta lo que hace cada comando.
 import { describe, expect, it } from 'vitest';
-import { COMMANDS, commandsOf, CONDITIONS, copyEvent, Describe, describeCommand, EVENT_TEMPLATES, eachRef, freeCell, newCommand, pasteEvent, placeTemplate, readClip, starterProject, usesOf, validate, type TemplateId } from '@tenfold-gui/core';
+import { COMMANDS, commandsOf, CONDITIONS, copyEvent, Describe, describeCommand, EVENT_TEMPLATES, eachRef, freeCell, newCommand, pasteEvent, placeTemplate, readClip, starterProject, usesOf, validate, type TemplateId } from '@tenfold-studio/core';
 import { village } from './util';
 
 const ids = Object.keys(EVENT_TEMPLATES) as TemplateId[];

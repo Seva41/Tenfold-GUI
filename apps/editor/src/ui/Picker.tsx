@@ -1,5 +1,5 @@
 // Una lista para elegir algo, con búsqueda y teclado: comandos, condiciones, plantillas de eventos…
-import type { L } from '@tenfold-gui/core';
+import type { L } from '@tenfold-studio/core';
 import { useEffect, useRef, useState } from 'react';
 import { S } from '../lib/strings';
 import { plain, score } from '../lib/search';

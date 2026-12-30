@@ -7,7 +7,7 @@ const { CSC_LINK, CSC_NAME, APPLE_API_KEY, APPLE_ID } = process.env, signed = !!
 
 /** @type {import('electron-builder').Configuration} */
 export default {
-  appId: 'games.tenfold.editor', productName: 'Tenfold', copyright: '© 2026 Sebastian Dinator',
+  appId: 'games.tenfold.editor', productName: 'Tenfold Studio', copyright: '© 2026 Sebastian Dinator',
   electronVersion: electron,
   directories: { output: '../../release', buildResources: 'build' },
   // La interfaz y el proceso principal ya están compilados en `dist`; de node_modules solo van las herramientas que corren en la app.
@@ -19,7 +19,7 @@ export default {
   // El proceso que exporta trabaja con otros `.asar`: él y sus módulos van en archivos de verdad.
   asarUnpack: ['node_modules/**', 'dist/export-worker.cjs'],
   electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, onlyLoadAppFromAsar: true, enableEmbeddedAsarIntegrityValidation: true, resetAdHocDarwinSignature: !signed },
-  artifactName: '${productName}-${version}-${os}-${arch}.${ext}',
+  artifactName: 'Tenfold-Studio-${version}-${os}-${arch}.${ext}',
   mac: {
     target: 'dmg', category: 'public.app-category.developer-tools',
     // Sin certificado, `identity: null`: con '-' electron-builder toma cualquiera del llavero que lleve un guion en el nombre. La

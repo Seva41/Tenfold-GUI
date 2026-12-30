@@ -1,7 +1,7 @@
 // Exportar un juego: la misma compilación del reproductor que usa «Jugar», con el proyecto adentro. La web es una carpeta que se
 // sube tal cual; las apps de escritorio llevan esa carpeta en la plantilla de escritorio del motor. Corre en un proceso aparte
 // (`export-worker.ts`) y no importa Electron: también se prueba en Node. No escribe nada en el proyecto.
-import { activePlugins, bundleId, dataFolder, DESKTOP_TEXT, fileName, gamePage, numericVersion, windowSize, type ExportTarget, type Lang, type Project } from '@tenfold-gui/core';
+import { activePlugins, bundleId, dataFolder, DESKTOP_TEXT, fileName, gamePage, numericVersion, windowSize, type ExportTarget, type Lang, type Project } from '@tenfold-studio/core';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

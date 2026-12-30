@@ -1,5 +1,5 @@
 // Los dibujos con nombre: personajes de las hojas, caras y íconos. Aquí se trae una hoja, se corta y se corrige lo que quedó mal.
-import { addArt, battleIcons, CHARACTER_FIELDS, goodId, GRAPHICS_FIELDS, idsOf, IMAGE_FIELDS, l, renameId, sliceArt, slug, usesOf, type CharacterArt, type ImageArt, type L, type Path } from '@tenfold-gui/core';
+import { addArt, battleIcons, CHARACTER_FIELDS, goodId, GRAPHICS_FIELDS, idsOf, IMAGE_FIELDS, l, renameId, sliceArt, slug, usesOf, type CharacterArt, type ImageArt, type L, type Path } from '@tenfold-studio/core';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { characterArt } from '../lib/draw';

@@ -1,4 +1,4 @@
-# Tenfold GUI guide
+# Tenfold Studio guide
 
 **Making a game**
 

@@ -1,5 +1,5 @@
 // El mapa: la escena del motor con los mapas, los eventos y las opciones del proyecto.
-import type { GameEvent, PlayerCmd, PluginCmd } from '@tenfold-gui/core';
+import type { GameEvent, PlayerCmd, PluginCmd } from '@tenfold-studio/core';
 import Phaser from 'phaser';
 import type { Cmd, Dir, EffectCmd, MapEvent } from 'tenfold-engine/events/dsl';
 import type { ActionInput, DefaultAction } from 'tenfold-engine/input/actions';

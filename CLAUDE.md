@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Editor visual para juegos de Tenfold Engine (Electron, React, TypeScript). El código y sus comentarios van en español; la
+Tenfold Studio: editor visual para juegos de Tenfold Engine (Electron, React, TypeScript). El código y sus comentarios van en español; la
 documentación (`README.md`, `docs/`, `CHANGELOG.md`) va en inglés. Presentación en `README.md`, guía por tema en `docs/` (índice en
 `docs/README.md`) y cambios por versión en `CHANGELOG.md`: lo que cambia para quien usa el editor se anota ahí y en su guía. Las
 imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando cambie la interfaz.
@@ -62,6 +62,9 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
   cámara alejada. Las caras e íconos de un menú se dibujan en esa misma escena.
 - Estilo de la interfaz: marco gris, hoja blanca, sin sombras en reposo; el color es de los dibujos del juego y el acento marca
   lo elegido. Variables en `styles.css` con `light-dark()`: no hay reglas aparte para el tema oscuro.
+- La marca está en `apps/editor/src/lib/brand.ts` (nombre y puntero plegado); después de tocarla, `npx tsx tools/make-icon.ts` y
+  `npx tsx tools/readme-shots.ts`. El juego exportado sin ícono propio lleva el del motor, no el del editor. La carpeta de datos se
+  llama `Tenfold` a propósito (`electron/main.ts`): si siguiera al nombre de la app se perderían los recientes y la recuperación.
 - `templates/village` se genera: `npx tsx tools/make-templates.ts`. No editarla a mano.
 - Verificar: `npm run check`; después de tocar el reproductor, `npm run check:player`; después de tocar la app, `npm run build &&
   npm run check:editor` (acepta un escenario: `npx tsx tools/check-editor.ts <carpeta> making`). Mirar las capturas.

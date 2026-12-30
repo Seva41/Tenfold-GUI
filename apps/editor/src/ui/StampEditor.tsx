@@ -1,5 +1,5 @@
 // Un dibujo de píxeles hecho a mano: filas de letras y a qué color corresponde cada una. El punto es transparente.
-import { l, type CutawayShape } from '@tenfold-gui/core';
+import { l, type CutawayShape } from '@tenfold-studio/core';
 import { Eraser, Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { S } from '../lib/strings';

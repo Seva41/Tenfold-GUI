@@ -1,5 +1,5 @@
 // La hoja de un tileset, para elegir tiles arrastrando: en la paleta de pintar, al elegir un gráfico y en su propio editor.
-import { tileXY, type TileProps } from '@tenfold-gui/core';
+import { tileXY, type TileProps } from '@tenfold-studio/core';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { imageNow } from '../lib/draw';
 import { useStore } from '../lib/store';

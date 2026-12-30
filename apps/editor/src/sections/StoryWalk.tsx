@@ -1,6 +1,6 @@
 // «Probar la historia»: un recorrido automático que juega sin gráficos, gana los combates y dice hasta dónde se puede llegar.
-import { l, mapIds, type L } from '@tenfold-gui/core';
-import type { StoryReport, StoryStep } from '@tenfold-gui/core/story';
+import { l, mapIds, type L } from '@tenfold-studio/core';
+import type { StoryReport, StoryStep } from '@tenfold-studio/core/story';
 import { ChevronRight, Footprints, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { StoryAsk, StoryNews } from '../lib/story.worker';

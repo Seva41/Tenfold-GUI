@@ -1,7 +1,7 @@
 // Los plugins de un proyecto en el disco: leerlos, crearlos y compilarlos. Compilar no corre nada: el código sale de aquí
 // como texto y solo se ejecuta en la ventana del juego. Un plugin puede importar sus propios archivos, Phaser y el motor;
 // todo lo demás (el disco, otra carpeta, un paquete de npm) se rechaza con un mensaje que dice qué línea es.
-import { PLUGIN_ID, PLUGIN_TYPES_FILE, type PluginManifest } from '@tenfold-gui/core';
+import { PLUGIN_ID, PLUGIN_TYPES_FILE, type PluginManifest } from '@tenfold-studio/core';
 import { build, type BuildFailure, type Plugin } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';

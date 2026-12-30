@@ -101,7 +101,7 @@ jobs:
       # El editor tal como queda instalado: exporta un juego y lo juega.
       - name: Export from the packaged app
         shell: bash
-        run: npx tsx tools/check-export.ts editor-shots/export "$([ "$RUNNER_OS" = macOS ] && echo release/mac-arm64/Tenfold.app/Contents/MacOS/Tenfold || echo release/win-unpacked/Tenfold.exe)"
+        run: npx tsx tools/check-export.ts editor-shots/export "$([ "$RUNNER_OS" = macOS ] && echo 'release/mac-arm64/Tenfold Studio.app/Contents/MacOS/Tenfold Studio' || echo 'release/win-unpacked/Tenfold Studio.exe')"
       - name: Use the editor
         if: ${{ !cancelled() }}
         shell: bash
@@ -151,4 +151,4 @@ jobs:
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" installers/* --draft --title "Tenfold GUI ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" installers/* --draft --title "Tenfold Studio ${GITHUB_REF_NAME#v}" --notes-file notes.md

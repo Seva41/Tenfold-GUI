@@ -1,6 +1,6 @@
 // Lo que comparten las escenas mientras se juega: el proyecto, la partida, los ajustes del jugador, el sonido y las ranuras.
-import { type Bundle, type Project } from '@tenfold-gui/core';
-import { buildCatalog, textPatch } from '@tenfold-gui/core/runtime';
+import { type Bundle, type Project } from '@tenfold-studio/core';
+import { buildCatalog, textPatch } from '@tenfold-studio/core/runtime';
 import type Phaser from 'phaser';
 import { SoundEngine } from 'tenfold-engine/audio/sound';
 import { seeded, setBattleCatalog } from 'tenfold-engine/battle/battle';
@@ -10,7 +10,7 @@ import { createSettings, type Settings } from 'tenfold-engine/platform/settings'
 import { bool, int, isRecord, oneOf } from 'tenfold-engine/save/sanitize';
 import { createSaveSlots, dirtyTracker, type SaveSlots } from 'tenfold-engine/save/slots';
 import { setLocale } from 'tenfold-engine/text/locale';
-import { Save, type SaveData } from '@tenfold-gui/core/save';
+import { Save, type SaveData } from '@tenfold-studio/core/save';
 import { texts, type Text } from './text';
 
 /** Carpeta del proyecto, vista desde la página: igual en el editor, en la web y en la app de escritorio. */

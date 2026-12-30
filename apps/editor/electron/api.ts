@@ -1,5 +1,5 @@
 // Lo que la ventana del editor le puede pedir al proceso principal: el contrato que comparten `main`, `preload` y la interfaz.
-import type { ExportTarget, Files, ImportedMap, Lang } from '@tenfold-gui/core';
+import type { ExportTarget, Files, ImportedMap, Lang } from '@tenfold-studio/core';
 import type { ExportDone, ExportProgress } from './export';
 import type { IconSet } from './icons';
 import type { SaveRequest, SaveResult } from './project-fs';

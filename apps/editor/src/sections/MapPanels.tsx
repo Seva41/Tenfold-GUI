@@ -1,5 +1,5 @@
 // Los paneles del mapa: sus datos, una casilla vacía, las capas y los tiles para pintar, por dónde se pasa y las zonas.
-import { addLayer, AMBIENT_KINDS, AMBIENTS, setWeather, WEATHERS, type AmbientKind, dropTileset, EVENT_TEMPLATES, inherited, isAbove, l, layerName, META_FIELDS, moveLayer, removeLayer, setAbove, type L, type TemplateId } from '@tenfold-gui/core';
+import { addLayer, AMBIENT_KINDS, AMBIENTS, setWeather, WEATHERS, type AmbientKind, dropTileset, EVENT_TEMPLATES, inherited, isAbove, l, layerName, META_FIELDS, moveLayer, removeLayer, setAbove, type L, type TemplateId } from '@tenfold-studio/core';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Flag, Play, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { blobsOf, imageNow } from '../lib/draw';

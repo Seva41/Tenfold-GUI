@@ -1,5 +1,5 @@
 // Los efectos de una habilidad u objeto, uno por fila, y lo que un personaje aprende con los niveles.
-import { Describe, EFFECT_GROUPS, EFFECTS, idsOf, initFields, l, type L, type Path, type Variant } from '@tenfold-gui/core';
+import { Describe, EFFECT_GROUPS, EFFECTS, idsOf, initFields, l, type L, type Path, type Variant } from '@tenfold-studio/core';
 import type { Effect } from 'tenfold-engine/battle/types';
 import { Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';

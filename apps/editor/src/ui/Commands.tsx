@@ -1,6 +1,6 @@
 // Los lenguajes del motor en la pantalla: listas de comandos con sus ramas, condiciones, rutas y a quién se dirigen. Cada fila
 // cuenta en una línea lo que hace y al abrirla muestra sus campos, que salen de su descriptor.
-import { COMMAND_GROUPS, commandsOf, CONDITIONS, copyCommands, Describe, l, newCommand, readClip, ROUTE_STEPS, type AnyCmd, type Field, type L, type Path, type Variant } from '@tenfold-gui/core';
+import { COMMAND_GROUPS, commandsOf, CONDITIONS, copyCommands, Describe, l, newCommand, readClip, ROUTE_STEPS, type AnyCmd, type Field, type L, type Path, type Variant } from '@tenfold-studio/core';
 import type { RouteStep } from 'tenfold-engine/events/dsl';
 import { ArrowDown, ArrowUp, Copy, MousePointerClick, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';

@@ -1,6 +1,6 @@
 {
-  "name": "@tenfold-gui/editor",
-  "productName": "Tenfold",
+  "name": "@tenfold-studio/editor",
+  "productName": "Tenfold Studio",
   "version": "0.1.0",
   "license": "MIT",
   "description": "Visual editor for Tenfold Engine games",
@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@fontsource-variable/ibm-plex-sans": "^6.0.1",
-    "@tenfold-gui/core": "*",
+    "@tenfold-studio/core": "*",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

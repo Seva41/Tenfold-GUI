@@ -1,5 +1,5 @@
 // Dónde se usa algo, con un clic para ir a cada lugar.
-import { Describe, DOCS, l, usesOf, type DocName, type L, type Path, type RefKind } from '@tenfold-gui/core';
+import { Describe, DOCS, l, usesOf, type DocName, type L, type Path, type RefKind } from '@tenfold-studio/core';
 import { useMemo } from 'react';
 import { DOC_LABELS } from '../lib/strings';
 import { useStore } from '../lib/store';

@@ -1,6 +1,6 @@
 // Los plugins del proyecto. El editor los compila a un módulo cada uno; aquí se cargan (solo si hay), se les da la API de
 // `plugin-api.d.ts` y se juntan sus comandos y sus cambios a las escenas. Un plugin que falla se avisa y no detiene el juego.
-import { activePlugins, settingValues, type AnyCmd } from '@tenfold-gui/core';
+import { activePlugins, settingValues, type AnyCmd } from '@tenfold-studio/core';
 import type { CustomCmd } from 'tenfold-engine/events/dsl';
 import type { Ctx } from 'tenfold-engine/events/interp';
 import type Phaser from 'phaser';

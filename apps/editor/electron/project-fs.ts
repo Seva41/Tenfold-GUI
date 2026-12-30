@@ -1,6 +1,6 @@
 // La carpeta de un proyecto en el disco. Todo lo que el editor lee o escribe pasa por aquí, y nada sale de esa carpeta: ni
 // con `..`, ni con una ruta absoluta, ni siguiendo un enlace que apunte afuera. Sin Electron, para poder probarlo solo.
-import { isProjectFile, MANIFEST_FILE, type Files } from '@tenfold-gui/core';
+import { isProjectFile, MANIFEST_FILE, type Files } from '@tenfold-studio/core';
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -15,7 +15,7 @@ function project(): Plugin {
         void (async () => {
           const url = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname).slice(1);
           if (url === 'bundle.json') {
-            const { isProjectFile, makeBundle, parse } = await server.ssrLoadModule('@tenfold-gui/core') as typeof import('@tenfold-gui/core'), files: Record<string, string> = {};
+            const { isProjectFile, makeBundle, parse } = await server.ssrLoadModule('@tenfold-studio/core') as typeof import('@tenfold-studio/core'), files: Record<string, string> = {};
             for (const f of fs.readdirSync(root, { recursive: true, encoding: 'utf8' })) { const p = f.split(path.sep).join('/'); if (isProjectFile(p)) files[p] = fs.readFileSync(path.join(root, f), 'utf8'); }
             res.setHeader('content-type', 'application/json');
             res.end(makeBundle(parse(files), { dev: true }));

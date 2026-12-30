@@ -14,8 +14,8 @@ plugins. Settings are in `apps/editor/electron-builder.config.mjs`, and the icon
 ## Checking a build
 
 ```sh
-npx tsx tools/check-export.ts shots release/mac-arm64/Tenfold.app/Contents/MacOS/Tenfold
-npx tsx tools/check-export.ts shots release/win-unpacked/Tenfold.exe
+npx tsx tools/check-export.ts shots "release/mac-arm64/Tenfold Studio.app/Contents/MacOS/Tenfold Studio"
+npx tsx tools/check-export.ts shots "release/win-unpacked/Tenfold Studio.exe"
 ```
 
 Drives the packaged app: compiles a plugin, exports the village for every target this system can make, and plays the web build

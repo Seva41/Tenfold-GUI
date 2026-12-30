@@ -1,6 +1,6 @@
 // El mapa sobre el que se trabaja: se pinta, se marca por dónde se pasa, se ponen eventos y se dibujan rutas. Solo se dibuja
 // lo que se ve, así que da igual lo grande que sea. La vista (dónde y a qué zoom) se recuerda por mapa.
-import { ambientCells, AMBIENTS, copyEvent, Describe, fitBlobs, floodOf, gidOf, setAmbient, isAbove, l, lineOf, paint, readClip, rectOf, stampCells, terrainAt, tileOf, useTileset, type Cell, type L, type MapDoc, type Path, type Project } from '@tenfold-gui/core';
+import { ambientCells, AMBIENTS, copyEvent, Describe, fitBlobs, floodOf, gidOf, setAmbient, isAbove, l, lineOf, paint, readClip, rectOf, stampCells, terrainAt, tileOf, useTileset, type Cell, type L, type MapDoc, type Path, type Project } from '@tenfold-studio/core';
 import type { Dir, RouteStep } from 'tenfold-engine/events/dsl';
 import { edgeBlocked, DELTA } from 'tenfold-engine/map/grid';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';

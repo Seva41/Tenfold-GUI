@@ -10,7 +10,7 @@ import { credits, tryBattle, ui } from '../flow';
 import { options, pickSlot } from '../menus';
 import { runPreview } from '../preview';
 import { fail } from '../problem';
-import { Save } from '@tenfold-gui/core/save';
+import { Save } from '@tenfold-studio/core/save';
 import { AUTO_SLOT, session } from '../session';
 
 const color = (css: string | undefined, or = '#000000') => Phaser.Display.Color.HexStringToColor(css || or).color;

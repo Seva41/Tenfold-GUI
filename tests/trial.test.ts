@@ -1,6 +1,6 @@
 // El simulador de balance: tiene que pelear igual que el juego.
 import { expect, it } from 'vitest';
-import { Arena, atLevel, autoItems, emptyResult, homeOfTroop, levelsAround, runTrial, starterProject, verdict, type Trial } from '@tenfold-gui/core';
+import { Arena, atLevel, autoItems, emptyResult, homeOfTroop, levelsAround, runTrial, starterProject, verdict, type Trial } from '@tenfold-studio/core';
 import { village } from './util';
 
 const trial = (o: Partial<Trial> = {}): Trial => ({ troops: ['slimes'], party: [{ id: 'ana', level: 1 }, { id: 'leo', level: 1 }], items: { potion: 3 }, map: 1, ...o });

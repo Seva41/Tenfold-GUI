@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/logo.png" alt="Tenfold logo: a fan with ten folds" width="128" height="128">
+  <img src="docs/images/logo.png" alt="Tenfold Studio logo: a pointer made of folded paper" width="128" height="128">
 </p>
 
-<h1 align="center">Tenfold GUI</h1>
+<h1 align="center">Tenfold Studio</h1>
 
 <p align="center">
   <strong>A visual editor for 2D turn-based RPGs, for macOS and Windows.</strong><br>
@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6feb"></a>
-  <a href="https://github.com/Seva41/Tenfold-GUI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Seva41/Tenfold-GUI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Seva41/Tenfold-Studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Seva41/Tenfold-Studio/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/tenfold-engine"><img alt="Tenfold Engine 0.16" src="https://img.shields.io/badge/Tenfold_Engine-0.16-e8803a"></a>
   <img alt="macOS and Windows" src="https://img.shields.io/badge/macOS_%C2%B7_Windows-555555">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
@@ -36,11 +36,11 @@
 
 ---
 
-Tenfold GUI covers everything the engine offers and keeps it approachable: common fields first, the rest under *Advanced*,
+Tenfold Studio covers everything the engine offers and keeps it approachable: common fields first, the rest under *Advanced*,
 and a search that reaches anything. What you see while you edit is the engine itself, not an imitation.
 
 > [!NOTE]
-> Tenfold GUI is under active development (0.x) and has no public release yet: for now you run it from source, or
+> Tenfold Studio is under active development (0.x) and has no public release yet: for now you run it from source, or
 > [build an installer](docs/releasing.md). Changes are in the [CHANGELOG](CHANGELOG.md).
 >
 > The editor is in English and Spanish. Source comments are in Spanish.
@@ -99,8 +99,8 @@ and a search that reaches anything. What you see while you edit is the engine it
 Needs [Node](https://nodejs.org) 22 or later.
 
 ```bash
-git clone https://github.com/Seva41/Tenfold-GUI.git
-cd Tenfold-GUI
+git clone https://github.com/Seva41/Tenfold-Studio.git
+cd Tenfold-Studio
 npm install
 npm run build   # the player and the app
 npm start       # opens the editor

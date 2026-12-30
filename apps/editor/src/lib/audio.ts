@@ -1,5 +1,5 @@
 // Lo que suena en el editor: un solo sonido a la vez, sea un archivo del proyecto o una canción recién dibujada.
-import { OPUS_RATE } from '@tenfold-gui/core';
+import { OPUS_RATE } from '@tenfold-studio/core';
 import { create } from 'zustand';
 import { assetUrl } from './draw';
 import type { SongMade } from './song.worker';

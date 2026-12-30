@@ -1,5 +1,5 @@
 // El resumen: los mapas del juego dibujados, quiénes salen y cuánto hay de cada cosa. Es lo primero que se ve al abrir.
-import { l, mapIds, type DocName } from '@tenfold-gui/core';
+import { l, mapIds, type DocName } from '@tenfold-studio/core';
 import { DOC_LABELS, SECTIONS } from '../lib/strings';
 import { go, useStore, type SectionId } from '../lib/store';
 import { nameOf } from '../lib/values';

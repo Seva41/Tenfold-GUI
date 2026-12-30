@@ -1,6 +1,6 @@
 // Arranca el juego: lee el proyecto (`project/bundle.json`), arma las escenas y las muestra. Con `?seed=N` los combates
 // salen siempre iguales y con `?size=1280x720` el juego se arma a esa resolución.
-import { BUNDLE_FILE, type Bundle } from '@tenfold-gui/core';
+import { BUNDLE_FILE, type Bundle } from '@tenfold-studio/core';
 import Phaser from 'phaser';
 import 'tenfold-engine/render/graphics';
 import 'tenfold-engine/input/gamepad';

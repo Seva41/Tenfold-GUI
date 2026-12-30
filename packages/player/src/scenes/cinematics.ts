@@ -1,6 +1,6 @@
 // Las cinemáticas del proyecto: los mismos mapas y personajes que el juego, sin jugador.
-import type { CutawayCue, GameEvent } from '@tenfold-gui/core';
-import { cutawayArt } from '@tenfold-gui/core/cutaway';
+import type { CutawayCue, GameEvent } from '@tenfold-studio/core';
+import { cutawayArt } from '@tenfold-studio/core/cutaway';
 import Phaser from 'phaser';
 import type { MapEvent } from 'tenfold-engine/events/dsl';
 import { CutawayScene, type Cutaway } from 'tenfold-engine/scenes/cutaway';

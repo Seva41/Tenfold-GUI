@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { newPlugin } from '@tenfold-gui/core';
+import { newPlugin } from '@tenfold-studio/core';
 import { compilePlugin, createPlugin, importPlugin, pluginFiles, writePlugin } from '../apps/editor/electron/plugins';
 import { ProjectFolder } from '../apps/editor/electron/project-fs';
 import { TEMPLATE } from './util';

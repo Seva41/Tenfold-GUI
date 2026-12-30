@@ -1,5 +1,5 @@
 // Un evento abierto: su nombre, sus páginas y lo que hace cada una.
-import { l, newPage, PAGE_FIELDS, type GameEvent, type L } from '@tenfold-gui/core';
+import { l, newPage, PAGE_FIELDS, type GameEvent, type L } from '@tenfold-studio/core';
 import { ArrowLeft, ArrowRight, Copy, Play, Plus, Trash2 } from 'lucide-react';
 import { change } from '../lib/store';
 import { put } from '../lib/values';

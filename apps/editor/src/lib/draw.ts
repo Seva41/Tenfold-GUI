@@ -1,6 +1,6 @@
 // Dibuja mapas y personajes en un canvas a partir de los datos del proyecto, sin Phaser: para el editor de mapas, las
 // miniaturas y las listas.
-import { BLOB_COLS, BLOB_ROWS, cleanGid, isAbove, tileXY, type Blob as Autotile, type GameEvent, type ImageArt, type Project, type TiledLayer, type TiledMap, type TilesetEntry } from '@tenfold-gui/core';
+import { BLOB_COLS, BLOB_ROWS, cleanGid, isAbove, tileXY, type Blob as Autotile, type GameEvent, type ImageArt, type Project, type TiledLayer, type TiledMap, type TilesetEntry } from '@tenfold-studio/core';
 import { readTemplate } from 'tenfold-engine/dev/autotile';
 import type { Graphic } from 'tenfold-engine/events/dsl';
 

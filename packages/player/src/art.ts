@@ -1,6 +1,6 @@
 // El arte de un proyecto en texturas de Phaser: cada imagen se carga una vez y se usa por partes. Los personajes de todas
 // las hojas se juntan en una sola textura, que es lo que pide el motor: un número de fila por personaje.
-import type { CharacterArt, ImageArt, Project } from '@tenfold-gui/core';
+import type { CharacterArt, ImageArt, Project } from '@tenfold-studio/core';
 import type Phaser from 'phaser';
 import { DEFAULT_LAYOUT, type SpriteLayout } from 'tenfold-engine/map/actor';
 import { assetUrl, session } from './session';

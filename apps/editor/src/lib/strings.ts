@@ -1,10 +1,10 @@
 // Los textos propios del editor, en sus dos idiomas. Los de cada campo y comando están en sus descriptores (`core`).
-import { l, type DocName, type L } from '@tenfold-gui/core';
+import { l, type DocName, type L } from '@tenfold-studio/core';
 import type { InterfaceTab, SectionId, SettingsTab, SoundTab, StoryTab } from './store';
 
 export const S = {
   projectError: {
-    missing: (f: string) => l(`En esa carpeta falta «${f}»: no es un proyecto de Tenfold o está incompleto.`, `“${f}” is missing from that folder: it isn’t a Tenfold project, or it’s incomplete.`),
+    missing: (f: string) => l(`En esa carpeta falta «${f}»: no es un proyecto de Tenfold Studio o está incompleto.`, `“${f}” is missing from that folder: it isn’t a Tenfold Studio project, or it’s incomplete.`),
     json: (f: string) => l(`No se puede leer «${f}»: el JSON tiene un error.`, `“${f}” can’t be read: its JSON has an error.`),
     newer: (_: string) => l('Este proyecto se hizo con una versión más nueva del editor.', 'This project was made with a newer version of the editor.'),
   },

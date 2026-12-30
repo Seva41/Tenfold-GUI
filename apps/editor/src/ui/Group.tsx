@@ -1,5 +1,5 @@
 // Un tema de una página de ajustes: su nombre y para qué sirve a la izquierda, y sus campos al lado.
-import type { L } from '@tenfold-gui/core';
+import type { L } from '@tenfold-studio/core';
 import type { ReactNode } from 'react';
 import { useT } from './bits';
 

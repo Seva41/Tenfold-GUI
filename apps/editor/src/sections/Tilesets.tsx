@@ -1,5 +1,5 @@
 // Tilesets: cada hoja con lo que hereda una casilla al pintar con sus tiles, y sus pinceles automáticos.
-import { AMBIENT_KINDS, AMBIENTS, BLOB_COLS, BLOB_ROWS, l, mapIds, recutTileset, setTileProps, sliceSheet, slug, type L, type TileProps, type TilesetEntry } from '@tenfold-gui/core';
+import { AMBIENT_KINDS, AMBIENTS, BLOB_COLS, BLOB_ROWS, l, mapIds, recutTileset, setTileProps, sliceSheet, slug, type L, type TileProps, type TilesetEntry } from '@tenfold-studio/core';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { loadImage } from '../lib/draw';

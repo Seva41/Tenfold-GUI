@@ -1,6 +1,6 @@
 // Elegir una imagen del proyecto o una parte de ella: se arrastra sobre la hoja, con una cuadrícula que ayuda a no fallar por un
 // píxel. Con varios cuadros, muestra la animación andando.
-import { l, type ImageArt, type L, type Path } from '@tenfold-gui/core';
+import { l, type ImageArt, type L, type Path } from '@tenfold-studio/core';
 import { ImagePlus } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { loadImage } from '../lib/draw';

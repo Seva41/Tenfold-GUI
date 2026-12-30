@@ -1,6 +1,6 @@
 // Traer archivos de afuera al proyecto: se copian a `assets/` y desde ahí se usan. Los elige la persona en una ventana del
 // sistema; un mapa de Tiled puede nombrar además su tileset y su imagen, que se buscan al lado. Sin Electron, para probarlo.
-import { importTiled, readTiled, TiledError, l, type ImportedMap } from '@tenfold-gui/core';
+import { importTiled, readTiled, TiledError, l, type ImportedMap } from '@tenfold-studio/core';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';

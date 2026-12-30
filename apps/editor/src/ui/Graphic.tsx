@@ -1,5 +1,5 @@
 // Elegir cómo se ve un evento: nada, un personaje de las hojas del proyecto o un tile del mapa. Una hoja nueva se trae de aquí.
-import { gidOf, l, slug, tileOf, useTileset, type CharacterArt, type L, type Path } from '@tenfold-gui/core';
+import { gidOf, l, slug, tileOf, useTileset, type CharacterArt, type L, type Path } from '@tenfold-studio/core';
 import type { Dir, Graphic } from 'tenfold-engine/events/dsl';
 import { ImagePlus } from 'lucide-react';
 import { useState } from 'react';

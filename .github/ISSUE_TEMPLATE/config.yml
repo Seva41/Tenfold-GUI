@@ -1,11 +1,11 @@
 blank_issues_enabled: true
 contact_links:
   - name: Guide
-    url: https://github.com/Seva41/Tenfold-GUI/blob/main/docs/README.md
+    url: https://github.com/Seva41/Tenfold-Studio/blob/main/docs/README.md
     about: How to use the editor, by topic.
   - name: Tenfold Engine
     url: https://github.com/Seva41/tenfold/issues
     about: Problems and ideas about the engine itself, outside the editor.
   - name: Security vulnerability
-    url: https://github.com/Seva41/Tenfold-GUI/security/advisories/new
+    url: https://github.com/Seva41/Tenfold-Studio/security/advisories/new
     about: Report it privately, not as an issue.

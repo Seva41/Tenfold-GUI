@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { ACTIONS, keyName, keysOf, KEY_CODES, LOOKS, renameId, SOUND_NAMES, starterProject, validate } from '@tenfold-gui/core';
+import { ACTIONS, keyName, keysOf, KEY_CODES, LOOKS, renameId, SOUND_NAMES, starterProject, validate } from '@tenfold-studio/core';
 import { root } from './util';
 
 const sources = (dir: string) => fs.readdirSync(path.join(root, dir), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).map(f => fs.readFileSync(path.join(root, dir, f), 'utf8')).join('\n');

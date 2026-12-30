@@ -1,5 +1,5 @@
 // Con qué se prueba un combate si nadie lo dice: el equipo del comienzo, al nivel que toca, en el mapa donde sale el grupo.
-import { homeOfTroop, zoneLevel, type Project, type Trial } from '@tenfold-gui/core';
+import { homeOfTroop, zoneLevel, type Project, type Trial } from '@tenfold-studio/core';
 import { playTrial } from './store';
 
 /** El nivel que pide un grupo: el de sus jefes, o el de los enemigos de su mapa. */

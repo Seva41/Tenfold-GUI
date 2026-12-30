@@ -1,5 +1,5 @@
 // La ventana: barra de arriba, secciones a la izquierda, la hoja de trabajo y los problemas abajo.
-import { l, type DocName, type L, type Problem } from '@tenfold-gui/core';
+import { l, type DocName, type L, type Problem } from '@tenfold-studio/core';
 import { ChevronDown, ChevronUp, Package, Play, Redo2, Save, Search, Undo2 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { api } from './lib/api';

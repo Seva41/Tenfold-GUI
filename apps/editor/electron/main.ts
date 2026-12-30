@@ -1,7 +1,7 @@
 // El proceso principal: la ventana del editor, la del juego, los menús y el disco. La interfaz no toca archivos: los pide por
 // los canales de `api.ts`, y solo de la carpeta abierta.
 import './esbuild-path';
-import { activePlugins, emptyProject, EXPORT_TARGETS, MANIFEST_FILE, PLUGIN_ID, type Project, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-gui/core';
+import { activePlugins, emptyProject, EXPORT_TARGETS, MANIFEST_FILE, PLUGIN_ID, type Project, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-studio/core';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol, screen, session, shell, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -18,8 +18,10 @@ import { EDITOR, editorHandler, GAME, gameHandler, previewHandler } from './prot
 const DEV = app.isPackaged ? undefined : process.env.TENFOLD_DEV_URL;
 /** Las pruebas responden solas los cuadros del sistema; con la app instalada hay que pedirlo a propósito. */
 const TESTING = !app.isPackaged || process.env.TENFOLD_TEST === '1';
-// Las pruebas usan su propia carpeta de datos, para no tocar los recientes de verdad.
+// La carpeta de datos no sigue al nombre de la app: con otra se perderían los recientes y lo que quedó por recuperar. Las
+// pruebas usan la suya, para no tocar los de verdad: por variable o, con la app instalada, con `--user-data-dir`.
 if (!app.isPackaged && process.env.TENFOLD_USER_DATA) app.setPath('userData', process.env.TENFOLD_USER_DATA);
+else if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'Tenfold'));
 const here = import.meta.dirname ?? __dirname;
 const resource = (name: string, dev: string) => (app.isPackaged ? path.join(process.resourcesPath, name) : path.resolve(here, dev));
 const PLAYER = resource('player', '../../../packages/player/dist'), TEMPLATES = resource('templates', '../../../templates'), DESKTOP = resource('desktop', '../../../node_modules/tenfold-engine/desktop'), LICENSES = resource('licenses.txt', 'licenses.txt'), DIST = path.join(here, 'renderer');
@@ -114,7 +116,7 @@ const GROUND = () => (nativeTheme.shouldUseDarkColors ? '#17191c' : '#eef1f4');
 function openEditor() {
   const area = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
-    width: Math.min(1440, area.width), height: Math.min(900, area.height), minWidth: 960, minHeight: 600, show: false, title: 'Tenfold', backgroundColor: GROUND(),
+    width: Math.min(1440, area.width), height: Math.min(900, area.height), minWidth: 960, minHeight: 600, show: false, title: 'Tenfold Studio', backgroundColor: GROUND(),
     titleBarStyle: 'hidden', ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 16, y: 16 } } : { titleBarOverlay: overlay() }),
     webPreferences: { preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
@@ -147,7 +149,7 @@ function openGame() {
   if (game) { void game.loadURL(`${GAME}://play/`); game.focus(); return; }
   const area = screen.getPrimaryDisplay().workAreaSize, fit = Math.min(1, (area.width - 80) / width, (area.height - 80) / height);
   const w = game = new BrowserWindow({
-    width: Math.round(width * fit), height: Math.round(height * fit), useContentSize: true, title: state.name ?? 'Tenfold', backgroundColor: '#000000', autoHideMenuBar: true,
+    width: Math.round(width * fit), height: Math.round(height * fit), useContentSize: true, title: state.name ?? 'Tenfold Studio', backgroundColor: '#000000', autoHideMenuBar: true,
     webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
   });
   fence(w.webContents, `${GAME}://play/`);
@@ -163,7 +165,7 @@ function buildMenu() {
   const mac = process.platform === 'darwin', open = !!state.name;
   const item = (label: string, c: MenuCommand, accelerator?: string, enabled = true): MenuItemConstructorOptions => ({ label, accelerator, enabled, click: () => { command(c); } });
   const menu: MenuItemConstructorOptions[] = [
-    ...(mac ? [{ label: 'Tenfold', submenu: [{ role: 'about' }, { type: 'separator' }, item(t('Ajustes…', 'Settings…'), 'settings', 'Cmd+,', open), { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] } as MenuItemConstructorOptions] : []),
+    ...(mac ? [{ label: 'Tenfold Studio', submenu: [{ role: 'about' }, { type: 'separator' }, item(t('Ajustes…', 'Settings…'), 'settings', 'Cmd+,', open), { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] } as MenuItemConstructorOptions] : []),
     { label: t('Archivo', 'File'), submenu: [
       item(t('Proyecto nuevo…', 'New project…'), 'new', 'CmdOrCtrl+N'), item(t('Abrir…', 'Open…'), 'open', 'CmdOrCtrl+O'), item(t('Abrir el ejemplo…', 'Open the example…'), 'example'), { type: 'separator' },
       item(t('Guardar', 'Save'), 'save', 'CmdOrCtrl+S', open), item(t('Cerrar proyecto', 'Close project'), 'close-project', undefined, open), ...(mac ? [] : [{ type: 'separator' }, item(t('Ajustes…', 'Settings…'), 'settings', 'Ctrl+,', open), { type: 'separator' }, { role: 'quit' }] as MenuItemConstructorOptions[]),
@@ -262,7 +264,7 @@ function channels() {
     const menu = s.lang !== state.lang || (s.name === null) !== (state.name === null);
     Object.assign(state, { lang: s.lang === 'es' ? 'es' : 'en', name: s.name, dirty: !!s.dirty });
     nativeTheme.themeSource = ['light', 'dark'].includes(s.theme) ? s.theme : 'system';
-    win?.setTitle(s.name ?? 'Tenfold');
+    win?.setTitle(s.name ?? 'Tenfold Studio');
     if (process.platform === 'darwin') win?.setDocumentEdited(state.dirty); else win?.setTitleBarOverlay(overlay());
     if (menu) buildMenu();
   });

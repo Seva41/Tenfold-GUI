@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron, chromium } from 'playwright';
+import { badge, BRAND_NAME } from '../apps/editor/src/lib/brand';
 import { root } from '../tests/util';
 import { endTree, removeTemp } from './processes';
 
@@ -42,8 +43,8 @@ try {
 const data = (f: string, type: string) => `data:${type};base64,${fs.readFileSync(path.join(root, f)).toString('base64')}`;
 const browser = await chromium.launch(), card = await browser.newPage({ viewport: { width: 1280, height: 640 } });
 await card.setContent(`<body style="margin:0;width:1280px;height:640px;overflow:hidden;position:relative;background:linear-gradient(#0a0912,#17112a);font-family:'Trebuchet MS',sans-serif">
-  <img src="${data('node_modules/tenfold-engine/src/brand/logo.svg', 'image/svg+xml')}" style="position:absolute;left:72px;top:112px;width:132px">
-  <div style="position:absolute;left:72px;top:272px;width:470px;color:#f2eefc;font:bold 68px/1 'Trebuchet MS'">Tenfold GUI</div>
+  <img src="data:image/svg+xml;base64,${Buffer.from(badge()).toString('base64')}" style="position:absolute;left:72px;top:112px;width:132px">
+  <div style="position:absolute;left:72px;top:272px;width:470px;color:#f2eefc;font:bold 62px/1 'Trebuchet MS'">${BRAND_NAME}</div>
   <div style="position:absolute;left:74px;top:362px;width:440px;color:#ee8438;font-size:32px;line-height:1.3">Make 2D turn-based RPGs without writing code</div>
   <div style="position:absolute;left:74px;top:466px;color:#c3bcdc;font-size:26px">macOS · Windows</div>
   <img src="${data('docs/images/maps-dark.png', 'image/png')}" style="position:absolute;left:572px;top:92px;width:900px;border-radius:12px;box-shadow:0 0 0 1px #3a3450"></body>`);

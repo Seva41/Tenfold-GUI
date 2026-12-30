@@ -1,5 +1,5 @@
 // Cinemáticas: la escena, su línea de tiempo (dibujos con principio y fin, sucesos en un instante) y el que está elegido.
-import { CUES, CUTAWAY_FIELDS, CUTAWAY_KITS, cutawaySpan, l, leadOf, moveExpr, newCue, newShape, NEW_STAMP, SHAPES, type CutawayCue, type CutawayEntry, type CutawayShape, type Field, type Fields, type CutawayKitId, type L, type ShapeKind } from '@tenfold-gui/core';
+import { CUES, CUTAWAY_FIELDS, CUTAWAY_KITS, cutawaySpan, l, leadOf, moveExpr, newCue, newShape, NEW_STAMP, SHAPES, type CutawayCue, type CutawayEntry, type CutawayShape, type Field, type Fields, type CutawayKitId, type L, type ShapeKind } from '@tenfold-studio/core';
 import { Eye, Pause, Play, Plus, SkipBack, X } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent as Drag } from 'react';
 import { playFile } from '../lib/audio';

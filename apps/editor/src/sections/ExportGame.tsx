@@ -1,5 +1,5 @@
 // Exportar: para dónde, con qué ícono y versión; cómo va; y qué quedó.
-import { EXPORT_TARGETS, l, makeBundle, MANIFEST_FIELDS, type ExportTarget, type L } from '@tenfold-gui/core';
+import { EXPORT_TARGETS, l, makeBundle, MANIFEST_FIELDS, type ExportTarget, type L } from '@tenfold-studio/core';
 import { FolderOpen, Globe } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ExportDone, ExportProgress, ExportStep } from '../../electron/export';

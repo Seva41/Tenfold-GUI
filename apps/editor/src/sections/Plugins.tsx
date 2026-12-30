@@ -1,6 +1,6 @@
 // Plugins: código propio del juego. Lo que declara `plugin.json` aparece como comandos y ajustes; `main.ts` se escribe aquí
 // mismo o en cualquier editor de código, y solo corre dentro de la ventana del juego.
-import { l, newPlugin, settingFields, slug, type L } from '@tenfold-gui/core';
+import { l, newPlugin, settingFields, slug, type L } from '@tenfold-studio/core';
 import { ArrowDown, ArrowUp, FileCode, FolderOpen, Import, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';

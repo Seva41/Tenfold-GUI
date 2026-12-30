@@ -14,7 +14,7 @@ export const exporting = () => !!child;
 /** `null`: se canceló. */
 export function startExport(script: string, job: ExportJob, onProgress: (p: ExportProgress) => void): Promise<ExportDone | null> {
   if (child) throw new Error('Ya hay una exportación en marcha');
-  const c = child = utilityProcess.fork(script, [], { serviceName: 'Tenfold Export' });
+  const c = child = utilityProcess.fork(script, [], { serviceName: 'Tenfold Studio Export' });
   return new Promise((resolve, reject) => {
     let result: { done?: ExportDone; error?: string } = {}, dir = '';
     c.on('message', (m: { progress?: ExportProgress; done?: ExportDone; error?: string }) => { if (m.progress) { dir = m.progress.dir ?? dir; onProgress(m.progress); } else { result = m; c.kill(); } });

@@ -1,6 +1,6 @@
 // En qué está quien trabaja sobre un mapa: qué mapa, con qué herramienta, qué evento y qué comando tiene abiertos. No es parte
 // del proyecto, así que no se deshace; lo que cambia el proyecto pasa por `change`.
-import { copyMap, createMap, DOCS, l, mapIds, type AmbientKind, type DocName, type Trial, pasteEvent, freeCell, placeTemplate, usesOf, type Clip, type MapDoc, type NewMap, type Path, type Project, type TemplateId } from '@tenfold-gui/core';
+import { copyMap, createMap, DOCS, l, mapIds, type AmbientKind, type DocName, type Trial, pasteEvent, freeCell, placeTemplate, usesOf, type Clip, type MapDoc, type NewMap, type Path, type Project, type TemplateId } from '@tenfold-studio/core';
 import type { Dir } from 'tenfold-engine/events/dsl';
 import { create } from 'zustand';
 import { SECTIONS } from './strings';

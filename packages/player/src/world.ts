@@ -1,5 +1,5 @@
 // El mapa de Tiled de un proyecto en una escena: lo comparten la de mapa y la de cinemáticas.
-import { isAbove, tileXY } from '@tenfold-gui/core';
+import { isAbove, tileXY } from '@tenfold-studio/core';
 import Phaser from 'phaser';
 import { DEFAULT_MAP_CONFIG, type MapSceneConfig } from 'tenfold-engine/scenes/map';
 import { CHARS, imageKey, loadImage, shadowKey, spriteLayout } from './art';
