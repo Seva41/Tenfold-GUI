@@ -52,6 +52,9 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
   empaquetada (`tools/check-export.ts <carpeta> <ejecutable>`): hay fallas que solo aparecen ahí.
   `@electron/packager` descompone las tildes de los nombres (NFD): macOS no lo nota y Windows no encuentra el archivo. Un nombre
   se compara letra por letra (`readdirSync`), no con `existsSync`. Las pruebas cierran la app con `endTree` (`tools/processes.ts`).
+- `overrides` de `package.json`: `electron-builder` 26 pide versiones de `tar`, `minimatch` y `semver` con fallas conocidas. Se quitan
+  al pasar a la 27, que ya pide las corregidas. npm 11.6 los ignora si el `package-lock.json` ya existe: después de subir
+  `electron-builder`, revisar con `npm audit` que no hayan vuelto (con `npx npm@12 install --package-lock-only` se aplican).
 - Seguridad: la interfaz no toca el disco, lo pide por `electron/api.ts`; toda ruta pasa por `ProjectFolder.resolve`. La ventana
   del juego va con `sandbox`, sin preload, en su propia sesión y con CSP sin `unsafe-eval`. Las pruebas evalúan con funciones,
   no con texto, porque la CSP lo bloquea.
