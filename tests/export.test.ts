@@ -62,7 +62,9 @@ describe('archivos', () => {
     expect(b.toString('latin1', 0, 4)).toBe('icns'); expect(b.readUInt32BE(4)).toBe(b.length);
     const types: string[] = [];
     for (let at = 8; at < b.length; at += b.readUInt32BE(at + 4)) types.push(b.toString('latin1', at, at + 4));
-    expect(types).toContain('ic10'); expect(new Set(types).size).toBe(10);
+    expect(types).toContain('ic10'); expect(new Set(types).size).toBe(8);
+    // macOS dibuja basura con un PNG en estos dos.
+    expect(types).not.toContain('icp4'); expect(types).not.toContain('icp5');
   });
   it('el zip guarda cada archivo entero, con nombres en cualquier idioma', async () => {
     const dir = path.join(tmp, 'zip'), out = path.join(tmp, 'a.zip'), noise = Buffer.from(Array.from({ length: 5000 }, (_, i) => (i * 7919) % 251));

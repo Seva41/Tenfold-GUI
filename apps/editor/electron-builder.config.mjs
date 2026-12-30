@@ -1,9 +1,17 @@
 // Los instaladores del editor. Se arman con `npm run dist` (tools/dist.ts deja antes el esbuild de cada procesador).
 // La firma se enciende sola si están las variables de entorno: docs/releasing.md.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const electron = JSON.parse(fs.readFileSync(new URL('../../node_modules/electron/package.json', import.meta.url), 'utf8')).version;
 const { CSC_LINK, CSC_NAME, APPLE_API_KEY, APPLE_ID } = process.env, signed = !!(CSC_LINK || CSC_NAME);
+
+/** El ícono con versión oscura lo compila `actool`, de Xcode 26 o posterior. Sin él sale el `.icns`, que macOS oscurece a su manera. */
+function macIcon() {
+  try { if (Number(/short-bundle-version<\/key>\s*<string>(\d+)/.exec(execFileSync('actool', ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))?.[1]) >= 26) return 'icon.icon'; } catch { /* no está */ }
+  if (process.platform === 'darwin') console.warn('Sin Xcode 26 o posterior: el ícono sale sin su versión oscura');
+  return 'icon.icns';
+}
 
 /** @type {import('electron-builder').Configuration} */
 export default {
@@ -21,7 +29,7 @@ export default {
   electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, onlyLoadAppFromAsar: true, enableEmbeddedAsarIntegrityValidation: true, resetAdHocDarwinSignature: !signed },
   artifactName: 'Tenfold-Studio-${version}-${os}-${arch}.${ext}',
   mac: {
-    target: 'dmg', category: 'public.app-category.developer-tools',
+    target: 'dmg', icon: macIcon(), category: 'public.app-category.developer-tools',
     // Sin certificado, `identity: null`: con '-' electron-builder toma cualquiera del llavero que lleve un guion en el nombre. La
     // firma sin identidad que pide Apple Silicon la pone `resetAdHocDarwinSignature`.
     ...(signed ? { hardenedRuntime: true, notarize: !!(APPLE_API_KEY || APPLE_ID) } : { identity: null, hardenedRuntime: false, notarize: false }),

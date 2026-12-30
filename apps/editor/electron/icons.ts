@@ -17,8 +17,11 @@ export function ico(set: IconSet): Buffer {
   return Buffer.concat([head, ...sizes.map(s => set[s])]);
 }
 
-/** Cada tipo de `.icns` y su tamaño en píxeles; los `ic1x` son los de pantallas de doble densidad. */
-const ICNS: readonly (readonly [string, number])[] = [['icp4', 16], ['icp5', 32], ['ic11', 32], ['ic12', 64], ['ic07', 128], ['ic13', 256], ['ic08', 256], ['ic14', 512], ['ic09', 512], ['ic10', 1024]];
+/**
+ * Cada tipo de `.icns` y su tamaño en píxeles. Los de 16 y 32 van solo en su versión de doble densidad (`ic11`, `ic12`): macOS lee
+ * mal un PNG en `icp4` e `icp5` y dibuja basura en las listas del Finder.
+ */
+const ICNS: readonly (readonly [string, number])[] = [['ic11', 32], ['ic12', 64], ['ic07', 128], ['ic13', 256], ['ic08', 256], ['ic14', 512], ['ic09', 512], ['ic10', 1024]];
 export function icns(set: IconSet): Buffer {
   const chunk = (type: string, body: Uint8Array) => { const h = Buffer.alloc(8); h.write(type, 0, 'latin1'); h.writeUInt32BE(body.length + 8, 4); return Buffer.concat([h, body]); };
   return chunk('icns', Buffer.concat(ICNS.filter(([, s]) => set[s]).map(([t, s]) => chunk(t, set[s]))));

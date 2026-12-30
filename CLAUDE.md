@@ -63,7 +63,8 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
 - Estilo de la interfaz: marco gris, hoja blanca, sin sombras en reposo; el color es de los dibujos del juego y el acento marca
   lo elegido. Variables en `styles.css` con `light-dark()`: no hay reglas aparte para el tema oscuro.
 - La marca está en `apps/editor/src/lib/brand.ts` (nombre y puntero plegado); después de tocarla, `npx tsx tools/make-icon.ts` y
-  `npx tsx tools/readme-shots.ts`. El juego exportado sin ícono propio lleva el del motor, no el del editor. La carpeta de datos se
+  `npx tsx tools/readme-shots.ts`. En macOS va además `build/icon.icon`, con su versión oscura (lo compila Xcode 26 o posterior;
+  sin él, avisa y sale el `.icns`). El juego exportado sin ícono propio lleva el del motor, no el del editor. La carpeta de datos se
   llama `Tenfold` a propósito (`electron/main.ts`): si siguiera al nombre de la app se perderían los recientes y la recuperación.
 - `templates/village` se genera: `npx tsx tools/make-templates.ts`. No editarla a mano.
 - Verificar: `npm run check`; después de tocar el reproductor, `npm run check:player`; después de tocar la app, `npm run build &&

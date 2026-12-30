@@ -10,6 +10,7 @@ macOS makes a `.dmg`; Windows, an `.exe` installer that needs no administrator. 
 
 `tools/dist.ts` fetches the esbuild binary of each processor and compares it with `package-lock.json`: the app uses it to compile
 plugins. Settings are in `apps/editor/electron-builder.config.mjs`, and the icon comes from `npx tsx tools/make-icon.ts`.
+On a Mac, Xcode 26 or later adds the icon's dark version; without it the build warns and uses the plain one.
 
 ## Checking a build
 

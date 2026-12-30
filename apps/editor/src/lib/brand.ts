@@ -15,5 +15,9 @@ export const BARE = ['#ffa04a', '#e0602f'] as const;
 /** El recuadro del puntero solo, sin el aire de la insignia. */
 export const BARE_BOX = '80 76 378 378';
 
+/** El puntero solo, en una hoja de 512. */
+export const pointer = (tones: readonly [string, string]): string => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">${FOLD_PATHS.map((d, i) => `<path d="${d}" fill="${tones[i % 2]}"/>`).join('')}</svg>`;
+/** Los tonos sobre la insignia naranja, y los fondos claro y oscuro (el del motor) del ícono de macOS. */
+export const ON_BADGE = ['#fff6ea', '#2a1f3d'] as const, GROUND = { light: '#ffa04a', dark: '#16121f' } as const;
 /** La insignia: el puntero claro y oscuro sobre el naranja del motor. */
-export const badge = (): string => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#ffa04a"/>${FOLD_PATHS.map((d, i) => `<path d="${d}" fill="${i % 2 ? '#2a1f3d' : '#fff6ea'}"/>`).join('')}</svg>`;
+export const badge = (): string => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${GROUND.light}"/>${pointer(ON_BADGE)}</svg>`;
