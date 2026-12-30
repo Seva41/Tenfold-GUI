@@ -35,6 +35,8 @@ export const cancelExport = () => { child?.kill(); };
 export async function serveWeb(root: string): Promise<string> {
   stopWeb();
   const s = server = http.createServer((req, res) => {
+    // Solo con su propia dirección: otra página, con un nombre que apunte a este equipo, no puede leer el juego.
+    if (req.headers.host !== `127.0.0.1:${(s.address() as AddressInfo).port}`) { res.writeHead(403).end(); return; }
     let rel: string;
     try { rel = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
     const file = path.resolve(root, `.${rel.endsWith('/') ? `${rel}index.html` : rel}`);

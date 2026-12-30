@@ -5,6 +5,7 @@ import type { InterfaceTab, SectionId, SettingsTab, SoundTab, StoryTab } from '.
 export const S = {
   projectError: {
     missing: (f: string) => l(`Falta «${f}» en la carpeta. Puede que no sea un proyecto de Tenfold Studio o que esté incompleto.`, `“${f}” is missing from this folder. It may not be a Tenfold Studio project, or it may be incomplete.`),
+    shape: (f: string, at: string) => l(`No se puede abrir «${f}»: ${at ? `«${at}» falta o no tiene la forma que debería` : 'su contenido no tiene la forma que debería'}. Corrígelo con un editor de texto o recupera una versión anterior. No se cambió nada.`, `Can’t open “${f}”: ${at ? `“${at}” is missing or isn’t what it should be` : 'its contents aren’t what they should be'}. Fix it in a text editor or restore an earlier version. Nothing was changed.`),
     json: (f: string) => l(`No se pudo leer «${f}» porque su JSON tiene un error.`, `Couldn’t read “${f}” because its JSON has an error.`),
     newer: (_: string) => l('Este proyecto se guardó con una versión más nueva del editor. Actualiza Tenfold Studio para abrirlo.', 'This project was saved with a newer version of the editor. Update Tenfold Studio to open it.'),
   },
@@ -17,6 +18,8 @@ export const S = {
   nothing: l('Sin resultados.', 'No results.'), up: l('Subir', 'Move up'), down: l('Bajar', 'Move down'), copy: l('Duplicar', 'Duplicate'), del: l('Borrar', 'Delete'), rename: l('Cambiar el nombre', 'Rename'), done: l('Listo', 'Done'),
   byDefault: (name: string): L => l(`Por defecto (${name})`, `Default (${name})`), other: l('Otro…', 'Other…'), bring: l('Importar un archivo…', 'Import a file…'), share: l('Probabilidad', 'Chance'),
   pluginErrors: l('No se pudo compilar un plugin. El juego se ejecutará sin él.', 'A plugin failed to compile. The game will run without it.'), baking: l('Generando la música…', 'Rendering music…'), clear: l('Vaciar', 'Clear'), listen: l('Escuchar', 'Listen'), stop: l('Detener', 'Stop'), where: l('Dónde se usa', 'Where it’s used'), badId: l('Usa solo letras, números y guiones. El nombre no puede estar repetido.', 'Use only letters, numbers and hyphens. The name must be unique.'),
+  waiting: l('El juego se abrirá cuando termine de generarse la música.', 'The game will open once the music has been rendered.'),
+  uncheckable: (why: string): L => l(`No se pudo revisar el proyecto: ${why}`, `The project couldn’t be checked: ${why}`),
   yes: l('Sí', 'Yes'), no: l('No', 'No'),
 } as const;
 

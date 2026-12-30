@@ -1,5 +1,6 @@
 // Con qué empieza cada dibujo y cada suceso de una cinemática, y algunos efectos ya armados con varios de ellos.
-import { initFields, l, type L } from './fields';
+import { initFields, l, type Fields, type L } from './fields';
+import type { Expr } from './formula';
 import type { CutawayCue, CutawayEntry, CutawayShape, ShapeKind } from './project';
 import { CUES, SHAPES } from './descriptors/system';
 
@@ -51,5 +52,24 @@ export function moveExpr(v: unknown, to: number): number | string | null {
   const m = /^\s*-?\d+(?:\.\d+)?(?=\s*[+-])/.exec(v);
   return m ? `${to}${v.slice(m[0].length)}` : null;
 }
+/** Corre un valor `by` píxeles, también si es una fórmula: suma al número con que empieza o, si no se puede, al resultado. */
+export function shiftExpr(v: Expr, by: number): Expr {
+  if (typeof v === 'number') return v + by;
+  if (!by) return v;
+  if (!v.trim()) return by;
+  const lead = leadOf(v), sum = lead === null ? 0 : Math.round((lead + by) * 1e4) / 1e4;
+  // Dentro de una comparación, el primer número no es la posición.
+  return lead !== null && !/[?<>=!]|\b(and|or)\b/.test(v) ? moveExpr(v, sum) ?? v : `(${v}) + ${by}`;
+}
+/** Corre una cinemática con su mapa, (dx, dy) casillas de `tile` píxeles: la cámara, los dibujos y a quién le pasa cada cosa. */
+export function shiftCutaway(c: CutawayEntry, dx: number, dy: number, tile: number) {
+  c.view = [c.view[0] + dx * tile, c.view[1] + dy * tile];
+  for (const s of c.shapes) for (const [k, by] of [['x', dx], ['y', dy], ['x2', dx], ['y2', dy]] as const) {
+    const field = (SHAPES[s.kind]?.fields as Fields | undefined)?.[k];
+    if (field?.kind === 'formula' && by) s.values[k] = shiftExpr(s.values[k] ?? field.init ?? 0, by * tile);
+  }
+  for (const q of c.cues) if ('who' in q) q.who = [q.who[0] + dx, q.who[1] + dy];
+}
+
 /** Dónde está, si empieza con un número. */
 export const leadOf = (v: unknown): number | null => { if (typeof v === 'number') return v; const m = typeof v === 'string' ? /^\s*(-?\d+(?:\.\d+)?)(?=\s*([+-]|$))/.exec(v) : null; return m ? Number(m[1]) : null; };

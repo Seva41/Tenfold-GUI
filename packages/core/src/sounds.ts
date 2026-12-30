@@ -12,3 +12,6 @@ export const BATTLE_SOUNDS = {
   summon: l('Llegan refuerzos', 'Reinforcements arrive'), phase: l('El jefe cambia de fase', 'The boss changes phase'), boss: l('Aparece un jefe', 'A boss appears'), level: l('Subir de nivel', 'Level up'), victory: l('Victoria', 'Victory'), defeat: l('Derrota', 'Defeat'), flee: l('Huir', 'Flee'),
 } as const satisfies Record<string, L>;
 export const SOUND_NAMES: Readonly<Record<string, L>> = { ...MENU_SOUNDS, ...WORLD_SOUNDS, ...BATTLE_SOUNDS };
+
+/** El patrón de un nombre alternativo. `null` si está vacío (calzaría con todo) o mal escrito: no se usa, y el juego sigue. */
+export function aliasPattern(re: string): RegExp | null { try { return re ? new RegExp(re, 'i') : null; } catch { return null; } }

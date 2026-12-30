@@ -1,5 +1,5 @@
 // Lo que comparten las escenas mientras se juega: el proyecto, la partida, los ajustes del jugador, el sonido y las ranuras.
-import { type Bundle, type Project } from '@tenfold-studio/core';
+import { aliasPattern, type Bundle, type Project } from '@tenfold-studio/core';
 import { buildCatalog, textPatch } from '@tenfold-studio/core/runtime';
 import type Phaser from 'phaser';
 import { SoundEngine } from 'tenfold-engine/audio/sound';
@@ -56,7 +56,7 @@ export class Session {
     this.sound = new SoundEngine({
       music: Object.fromEntries(Object.entries(a.music).map(([k, t]) => [k, { ...t, url: assetUrl(t.url) }])),
       sfx: Object.fromEntries(Object.entries(a.sfx).map(([k, f]) => [k.toLowerCase(), assetUrl(f)])),
-      zones: a.zones, zoneAliases: a.zoneAliases, preloadZones: a.preloadZones, sfxAliases: a.sfxAliases.map(([re, to]) => [new RegExp(re, 'i'), to.toLowerCase()]),
+      zones: a.zones, zoneAliases: a.zoneAliases, preloadZones: a.preloadZones, sfxAliases: a.sfxAliases.flatMap(([re, to]): [RegExp, string][] => { const found = aliasPattern(re); return found ? [[found, to.toLowerCase()]] : []; }),
       musicVol: a.volume.music, masterVol: a.volume.master, settings: this.settings,
     });
 

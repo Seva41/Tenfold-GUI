@@ -1,10 +1,12 @@
 // El mapa sobre el que se trabaja: se pinta, se marca por dónde se pasa, se ponen eventos y se dibujan rutas. Solo se dibuja
-// lo que se ve, así que da igual lo grande que sea. La vista (dónde y a qué zoom) se recuerda por mapa.
-import { ambientCells, AMBIENTS, copyEvent, Describe, fitBlobs, floodOf, gidOf, setAmbient, isAbove, l, lineOf, paint, readClip, rectOf, stampCells, terrainAt, tileOf, useTileset, type Cell, type L, type MapDoc, type Path, type Project } from '@tenfold-studio/core';
+// lo que se ve, así que da igual lo grande que sea, y en dos lienzos: el mapa, que se rehace cuando cambia, y encima lo que
+// sigue al puntero. La vista (dónde y a qué zoom) se recuerda por mapa.
+import { ambientCells, AMBIENTS, copyEvent, Describe, fitBlobs, floodOf, gidOf, setAmbient, l, lineOf, paint, readClip, rectOf, stampCells, terrainAt, tileOf, useTileset, type Cell, type L, type MapDoc, type Path, type Project } from '@tenfold-studio/core';
 import type { Dir, RouteStep } from 'tenfold-engine/events/dsl';
 import { edgeBlocked, DELTA } from 'tenfold-engine/map/grid';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
-import { blobsOf, byRow, drawGraphic, drawLayer, drawTile, imageNow, sheetsOf } from '../lib/draw';
+import { blobsOf, byRow, drawGraphic, drawTile, imageNow, sheetsOf } from '../lib/draw';
+import { MapCache } from '../lib/mapcache';
 import { change, useStore } from '../lib/store';
 import { at } from '../lib/values';
 import { addPasted, mapNow, moveEvent, now, pickEvent, playFrom, removeEvent, setWork, useWork, work, ZOOMS, type Mode } from '../lib/work';
@@ -44,10 +46,12 @@ function pathTo(map: MapDoc, [ax, ay]: XY, [bx, by]: XY): Dir[] {
 
 export function MapCanvas() {
   const t = useT(), p = useProject(), w = useWork(), assetsAt = useStore(s => s.assetsAt), dir = useStore(s => s.dir), lang = useStore(s => s.lang);
-  const map = p.maps[w.map], box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), [size, setSize] = useState<XY>([0, 0]), [, redraw] = useState(0), [hover, setHover] = useState<XY | null>(null), [space, setSpace] = useState(false);
+  const map = p.maps[w.map], box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), [size, setSize] = useState<XY>([0, 0]), [, redraw] = useState(0), [hover, setHover] = useState<XY | null>(null), [space, setSpace] = useState(false);
   const drag = useRef<{ kind: 'pan' | 'stroke' | 'rect' | 'event'; from: XY; last: XY; key: string; value: number; px: XY; id?: number; base?: XY; done: Set<string> } | null>(null);
   const tile = p.data.graphics.tile, key = `${dir}|${w.map}`;
-  const again = useRef(() => { redraw(n => n + 1); }).current, image = (path: string) => imageNow(path, assetsAt, again);
+  const again = useRef(() => { redraw(n => n + 1); }).current, cache = useRef<MapCache>(null), arrived = useRef(0), shownAs = useRef<readonly unknown[]>([]);
+  /** Un dibujo que llega tarde obliga a rehacer el mapa. */
+  const landed = useRef(() => { arrived.current++; again(); }).current, image = (path: string) => imageNow(path, assetsAt, landed);
 
   // Medidas y vista
   useEffect(() => { const el = box.current!, ro = new ResizeObserver(() => { setSize([el.clientWidth, el.clientHeight]); }); ro.observe(el); return () => { ro.disconnect(); }; }, []);
@@ -104,29 +108,40 @@ export function MapCanvas() {
   const sideAt = (e: { clientX: number; clientY: number }): number => { const r = canvas.current!.getBoundingClientRect(), z = tile * view.zoom, fx = ((e.clientX - r.left - view.x) / z % 1 + 1) % 1, fy = ((e.clientY - r.top - view.y) / z % 1 + 1) % 1, d = [[1 - fy, 1], [fx, 2], [1 - fx, 4], [fy, 8]]; return d.sort((a, b) => a[0] - b[0])[0][1]; };
 
   // ---------- Dibujar ----------
-  useEffect(() => {
-    const c = canvas.current;
-    if (!c || !map || !size[0]) return;
-    const dpr = devicePixelRatio, [cw, ch] = size;
+  /** Un lienzo limpio, con la medida de la ventana y la vista ya puesta. */
+  const sheet = (c: HTMLCanvasElement) => {
+    const dpr = devicePixelRatio, [cw, ch] = size, z = view.zoom, u = 1 / z, ctx = c.getContext('2d')!;
     if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
-    const ctx = c.getContext('2d')!, z = view.zoom, { width, height } = map.meta, u = 1 / z;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, Math.round(view.x * dpr), Math.round(view.y * dpr));
+    const frame = (x: number, y: number, fw: number, fh: number, color: string, line: number, out = 0) => { ctx.strokeStyle = color; ctx.lineWidth = line * u; ctx.strokeRect(x * tile - out * u, y * tile - out * u, fw * tile + 2 * out * u, fh * tile + 2 * out * u); };
+    return { ctx, frame, u, z, dpr };
+  };
+  // El mapa
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || !map || !size[0]) return;
+    const ghost = drag.current?.kind === 'event' ? drag.current : null;
+    // Solo si cambió algo de lo que muestra: mover el puntero no lo rehace.
+    const state = [p, w, map, assetsAt, arrived.current, ...size, devicePixelRatio, view.x, view.y, view.zoom, ghost?.id, ...(ghost?.last ?? [])];
+    if (state.length === shownAs.current.length && state.every((v, i) => v === shownAs.current[i])) return;
+    shownAs.current = state;
+    const { ctx, frame, u, z, dpr } = sheet(c), [cw, ch] = size, { width, height } = map.meta;
     ctx.fillStyle = '#0d0f12'; ctx.fillRect(0, 0, width * tile, height * tile);
     const span = (o: number, room: number, n: number): XY => [Math.max(0, Math.floor(-o / (tile * z))), Math.min(n, Math.ceil((room - o) / (tile * z)))], [x0, x1] = span(view.x, cw, width), [y0, y1] = span(view.y, ch, height);
-    const clip = [x0, y0, x1, y1] as const, sheets = sheetsOf(p, map.tiled, image), layers = map.tiled.layers.map((y, i) => ({ y, i })).filter(q => q.y.type === 'tilelayer' && q.y.visible), painting = w.mode === 'paint';
-    const layer = (q: (typeof layers)[number]) => { ctx.globalAlpha = painting && q.i > w.layer ? 0.35 : 1; drawLayer(ctx, q.y, tile, sheets, clip); ctx.globalAlpha = 1; };
-    for (const q of layers) if (!isAbove(q.y)) layer(q);
-    const ghost = drag.current?.kind === 'event' ? drag.current : null, spot = (e: { id: number; x: number; y: number }): XY => (ghost?.id === e.id ? ghost.last : [e.x, e.y]);
+    const sheets = sheetsOf(p, map.tiled, image), painting = w.mode === 'paint', tiles = cache.current ??= new MapCache();
+    tiles.draw(map.tiled, sheets, { width: c.width, height: c.height, scale: dpr * z, x: Math.round(view.x * dpr), y: Math.round(view.y * dpr), tile, box: [x0, y0, x1, y1] }, i => (painting && i > w.layer ? 0.35 : 1));
+    const lay = (from: HTMLCanvasElement) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(from, 0, 0); ctx.restore(); };
+    lay(tiles.under);
+    const spot = (e: { id: number; x: number; y: number }): XY => (ghost?.id === e.id ? ghost.last : [e.x, e.y]);
     ctx.globalAlpha = painting ? 0.5 : 1;
     const bare: XY[] = [];
     for (const e of byRow(map.events)) { const g = e.pages[e.id === w.event ? w.page : 0]?.graphic, [x, y] = spot(e); if (!drawGraphic(ctx, p, g, x, y, tile, sheets, image)) bare.push([x, y]); }
     ctx.globalAlpha = 1;
-    for (const q of layers) if (isAbove(q.y)) layer(q);
+    lay(tiles.over);
 
     const cell = (x: number, y: number, color: string, pad = 0) => { ctx.fillStyle = color; ctx.fillRect(x * tile + pad, y * tile + pad, tile - 2 * pad, tile - 2 * pad); };
-    const frame = (x: number, y: number, fw: number, fh: number, color: string, line: number, out = 0) => { ctx.strokeStyle = color; ctx.lineWidth = line * u; ctx.strokeRect(x * tile - out * u, y * tile - out * u, fw * tile + 2 * out * u, fh * tile + 2 * out * u); };
     const label = (s: string, x: number, y: number) => {
       ctx.save(); ctx.scale(u, u);
       const px = tile * z, big = Math.min(13, px * 0.6);
@@ -168,8 +183,12 @@ export function MapCanvas() {
       for (const [color, line] of [['#fff', 5], ['#1488a6', 3]] as const) { ctx.strokeStyle = color; ctx.lineWidth = line * u; ctx.lineJoin = 'round'; ctx.beginPath(); dots.forEach((q, i) => { if (i) ctx.lineTo(...mid(q)); else ctx.moveTo(...mid(q)); }); ctx.stroke(); }
       ctx.fillStyle = '#1488a6'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.arc(...mid(dots.at(-1)!), Math.max(5 * u, tile / 5), 0, 7); ctx.fill(); ctx.stroke();
     }
-    // Lo que haría el próximo clic
-    const d = drag.current;
+    frame(0, 0, width, height, 'rgb(128 134 140 / .6)', 1, 0.5);
+  });
+  // Lo que haría el próximo clic
+  useEffect(() => {
+    if (!top.current || !map || !size[0]) return;
+    const { ctx, frame } = sheet(top.current), painting = w.mode === 'paint', d = drag.current;
     if (d?.kind === 'rect') { const [ax, ay] = d.from, [bx, by] = d.last; ctx.fillStyle = 'rgb(255 255 255 / .25)'; const rx = Math.min(ax, bx), ry = Math.min(ay, by), rw = Math.abs(ax - bx) + 1, rh = Math.abs(ay - by) + 1; ctx.fillRect(rx * tile, ry * tile, rw * tile, rh * tile); frame(rx, ry, rw, rh, '#fff', 1.5); } else if (hover && inside(hover) && !(d?.kind === 'event')) {
       const [x, y] = hover, b = w.brush;
       let bw = 1, bh = 1;
@@ -184,7 +203,6 @@ export function MapCanvas() {
       }
       frame(x, y, bw, bh, 'rgb(0 0 0 / .6)', 3); frame(x, y, bw, bh, '#fff', 1.5);
     }
-    frame(0, 0, width, height, 'rgb(128 134 140 / .6)', 1, 0.5);
   });
 
   // ---------- Editar ----------
@@ -310,7 +328,7 @@ export function MapCanvas() {
   return (
     <div className="map-stage">
       <div ref={box} className="map-canvas" tabIndex={0} role="application" aria-label={map ? `${t(T.map)}: ${map.meta.name}` : t(T.map)} data-view={`${view.x},${view.y},${tile * view.zoom}`} data-hand={space || drag.current?.kind === 'pan' || undefined} data-aim={!!w.aim || w.mode !== 'events' || undefined}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { if (!drag.current) setHover(null); }} onContextMenu={e => { e.preventDefault(); }}><canvas ref={canvas} /></div>
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { if (!drag.current) setHover(null); }} onContextMenu={e => { e.preventDefault(); }}><canvas ref={canvas} /><canvas ref={top} /></div>
       {w.aim && <p className="stage-hint" role="status">{t(w.aim.kind === 'play' ? T.playHint : T.routeHint)}</p>}
       {hover && inside(hover) && <span className="stage-cell">{hover[0]}, {hover[1]}{names.length > 0 && <b>{names.join(', ')}</b>}</span>}
     </div>

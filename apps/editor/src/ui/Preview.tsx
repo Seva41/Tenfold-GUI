@@ -23,6 +23,9 @@ export function Preview({ show, label }: { show: Shown; label: string }) {
     }, first ? 0 : WAIT);
     return () => { clearTimeout(wait); clearTimeout(late); };
   }, [key, p, slot]);
+  /** El paquete de un marco lleva el proyecto entero: en cuanto no se usa, se suelta. */
+  const release = (i: 0 | 1) => { void api.preview(`${slot}-${i}`, null).catch(console.error); };
+  useEffect(() => () => { release(0); release(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   useEffect(() => {
     const heard = (e: MessageEvent) => {
       if ((e.data as { tenfold?: string } | null)?.tenfold !== 'ready') return;
@@ -32,6 +35,7 @@ export function Preview({ show, label }: { show: Shown; label: string }) {
       setFailed(false); setOn(i);
       // El que quedó atrás se apaga: dos juegos corriendo es uno de más.
       setSrc(s => (i ? ['', s[1]] : [s[0], '']));
+      release(i ? 0 : 1);
     };
     window.addEventListener('message', heard);
     return () => { window.removeEventListener('message', heard); };

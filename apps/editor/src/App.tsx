@@ -19,6 +19,7 @@ import { Story } from './sections/Story';
 import { Settings } from './sections/Settings';
 import { NewProject, Welcome } from './sections/Welcome';
 import { reveal } from './lib/work';
+import { Boundary } from './ui/Boundary';
 import { useDescribe } from './ui/Commands';
 import { Dialog, Icon, Mark, useProject, useT } from './ui/bits';
 import { Palette } from './ui/Palette';
@@ -88,9 +89,9 @@ function Studio() {
       </header>
       <nav aria-label={t(T.sections)}>{(Object.keys(SECTIONS) as SectionId[]).map(id => <button key={id} type="button" aria-current={s.section === id ? 'page' : undefined} title={full ? t(SECTIONS[id].name) : undefined} aria-label={t(SECTIONS[id].name)} onClick={() => { go(id); }}><Icon name={SECTIONS[id].icon} /><span>{t(SECTIONS[id].name)}</span></button>)}</nav>
       <div className="sheet">
-        {s.recovery && <Banner actions={<><button type="button" onClick={recover}>{t(T.recover)}</button><button type="button" className="quiet" onClick={() => { void discardRecovery(); }}>{t(T.discard)}</button></>}>{t(T.recovery(day.format(s.recovery.at)))}</Banner>}
+        {s.recovery && <Banner actions={<><button type="button" onClick={() => { void recover(); }}>{t(T.recover)}</button><button type="button" className="quiet" onClick={() => { void discardRecovery(); }}>{t(T.discard)}</button></>}>{t(T.recovery(day.format(s.recovery.at)))}</Banner>}
         {s.outside.length > 0 && <Banner actions={<><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="quiet" onClick={() => { useStore.setState({ outside: [] }); }}>{t(T.mine)}</button></>}>{t(T.outside(s.outside.length))}</Banner>}
-        <main key={s.section} data-full={full || undefined}>{s.section === 'project' ? <Overview /> : Wide ? <Wide /> : s.section === 'story' ? <Story /> : <Settings />}</main>
+        <main key={s.section} data-full={full || undefined}><Boundary>{s.section === 'project' ? <Overview /> : Wide ? <Wide /> : s.section === 'story' ? <Story /> : <Settings />}</Boundary></main>
         <footer>
           <button type="button" className="quiet" aria-expanded={s.problemsOpen} aria-controls="problems" onClick={() => { useStore.setState({ problemsOpen: !s.problemsOpen }); }}>{s.problemsOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}<span className="state" data-level={errors ? 'bad' : warns ? 'warn' : 'good'} />{t(T.problems(errors, warns))}</button>
           <span className="muted">{s.baking ? t(S.baking) : dirty ? t(S.unsaved) : s.savedAt ? `${t(S.saved)} ${hour.format(s.savedAt)}` : ''}</span>

@@ -9,6 +9,7 @@ import { buildCharacters, imageKey, loadCommon, loadImage } from '../art';
 import { credits, tryBattle, ui } from '../flow';
 import { options, pickSlot } from '../menus';
 import { runPreview } from '../preview';
+import type { FirstEntry } from './map';
 import { fail } from '../problem';
 import { Save } from '@tenfold-studio/core/save';
 import { AUTO_SLOT, session } from '../session';
@@ -44,9 +45,8 @@ function begin(scene: Phaser.Scene, fresh: boolean, at?: Partial<MapEntry>) {
   if (fresh) { s.save = Save.fresh(s.project); s.dirty.forget(); }
   if (at) Object.assign(s.save, at);
   const { map, x, y, dir } = s.save, intro = s.project.manifest.start.intro;
-  scene.scene.start('map', { map, x, y, dir } satisfies MapEntry);
+  scene.scene.start('map', { map, x, y, dir, ...(fresh && !at && intro ? { intro } : {}) } satisfies FirstEntry);
   scene.scene.bringToTop('ui');
-  if (fresh && !at && intro) void ui().say({ text: intro, pos: 'middle' });
 }
 
 export class Boot extends Phaser.Scene {

@@ -5,6 +5,7 @@
 // puntos del bucle de esa pista. `made` es la huella de lo que se dibujó: si no coincide, el archivo quedó viejo.
 import type { BassStyle, DrumStyle, Kit, Section, Song } from 'tenfold-engine/audio/compose';
 import { noteMidi, type Drum, type Voice, type Wave } from 'tenfold-engine/audio/synth';
+import type { AudioData } from './project';
 import { f, l, type FieldsOf, type L, type Option } from './fields';
 
 export type Bus = keyof Kit['mix'];
@@ -279,3 +280,10 @@ export const SONG_TEMPLATES: readonly SongTemplate[] = [
 ];
 /** Una sección nueva, con la misma armonía que la anterior. */
 export const newSection = (key: string, like?: Section): Section => (like ? structuredClone(like) : S(4, [0, 4, 5, 3].map(i => chordsOf(key)[i]).join(' '), 'drive', 'drive'));
+
+/** El archivo de una canción que se puede volver a escribir: el que hizo el compositor, si ninguna otra pista lo usa. `null`: hay que hacer uno nuevo. */
+export function ownFile(a: Pick<AudioData, 'music' | 'songs'>, id: string): string | null {
+  // En macOS y Windows, `Tema.ogg` y `tema.ogg` son el mismo archivo.
+  const same = (s: string) => s.normalize('NFC').toLowerCase(), url = a.music[id]?.url;
+  return a.songs[id]?.made && url && !Object.entries(a.music).some(([k, t]) => k !== id && same(t.url) === same(url)) ? url : null;
+}

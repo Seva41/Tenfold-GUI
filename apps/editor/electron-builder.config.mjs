@@ -26,7 +26,7 @@ export default {
   ],
   // El proceso que exporta trabaja con otros `.asar`: él y sus módulos van en archivos de verdad.
   asarUnpack: ['node_modules/**', 'dist/export-worker.cjs'],
-  electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, onlyLoadAppFromAsar: true, enableEmbeddedAsarIntegrityValidation: true, resetAdHocDarwinSignature: !signed },
+  electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, onlyLoadAppFromAsar: true, enableEmbeddedAsarIntegrityValidation: true, grantFileProtocolExtraPrivileges: false, resetAdHocDarwinSignature: !signed },
   artifactName: 'Tenfold-Studio-${version}-${os}-${arch}.${ext}',
   mac: {
     target: 'dmg', icon: macIcon(), category: 'public.app-category.developer-tools',

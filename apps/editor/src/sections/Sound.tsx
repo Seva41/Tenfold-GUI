@@ -1,5 +1,5 @@
 // Sonido: las pistas (archivos o canciones del compositor), los efectos, qué suena en cada momento y las zonas.
-import { AUDIO_FIELDS, BATTLE_SOUNDS, freeId, goodId, idsOf, isStale, l, loopPoints, MENU_SOUNDS, renameId, SONG_TEMPLATES, SOUND_NAMES, usesOf, WORLD_SOUNDS, type Field, type L } from '@tenfold-studio/core';
+import { aliasPattern, AUDIO_FIELDS, BATTLE_SOUNDS, freeId, goodId, idsOf, isStale, l, loopPoints, MENU_SOUNDS, renameId, SONG_TEMPLATES, SOUND_NAMES, usesOf, WORLD_SOUNDS, type Field, type L } from '@tenfold-studio/core';
 import { Copy, FileMusic, Music, Pencil, Play, Plus, Square, Trash2, Upload, Volume2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { loadSound, playFile, stopSound, usePlaying } from '../lib/audio';
@@ -89,7 +89,7 @@ function TrackForm({ id }: { id: string }) {
 
 function Aliases() {
   const t = useT(), list = useProject().data.audio.sfxAliases, [name, setName] = useState(''), set = (next: typeof list, key?: string) => { put(['data', 'audio', 'sfxAliases'], next, T.aliases, key); };
-  const works = (re: string) => { try { return new RegExp(re, 'i'); } catch { return null; } }, hit = name && list.find(([re]) => works(re)?.test(name));
+  const works = (re: string) => !re || !!aliasPattern(re), hit = name && list.find(([re]) => aliasPattern(re)?.test(name));
   return (
     <section><h3>{t(T.aliases)}</h3><p className="help">{t(T.aliasHelp)}</p>
       <div className="rows">

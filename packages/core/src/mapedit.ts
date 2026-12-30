@@ -5,6 +5,7 @@
 // al pintar solo cambia lo que todavía era igual a lo heredado.
 import { N, E, S, W, NE, SE, SW, NW, pickBlob, type BlobTile } from 'tenfold-engine/dev/autotile';
 import { ambientCells, AMBIENTS, moveAmbient, setAmbient, type AmbientKind } from './ambient';
+import { shiftCutaway } from './cutkit';
 import { newMap, tilesetRef } from './defaults';
 import { mapIds, type MapDoc, type Project, type ProjectData, type TiledLayer, type TiledMap, type TileProps, type TilesetEntry } from './project';
 import { ABOVE } from './starter';
@@ -271,6 +272,7 @@ export function resizeMap(p: Project, id: number, width: number, height: number,
     if (field.kind !== 'ref' || field.ref !== 'map' || Number(value) !== id || typeof owner.x !== 'number' || typeof owner.y !== 'number') return;
     owner.x = clamp(owner.x + dx, width); owner.y = clamp(owner.y + dy, height);
   });
+  if (dx || dy) for (const c of Object.values(p.data.cutaways)) if (Number(c.map) === id) shiftCutaway(c, dx, dy, p.data.graphics.tile);
 }
 
 // ---------- Tilesets ----------

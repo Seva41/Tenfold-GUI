@@ -85,7 +85,8 @@ export class Walk {
     }
   }
 
-  all() {
+  /** El manifiesto y la base de datos. */
+  base() {
     const p = this.project;
     this.fields(MANIFEST_FIELDS, p.manifest, ['manifest']);
     for (const name of DOC_NAMES) {
@@ -97,8 +98,8 @@ export class Walk {
       c.shapes.forEach((s, i) => { this.fields(SHAPES[s.kind]?.fields ?? {}, s.values, ['data', 'cutaways', id, 'shapes', i, 'values']); });
       c.cues.forEach((cue, i) => { this.fields(CUES[cue.do]?.fields ?? {}, cue, ['data', 'cutaways', id, 'cues', i]); });
     }
-    for (const id of mapIds(p)) this.map(id);
   }
+  all() { this.base(); for (const id of mapIds(this.project)) this.map(id); }
 
   map(id: number) {
     const m = this.project.maps[id];
