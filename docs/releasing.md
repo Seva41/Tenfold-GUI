@@ -27,7 +27,8 @@ the real thing.
 Every push runs types, unit tests and the village on Linux. Windows and macOS runners use up more minutes, so the apps are only
 built and tested when you ask for it (Actions, CI, *Run workflow*) or push a tag.
 
-To release: raise `version` in `apps/editor/package.json`, commit, and push the tag `v<version>`. When everything passes, a **draft**
+To release: raise `version` in `apps/editor/package.json`, add its section to `CHANGELOG.md` (titled `## <version>`: it becomes the
+release notes), commit, and push the tag `v<version>`. When everything passes, a **draft**
 release appears with the installers. Try them and publish it by hand.
 
 ## Signing

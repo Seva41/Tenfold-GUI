@@ -2,6 +2,7 @@
   "name": "@tenfold-gui/editor",
   "productName": "Tenfold",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Visual editor for Tenfold Engine games",
   "author": "Sebastian Dinator",
   "private": true,

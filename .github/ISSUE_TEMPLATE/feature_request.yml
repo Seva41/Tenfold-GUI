@@ -1,0 +1,21 @@
+name: Feature request
+description: Something the editor could do for your game.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What your game is trying to do and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+      description: How it could look. If the engine itself can't do it yet, open the issue in Tenfold Engine instead.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds you tried, such as a plugin.

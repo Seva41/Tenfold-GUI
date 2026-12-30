@@ -1,7 +1,9 @@
 # CLAUDE.md
 
 Editor visual para juegos de Tenfold Engine (Electron, React, TypeScript). El código y sus comentarios van en español; la
-documentación (`README.md`, `docs/`) va en inglés. Presentación y estructura en `README.md`.
+documentación (`README.md`, `docs/`, `CHANGELOG.md`) va en inglés. Presentación en `README.md`, guía por tema en `docs/` (índice en
+`docs/README.md`) y cambios por versión en `CHANGELOG.md`: lo que cambia para quien usa el editor se anota ahí y en su guía. Las
+imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando cambie la interfaz.
 
 - El motor no se modifica desde aquí: es la dependencia `tenfold-engine`, de npm y con la versión exacta. `tenfold-example` es
   el código de esa misma versión, solo para las pruebas (el paquete no trae `examples/`): se suben juntas.

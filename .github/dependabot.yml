@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    # Una versión recién publicada espera unos días antes de proponerse: si alguien publica algo malicioso con la cuenta
+    # de un mantenedor, suele descubrirse y retirarse antes. Las actualizaciones de seguridad no esperan.
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+    # El motor se sube a mano, junto con `tenfold-example`: suele pedir un lugar nuevo en el editor.
+    ignore:
+      - dependency-name: tenfold-engine
+      - dependency-name: tenfold-example
+    groups:
+      dependencies:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

@@ -139,6 +139,10 @@ jobs:
         run: |
           v="$(node -p "require('./apps/editor/package.json').version")"
           test "v$v" = "$GITHUB_REF_NAME" || { echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $v"; exit 1; }
+      - name: Release notes from the CHANGELOG
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p=($2==v); next} p' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "Falta la sección de $GITHUB_REF_NAME en el CHANGELOG"; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: installers-*
@@ -147,4 +151,4 @@ jobs:
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" installers/* --draft --title "Tenfold $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" installers/* --draft --title "Tenfold GUI ${GITHUB_REF_NAME#v}" --notes-file notes.md

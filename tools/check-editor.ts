@@ -16,6 +16,7 @@ fs.rmSync(path.join(root, 'editor-shots'), { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tenfold-check-')));
 const failures: string[] = [], procs: ChildProcess[] = [];
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (!ok) failures.push(msg); };
 
 async function launch(name: string, lang = 'es', files: string[] = []): Promise<{ app: ElectronApplication; page: Page; errors: string[]; pick: string }> {
@@ -44,6 +45,20 @@ async function create(page: Page, name: string, example = false) {
   await page.fill('#new-name', name); await page.click('dialog button.primary');
   await page.waitForSelector('.studio');
   await page.waitForTimeout(700);
+}
+/**
+ * Espera a que el juego llegue a algo. Las cinemáticas y los combates avanzan por cuadros dibujados, así que el plazo es del
+ * juego y no del reloj: en una máquina lenta se sigue esperando mientras dibuje. Si se detiene, dice cómo quedó.
+ */
+async function reaches(game: Page, what: string, cond: string) {
+  const state = () => game.evaluate(`(() => { const t = window.tenfold, ask = f => { try { return f(); } catch { return null; } }, g = ask(() => t.session().game); return { done: !!ask(() => ${cond}), frame: g?.loop?.frame ?? -1, info: JSON.stringify({ frame: g?.loop?.frame, fps: Math.round(g?.loop?.actualFps ?? 0), page: document.visibilityState, scenes: ask(() => g.scene.getScenes(true).map(s => s.scene.key)), busy: ask(() => t.map().busy), cutaway: ask(() => t.cutaway()) }) }; })()`) as Promise<{ done: boolean; frame: number; info: string }>;
+  let s = await state(), frame = s.frame, moved = Date.now();
+  const t0 = moved;
+  while (!s.done) {
+    if (s.frame !== frame) { frame = s.frame; moved = Date.now(); }
+    if (Date.now() - moved > 20000 * SLOW || Date.now() - t0 > 60000 * SLOW) throw new Error(`el juego no llegó a: ${what} (${Math.round((Date.now() - t0) / 1000)} s) ${s.info}`);
+    await sleep(50); s = await state();
+  }
 }
 /** Pasa el título apretando `key` hasta que se puede caminar: una tecla apretada antes de tiempo se pierde. `CPU=6` frena el juego seis veces. */
 async function enterGame(game: Page, key = 'Enter') {
@@ -94,7 +109,7 @@ async function working() {
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]);
   const gameErrors: string[] = [];
   game.on('pageerror', e => gameErrors.push(String(e)));
-  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 * SLOW });
+  await reaches(game, 'la primera pantalla', 't?.ui()?.kit');
   check(await game.title() === 'Sin guardar' && manifest().name === 'Isla Ñandú 2', 'Play uses what is on screen, saved or not');
   await game.waitForTimeout(500); await enterGame(game);
   await game.waitForTimeout(800); await shot(game, '04-play');
@@ -264,7 +279,7 @@ async function making() {
   const box = again.page.locator('.map-canvas'), [vx, vy, z] = (await box.getAttribute('data-view'))!.split(',').map(Number), b = (await box.boundingBox())!;
   await again.page.locator('.here').click(); await again.page.waitForTimeout(80); await shot(again.page, '23-play-aim');
   const [game] = await Promise.all([again.app.waitForEvent('window'), again.page.mouse.click(b.x + vx + 4.5 * z, b.y + vy + 3.5 * z)]);
-  await game.waitForFunction(() => { const g = (window as any).tenfold?.map(); return g && !g.busy; }, null, { timeout: 20000 * SLOW });
+  await reaches(game, 'el mapa', 't?.map() && !t.map().busy');
   const from = await game.evaluate(() => (window as any).tenfold.save());
   check(from.map === 2 && from.x === 4 && from.y === 3, `Play from here starts on that tile (${from.map}, ${from.x}, ${from.y})`);
   await game.waitForTimeout(500);
@@ -363,7 +378,7 @@ async function data() {
   // Probar el combate: el motor de verdad, sin pasar por el mapa, y la ventana se cierra sola.
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.sim-head button').click()]), wrong: string[] = [];
   game.on('pageerror', e => wrong.push(String(e)));
-  await game.waitForFunction(() => (window as any).tenfold?.battling(), null, { timeout: 20000 * SLOW }); await game.waitForTimeout(1200); await shot(game, 'data-try');
+  await reaches(game, 'el combate', 't?.battling()'); await game.waitForTimeout(1200); await shot(game, 'data-try');
   for (let i = 0; i < 400 && !game.isClosed() && await game.evaluate(() => (window as any).tenfold.battling()).catch(() => false); i++) { await game.keyboard.press('Enter').catch(() => undefined); await game.waitForTimeout(60).catch(() => undefined); }
   check(!game.isClosed(), 'a test battle plays to the end in the real engine');
   await game.waitForTimeout(900); await shot(game, 'data-try-end');
@@ -434,11 +449,11 @@ async function looking() {
   await page.locator('footer button').click();
   // La aldea dentro de la app: la cinemática y un combate, con las mismas protecciones que tendrá quien la juegue.
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]);
-  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 * SLOW });
+  await reaches(game, 'la primera pantalla', 't?.ui()?.kit');
   await game.waitForTimeout(500); await enterGame(game);
   await game.evaluate(() => { void (window as any).tenfold.playCutaway('rock'); });
-  await game.waitForFunction(() => (window as any).tenfold.cutaway() > 1.6, null, { timeout: 10000 * SLOW }); await shot(game, 'play-cutaway');
-  await game.waitForFunction(() => (window as any).tenfold.cutaway() === null, null, { timeout: 15000 * SLOW });
+  await reaches(game, 'la mitad de la cinemática', 't.cutaway() > 1.6'); await shot(game, 'play-cutaway');
+  await reaches(game, 'el final de la cinemática', 't.map() && t.cutaway() === null');
   await game.waitForTimeout(500);
   await game.evaluate(() => { void (window as any).tenfold.fight('slimes'); });
   await game.waitForTimeout(1800); await shot(game, 'play-battle');
@@ -523,7 +538,7 @@ async function finishing() {
 
   // Y se juega: la tecla nueva, el comando del plugin y su cambio a la escena del mapa.
   const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]), bad: string[] = []; game.on('pageerror', e => bad.push(String(e)));
-  await game.waitForFunction(() => (window as any).tenfold?.ui()?.kit, null, { timeout: 20000 * SLOW }); await game.waitForTimeout(700); await shot(game, 'play-title');
+  await reaches(game, 'la primera pantalla', 't?.ui()?.kit'); await game.waitForTimeout(700); await shot(game, 'play-title');
   await enterGame(game, 'e');
   for (let i = 0; i < 10 && await game.evaluate(() => (window as any).tenfold.save().dir) !== 'right'; i++) { await game.keyboard.press('ArrowRight', { delay: 60 }); await game.waitForTimeout(100); } await game.waitForTimeout(300); await shot(game, 'play-ambient'); await game.keyboard.press('e'); await game.waitForTimeout(500);
   for (let i = 0; i < 12 && !await game.evaluate(() => (window as any).greeted); i++) { await game.keyboard.press('e'); await game.waitForTimeout(250); } await shot(game, 'play-plugin');
