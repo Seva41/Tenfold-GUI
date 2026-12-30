@@ -21,8 +21,9 @@ People may open projects made by someone else, so opening and playing one has to
 - **Files.** The main process only reads and writes inside the open project and the export folder
   (`apps/editor/electron/project-fs.ts`, `exporter.ts`).
 - **The game's window.** Games and previews run sandboxed, in their own session, without Node and without a bridge to the
-  editor (`protocol.ts`, `main.ts`).
+  editor. They can't open pages, download files or use the clipboard (`protocol.ts`, `main.ts`).
 - **Plugins.** The editor compiles a project's code but never runs it in its own process (`plugins.ts`).
-- **Imports.** Tiled maps, images and audio may also come from someone else.
+- **Imports.** Tiled maps, images and audio may also come from someone else. A map can only bring files from outside its folder if
+  the user agrees (`imports.ts`).
 - **Exported apps.** They use the engine's desktop template. Problems there belong in
   [Tenfold Engine](https://github.com/Seva41/tenfold/security/policy).

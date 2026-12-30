@@ -42,3 +42,6 @@ Use the import button above the map list to import `.tmx` and `.json` maps with 
 infinite maps, layer groups and every encoding except Zstandard are supported. If there is a `.meta.json` or `.events.json` file
 in the engine's format next to the map, it's imported too. When the import finishes, the editor lists anything it had to leave
 out.
+
+If the map uses an image or a tileset from outside its own folder, the editor asks before copying it into the project. Only say yes
+if you know the map. Files on another computer are never loaded.

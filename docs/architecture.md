@@ -34,7 +34,7 @@ Project code never runs in the editor's process. Plugins are compiled there, but
 | `npm run check` | Types and unit tests. |
 | `npm run check:player` | Plays the example village from start to finish in Chromium, at several resolutions, and compares a seeded battle with the engine's own example. |
 | `npm run check:export` | Exports the village from the editor for every target this system can make, then plays the web build in Chromium and the desktop app in its window. The first run downloads Electron for each system. It can also check a packaged editor, as explained in [Building the installers](releasing.md). |
-| `npm run check:editor` | Uses the app to build a small game from scratch and play it. It covers battle data, the simulator, the composer, cinematics, plugins, undo, saving, outside changes, crash recovery and isolation. Run `npm run build` first. |
+| `npm run check:editor` | Uses the app to build a small game from scratch and play it. It covers battle data, the simulator, the composer, cinematics, plugins, undo, saving, outside changes, crash recovery, damaged projects and isolation. Run `npm run build` first. |
 
 The two browser checks leave screenshots in `player-shots/` and `editor-shots/`. They need `npx playwright install chromium`.
 

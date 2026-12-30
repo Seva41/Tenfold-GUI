@@ -3,6 +3,9 @@
 **Export** (Cmd/Ctrl + E) turns the open project into a game other people can play. Unsaved changes are included, and nothing is
 written inside the project.
 
+Only the images and sounds the game uses are included. If the project has plugins turned on, everything in `assets/` is, because a
+plugin can load files the editor doesn't know about.
+
 | Target | What you get | Made on |
 | --- | --- | --- |
 | Web | A folder with `index.html`, for itch.io or any static host. About 600 KB plus your images and audio. | macOS, Windows |
