@@ -6,7 +6,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DEFAULT_TEXT } from 'tenfold-engine/desktop/main.cjs';
-import { bundleId, DESKTOP_TEXT, fileName, gamePage, makeBundle, numericVersion, windowSize } from '@tenfold-studio/core';
+import { bundleId, DESKTOP_TEXT, readSeal, sha256, fileName, gamePage, makeBundle, numericVersion, windowSize } from '@tenfold-studio/core';
 import { exportFolder, exportGame, TEMP, tidyExport, type ExportJob, type ExportProgress } from '../apps/editor/electron/export';
 import { ICON_SIZES, icns, ico, type IconSet } from '../apps/editor/electron/icons';
 import { zipFolder } from '../apps/editor/electron/zip';
@@ -98,6 +98,10 @@ describe('exportar para la web', () => {
     expect(own(Object.keys(files).filter(f => f.startsWith('project/assets/')).map(f => f.slice(15)))).toEqual(own([...assetsOf(root)].filter(f => fs.statSync(path.join(root, 'assets', f)).isFile()))); expect(Object.keys(files).some(f => f.includes('.DS_Store'))).toBe(false);
     expect(files['index.html'].toString()).toContain('<title>Example Village</title>'); expect(JSON.parse(files['project/bundle.json'].toString()).dev).toBeUndefined();
     expect(readFiles(root)).toEqual(before);
+    // El sello lleva el código y el proyecto, con la huella de lo que quedó escrito; no la página ni los dibujos.
+    const seal = readSeal(files['seal.json'].toString())!;
+    expect(Object.keys(seal).sort()).toEqual(['assets/index.js', 'project/bundle.json']);
+    for (const [f, hash] of Object.entries(seal)) expect(sha256(files[f])).toBe(hash);
   });
   it('repetirla reemplaza la anterior, pero no una carpeta ajena con ese nombre', async () => {
     fs.writeFileSync(path.join(parent, 'Example Village 0.8/web/viejo.txt'), 'x');

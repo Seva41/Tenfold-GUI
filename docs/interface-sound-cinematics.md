@@ -7,6 +7,8 @@
 Start from one of the five looks, then adjust the colors, panels and fonts. This section also covers the main menu, title, splash
 screens, tutorials, credits and the texts shown by the engine. A live preview of the game shows your changes as you make them.
 
+Every game starts with the Tenfold Engine logo, which can't be changed. Your own splash screens come next, and then the title.
+
 ## Sound
 
 You can import music and sound effects, choose what plays in each situation and group tracks into zones.

@@ -20,6 +20,21 @@ type Game = Awaited<ReturnType<typeof openGame>>;
 async function splash() {
   const g = await openGame({ ...opts, port: 5312, asPlayer: true });
   await g.wait(1200); await g.shot('00-splash');
+  // Un proyecto con una presentación propia que además pide, a mano, no mostrar la del motor: igual va primero y entera.
+  await g.page.route('**/project/bundle.json', async r => {
+    const b = await (await r.fetch()).json();
+    b.project.data.title = { ...b.project.data.title, engine: { style: 'none', ms: 0 }, splashes: [{ image: 'tiles/starter.png', ms: 1500, background: '#203040' }] };
+    await r.fulfill({ json: b });
+  });
+  const t0 = Date.now(); await g.page.reload(); await g.page.waitForSelector('canvas');
+  for (let i = 0; i < 6; i++) { await g.press('Enter', 1, 60); await g.page.mouse.click(480, 270); }
+  await g.shot('00-splash-keys');
+  check(!await g.page.evaluate('!!window.tenfold'), 'keys and clicks don’t skip the engine’s splash');
+  await g.until('window.tenfold?.session().game.scene.isActive("splash0")', 15000 * SLOW);
+  check(Date.now() - t0 > 1800, `the engine's splash goes first and in full, then the game's own (${Date.now() - t0} ms)`);
+  await g.wait(700); await g.shot('00-splash-own');
+  await g.until('window.tenfold.session().game.scene.isActive("title")', 15000 * SLOW);
+  check(await g.page.locator('canvas').count() === 1, 'the splash leaves nothing behind');
   check(!g.errors.length, `the splash shows without errors ${g.errors.join(' | ')}`);
   await g.close();
 }

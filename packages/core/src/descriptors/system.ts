@@ -179,7 +179,6 @@ export const TITLE_FIELDS = {
   font: f.text(l('Letra', 'Font'), { optional: true, placeholder: l('Georgia', 'Georgia') }), nameY: f.pct(l('Posición vertical del nombre', 'Vertical position of the name'), 0.3, { optional: true }),
   menu: f.object(l('Menú', 'Menu'), { width: f.int(l('Ancho', 'Width'), 320, { optional: true, unit: 'px' }), bottom: f.int(l('Borde inferior', 'Bottom edge'), 496, { optional: true, unit: 'px' }) }, { optional: true, advanced: true }),
   splashes: f.list(l('Presentaciones', 'Splash screens'), { image: f.ref(l('Imagen', 'Image'), 'image'), ms: ms('Duración', 'Duration', 2200), background: f.color(l('Fondo', 'Background'), 'css', '#000000') }),
-  engine: f.object(l('Logo del motor', 'Engine logo'), { style: f.choice(l('Estilo', 'Style'), [opt('logo', 'Logo grande', 'Large logo'), opt('seal', 'Sello', 'Seal'), opt('none', 'No mostrar', 'Hidden')]), ms: ms('Duración', 'Duration', 1800) }),
 } as const satisfies FieldsOf<TitleData>;
 
 export const CREDITS_FIELDS = {

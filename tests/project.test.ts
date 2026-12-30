@@ -41,6 +41,15 @@ describe('archivos', () => {
       expect(validate(p, assetsOf(TEMPLATE))).toEqual([]);
     }
   });
+  it('un proyecto del formato 1 pierde el ajuste de la presentación del motor, y nada más', () => {
+    const old = { ...files, 'tenfold.json': files['tenfold.json'].replace('"formatVersion": 2', '"formatVersion": 1'), 'data/title.json': JSON.stringify({ ...JSON.parse(files['data/title.json']), engine: { style: 'none', ms: 0 } }), 'data/texts.json': JSON.stringify({ ui: { 'splash.madeWith': 'x', yes: 'Yep' } }) }, p = parse(old), now = village();
+    expect(old['tenfold.json']).not.toBe(files['tenfold.json']);
+    now.data.texts.ui = { yes: 'Yep' };
+    expect(p).toEqual(now);
+    expect(JSON.parse(serialize(p)['tenfold.json']).formatVersion).toBe(2);
+    // Un archivo con otra cosa adentro no rompe la migración: el error lo da la revisión de la forma.
+    expect(() => parse({ ...old, 'data/title.json': '[]' })).toThrow(ProjectError);
+  });
   it('las migraciones corren en orden hasta la versión pedida', () => {
     const raw = { manifest: { formatVersion: 1 } as Record<string, unknown>, data: {}, maps: {} }, log: number[] = [];
     migrate(raw, { 1: () => log.push(1), 2: () => log.push(2) }, 3);

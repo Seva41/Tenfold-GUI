@@ -78,7 +78,9 @@ export function textTemplate(v: unknown): string | null {
 export function engineTexts(lang: 'es' | 'en'): Record<string, string> {
   const out: Record<string, string> = {};
   const go = (o: object, path: string) => { for (const [k, v] of Object.entries(o)) { const at = path ? `${path}.${k}` : k, t = textTemplate(v); if (t !== null) out[at] = t; else if (v && typeof v === 'object') go(v as object, at); } };
-  go(lang === 'es' ? ES : EN, '');
+  // El sello del motor no sale en estos juegos: llevan su presentación, que no se cambia.
+  const { splash: _, ...texts } = lang === 'es' ? ES : EN;
+  go(texts, '');
   return out;
 }
 

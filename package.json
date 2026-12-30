@@ -1,7 +1,7 @@
 {
   "name": "tenfold-studio",
   "version": "0.2.0",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "description": "Visual editor for Tenfold Engine games, for macOS and Windows",
   "author": "Sebastian Dinator",

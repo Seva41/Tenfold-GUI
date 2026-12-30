@@ -1,16 +1,17 @@
-// Presentaciones, carga y título. Las presentaciones propias van antes que la del motor.
+// Presentaciones propias, carga y título.
 import Phaser from 'phaser';
 import type { MapEntry } from 'tenfold-engine/scenes/map';
 import { SplashScene } from 'tenfold-engine/scenes/splash';
 import { TitleScene } from 'tenfold-engine/scenes/title';
 import { canQuit, quitGame } from 'tenfold-engine/platform/desktop';
-import logo from 'tenfold-engine/brand/logo-256.png';
 import { buildCharacters, imageKey, loadCommon, loadImage } from '../art';
 import { credits, tryBattle, ui } from '../flow';
 import { options, pickSlot } from '../menus';
 import { runPreview } from '../preview';
+import { EngineSplash } from './engine-splash';
 import type { FirstEntry } from './map';
 import { fail } from '../problem';
+import { needsEngineSplash } from '@tenfold-studio/core';
 import { Save } from '@tenfold-studio/core/save';
 import { AUTO_SLOT, session } from '../session';
 
@@ -29,13 +30,13 @@ class ImageSplash extends SplashScene {
   }
 }
 
-/** Las escenas de presentación, en orden; la última lleva a la carga. */
+/** Las presentaciones propias, en orden; la última lleva a la carga. La del motor ya pasó (engine-splash.ts), menos en la vista previa de todas. */
 export function splashes(): Phaser.Scene[] {
   const { trial, preview } = session().bundle;
   if (trial || (preview && preview.kind !== 'splash')) return [];
-  const { title } = session().project.data, own = title.splashes.filter((s, i) => s.image && (preview?.kind !== 'splash' || preview.index === i || preview.index < 0)), engine = title.engine.style !== 'none', out: Phaser.Scene[] = [];
-  own.forEach((s, i) => { out.push(new ImageSplash(`splash${i}`, s.image, i < own.length - 1 ? `splash${i + 1}` : engine ? 'splash' : 'boot', s.ms, s.background)); });
-  if (engine) out.push(new SplashScene('splash', { next: 'boot', logoUrl: logo, ms: title.engine.ms, style: title.engine.style === 'seal' ? 'seal' : 'logo' }));
+  const own = session().project.data.title.splashes.filter((s, i) => s.image && (preview?.kind !== 'splash' || preview.index === i || preview.index < 0));
+  const out: Phaser.Scene[] = own.map((s, i) => new ImageSplash(`splash${i}`, s.image, i < own.length - 1 ? `splash${i + 1}` : 'boot', s.ms, s.background));
+  if (preview?.kind === 'splash' && preview.index < 0 && needsEngineSplash(session().bundle)) out.unshift(new EngineSplash(s => { s.scene.start(own.length ? 'splash0' : 'boot'); }, fail));
   return out;
 }
 

@@ -1,16 +1,67 @@
-MIT License
+Tenfold Studio License
+
+Version 1.0
 
 Copyright (c) 2026 Sebastian Dinator
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Definitions
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+"Software" means Tenfold Studio: its source code, its compiled versions, its
+documentation, and the player it includes in the games it runs and exports.
+
+"Game" means anything made, run or exported with the Software, with a modified
+version of it, or with a player that comes from either.
+
+"Engine Splash" means the screen with the Tenfold Engine logo and the name
+"Tenfold Engine" that a Game shows when it starts, before anything else.
+
+2. What you can do
+
+You may use, copy, modify, merge, publish and distribute the Software, free of
+charge and for any purpose, including commercial ones, as long as you meet the
+conditions in section 3.
+
+Your Games are yours. This license gives the copyright holder no rights over
+the content you create, and you may sell or give away your Games under the
+terms you choose. The player included in a Game stays under this license.
+
+You may use the project templates included with the Software in your Games
+without any condition other than the ones in section 3.
+
+3. Conditions
+
+a. Every Game must show the Engine Splash, complete and unobstructed, each time
+   it starts. Without prior written permission from the copyright holder, you
+   may not remove, hide, cover, change, shorten or skip it, make it skippable,
+   or bypass the checks that protect it, whether by editing the Software, a
+   Game or its files, with a plugin, or in any other way. This doesn't apply to
+   previews and tests run from inside the Software by the person making the
+   Game.
+
+b. A modified version of the Software must keep the Engine Splash in the Games
+   it runs and exports, under the same terms, and must say that it was
+   modified. You may not distribute a version or tool whose purpose is to
+   avoid condition (a).
+
+c. Every copy of the Software, or of a substantial part of it, must include
+   this license and the copyright notice above. In a Game, keeping the
+   licenses.txt file it is exported with is enough.
+
+If you break these conditions, your rights under this license end. They are
+restored if you fix the problem within 30 days of learning about it.
+
+4. Other software
+
+Tenfold Engine, Phaser, Electron and the other third-party components are under
+their own licenses, and nothing here limits the rights those licenses give you.
+Versions of the Software up to and including 0.2.0 were released under the MIT
+License and remain available under it.
+
+This license gives no right to use the Tenfold name or logos, other than to
+show the Engine Splash and to say truthfully that a Game was made with Tenfold
+Studio or Tenfold Engine.
+
+5. No warranty
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

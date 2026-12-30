@@ -16,6 +16,7 @@ import { cancelExport, exporting, serveWeb, startExport, stopWeb } from './expor
 import { fence, gameWindow } from './game-window';
 import { ICON_SIZES, type IconSet } from './icons';
 import { AUDIO, IMAGES, importFiles, importTiledFiles } from './imports';
+import { changedOwn } from './own-files';
 import { compilePlugin, createPlugin, importPlugin, pluginFiles, words, writePlugin, writeTypes } from './plugins';
 import { createFolder, ProjectFolder, readJson, writeAtomic } from './project-fs';
 import { Recovery } from './recovery';
@@ -32,7 +33,8 @@ else if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', pa
 const here = import.meta.dirname ?? __dirname;
 const resource = (name: string, dev: string) => (app.isPackaged ? path.join(process.resourcesPath, name) : path.resolve(here, dev));
 const PLAYER = resource('player', '../../../packages/player/dist'), TEMPLATES = resource('templates', '../../../templates'), DESKTOP = resource('desktop', '../../../node_modules/tenfold-engine/desktop'), LICENSES = resource('licenses.txt', 'licenses.txt'), DIST = path.join(here, 'renderer');
-declare const __ELECTRON_CHECKSUMS__: Record<string, string>, __VERSION__: string;
+const WORKER = app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked/dist/export-worker.cjs') : path.join(here, 'export-worker.cjs');
+declare const __ELECTRON_CHECKSUMS__: Record<string, string>, __VERSION__: string, __OWN_FILES__: Record<string, string>;
 
 protocol.registerSchemesAsPrivileged([EDITOR, GAME].map(scheme => ({ scheme, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } })));
 
@@ -154,8 +156,15 @@ async function askClose() {
   if (r.response === 2) quitting = false;
 }
 
+/** Con la app instalada, el reproductor y lo que exporta tienen que ser los que vinieron con ella (own-files.ts). */
+function ownFiles() {
+  if (app.isPackaged && changedOwn({ player: PLAYER, desktop: DESKTOP, worker: WORKER }, __OWN_FILES__).length) throw new Error(t('Los archivos de Tenfold Studio cambiaron o están incompletos. Vuelve a instalarlo.', 'Tenfold Studio’s files were changed or are incomplete. Install it again.'));
+}
+let previewed = false;
+
 /** Un paquete listo para jugarse: con sus plugins compilados. */
 async function loadGame(f: ProjectFolder, b: string): Promise<Loaded> {
+  ownFiles();
   const { project } = JSON.parse(b) as { project: Project }, on = activePlugins(project).filter(m => PLUGIN_ID.test(m.id));
   if (on.length) writeTypes(f);
   const made = await Promise.all(on.map(async m => [m, await compilePlugin(f, m)] as const));
@@ -271,7 +280,7 @@ function channels() {
   handle('agentReply', (id: number, r: Reply) => { link.answer(id, r); });
   handle('agentPlay', (ask: PlayAsk, b: string | null) => { const f = need(); return agentGame.ask(ask, b === null ? undefined : () => loadGame(f, String(b))); });
   handle('guides', () => readGuides(GUIDES));
-  handle('preview', (slot: string, b: string | null) => { if (!/^[a-z0-9-]{1,40}$/.test(slot)) throw new Error('Marco no válido'); if (b === null) { previews.delete(slot); return; } need(); previews.set(slot, String(b)); });
+  handle('preview', (slot: string, b: string | null) => { if (!/^[a-z0-9-]{1,40}$/.test(slot)) throw new Error('Marco no válido'); if (b === null) { previews.delete(slot); return; } need(); if (!previewed) { ownFiles(); previewed = true; } previews.set(slot, String(b)); });
   handle('writeSong', (name: string, bytes: Uint8Array, own: string | null) => { const f = need(); return { path: f.writeSong(String(name), new Uint8Array(bytes), typeof own === 'string' ? own : null), assets: f.assets() }; });
   words.t = t;
   const manifestOf = (id: string) => { try { return JSON.parse(pluginFiles(need(), id)['plugin.json']) as { main?: string }; } catch { return {}; } };
@@ -304,12 +313,13 @@ function channels() {
     if (exporting() || !targets.length || Object.values(icons).includes(null as never)) throw new Error('No se puede exportar así');
     const { project } = JSON.parse(String(o.bundle)) as { project: Project };
     if (activePlugins(project).some(m => !PLUGIN_ID.test(m.id))) throw new Error('Plugin no válido');
+    ownFiles();
     const parent = await pickFolder(t('¿Dónde se guarda el juego exportado?', 'Where should the exported game go?'), t('Exportar aquí', 'Export here'), readJson<{ dir?: string }>(data('export.json'), {}).dir);
     if (!parent || folder !== f) return null;
     writeAtomic(data('export.json'), JSON.stringify({ dir: parent }));
     // Lo anterior se va a reemplazar: en Windows no se puede mientras se esté sirviendo.
     stopWeb();
-    const r = await startExport(app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked/dist/export-worker.cjs') : path.join(here, 'export-worker.cjs'), {
+    const r = await startExport(WORKER, {
       root: f.root, bundle: String(o.bundle), icons, targets, zip: !!o.zip, lang: state.lang, parent, player: PLAYER, desktop: DESKTOP, licenses: LICENSES,
       electron: { version: process.versions.electron, checksums: __ELECTRON_CHECKSUMS__ },
     }, p => { win?.webContents.send('export', p); });

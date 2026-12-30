@@ -47,9 +47,16 @@ or a tag is pushed. See [Building the installers](docs/releasing.md).
 - Documentation is in English and source comments are in Spanish. If you don't write Spanish, use English and we'll sort it out
   in review.
 - Don't name real games in comments, tests or data. Games made with the editor may be private.
+- Every game starts with the Tenfold Engine splash screen. Don't add a setting, command or plugin hook that removes, changes or
+  skips it.
 
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.
 2. Keep the change focused, and describe what it does and how you tested it. Add a screenshot if it changes the interface.
 3. If the change affects people who use the editor, add it to `CHANGELOG.md` and update the matching page in `docs/`.
+
+## License
+
+This project uses the [Tenfold Studio License](LICENSE). By opening a pull request, you agree that your contribution is distributed
+under that license, and that the copyright holder can also offer it under other terms, such as a commercial license.

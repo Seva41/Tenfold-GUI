@@ -33,3 +33,5 @@ export * from './sounds';
 export * from './keys';
 export * from './cutkit';
 export * from './release';
+export * from './license';
+export * from './seal';

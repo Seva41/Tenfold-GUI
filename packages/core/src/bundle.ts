@@ -23,6 +23,8 @@ export interface Bundle {
   preview?: Preview;
   /** Se juega desde el editor: enciende el menú de depuración. */
   dev?: boolean;
+  /** Reservado: nadie lo escribe todavía (license.ts). Va aquí y no en el proyecto, que se comparte. */
+  license?: string;
 }
 export const BUNDLE_FILE = 'bundle.json';
 
