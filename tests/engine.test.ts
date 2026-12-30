@@ -32,3 +32,7 @@ it('renombrar un efecto o un espacio de equipo sigue sus otros nombres', () => {
   renameId(p, 'sfx', 'golpe', 'pum'); renameId(p, 'slot', slot, 'mano');
   expect([p.data.audio.sfxAliases, p.data.audio.ui.hit, p.data.interface.itemTabs[0].kinds]).toEqual([[['^Hit', 'pum']], 'pum', ['item', 'mano']]);
 });
+it('el ejemplo con que se comparan los combates es de la misma versión del motor', () => {
+  const read = (dir: string) => Object.fromEntries(fs.readdirSync(path.join(root, dir), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).map(f => [f, fs.readFileSync(path.join(root, dir, f), 'utf8')]));
+  expect(read('node_modules/tenfold-example/src')).toEqual(read('node_modules/tenfold-engine/src'));
+});

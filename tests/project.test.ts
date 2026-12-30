@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changes, eachRef, idsOf, migrate, parse, ProjectError, renameId, serialize, starterProject, stringify, usesOf, validate, type AnyCmd } from '@tenfold-gui/core';
+import { changes, eachRef, idsOf, migrate, parse, ProjectError, renameId, serialize, starterProject, startTileset, stringify, usesOf, validate, type AnyCmd } from '@tenfold-gui/core';
 import { assetsOf, readFiles, TEMPLATE, village } from './util';
 
 const files = readFiles(TEMPLATE);
@@ -9,6 +9,7 @@ describe('archivos', () => {
     expect(serialize(parse(files))).toEqual(files);
     expect(changes(files, parse(files))).toEqual({ write: {}, remove: [] });
   });
+  it('la aldea lleva los tiles de partida de hoy (si no, `npx tsx tools/make-templates.ts`)', () => { expect(parse(files).data.tilesets.village).toEqual(startTileset('Village')); });
   it('un archivo escrito a mano con otro formato no se toca si dice lo mismo', () => {
     const own = { ...files, 'data/items.json': JSON.stringify(JSON.parse(files['data/items.json'])) };
     expect(changes(own, parse(own)).write).toEqual({});

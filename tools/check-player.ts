@@ -12,7 +12,7 @@ import { SLOW } from './processes';
 const out = process.argv[2] ?? path.join(root, 'player-shots');
 fs.rmSync(path.join(root, 'player-shots'), { recursive: true, force: true });
 const opts = { root: path.join(root, 'packages/player'), port: 5311, path: '/?seed=7', width: 960, height: 540, out, consoleErrors: true };
-const ENGINE = path.join(root, 'node_modules/tenfold-engine/examples/basic');
+const ENGINE = path.join(root, 'node_modules/tenfold-example/examples/basic');
 const failures: string[] = [];
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (!ok) failures.push(msg); };
 type Game = Awaited<ReturnType<typeof openGame>>;

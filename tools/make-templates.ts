@@ -5,11 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
-import { ACTORS, ENEMIES, EVENTS, ITEMS, MAPS, SKILLS, TROOPS } from '../node_modules/tenfold-engine/examples/basic/data';
+import { ACTORS, ENEMIES, EVENTS, ITEMS, MAPS, SKILLS, TROOPS } from '../node_modules/tenfold-example/examples/basic/data';
 import { ABOVE, defaultData, defaultManifest, newMap, serialize, START_LAYERS, startCharacters, startTileset, type AnyCmd, type GameEvent, type Project } from '../packages/core/src';
 
 const root = path.resolve(import.meta.dirname, '..'), out = path.join(root, 'templates/village');
-const example = path.join(root, 'node_modules/tenfold-engine/examples/basic');
+const example = path.join(root, 'node_modules/tenfold-example/examples/basic');
 
 // ---------- Arte ----------
 

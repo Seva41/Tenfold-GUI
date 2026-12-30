@@ -3,7 +3,8 @@
 Editor visual para juegos de Tenfold Engine (Electron, React, TypeScript). El código y sus comentarios van en español; la
 documentación (`README.md`, `docs/`) va en inglés. Presentación y estructura en `README.md`.
 
-- El motor no se modifica desde aquí: es la dependencia `tenfold-engine`, fijada a un commit hasta que la 0.16.0 esté en npm.
+- El motor no se modifica desde aquí: es la dependencia `tenfold-engine`, de npm y con la versión exacta. `tenfold-example` es
+  el código de esa misma versión, solo para las pruebas (el paquete no trae `examples/`): se suben juntas.
   Si hace falta un gancho nuevo, se propone; no se parcha en `node_modules`.
 - Los comentarios y los datos no nombran un juego en particular: los juegos que usan el editor pueden ser privados.
 - `packages/core` no usa DOM ni Phaser (`runtime.ts` y `cutaway.ts` traen partes del motor sin Phaser). Los tipos del proyecto
