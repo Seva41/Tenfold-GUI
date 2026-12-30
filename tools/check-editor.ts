@@ -38,7 +38,15 @@ async function launch(name: string, lang = 'es', files: string[] = []): Promise<
   await page.reload(); await page.waitForSelector('main');
   return { app, page, errors, pick };
 }
-const shot = (page: Page, name: string) => page.screenshot({ path: path.join(out, `${name}.png`), timeout: 30000 * SLOW });
+async function shot(page: Page, name: string) {
+  for (let n = 1; ; n++) {
+    try { await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 30000 * SLOW }); return; } catch (e) {
+      // En una máquina recién encendida, Chromium a veces todavía no tiene un cuadro que entregar. Solo ese error se repite.
+      if (n === 5 || !String(e).includes('Unable to capture screenshot')) throw e;
+      console.log(`(se repite la captura ${name}: ${n})`); await sleep(1000);
+    }
+  }
+}
 const theme = async (page: Page, t: 'light' | 'dark') => { await page.emulateMedia({ colorScheme: t }); await page.waitForTimeout(150); };
 async function create(page: Page, name: string, example = false) {
   await page.locator('.choice').nth(example ? 1 : 0).click();
@@ -594,6 +602,21 @@ async function surviving() {
   check(await page.locator('.tools button').count() > 2, 'when a screen fails, the rest of the editor stays');
   await page.evaluate(() => { CanvasRenderingContext2D.prototype.clearRect = (window as any).keep; }); await page.locator('.broken button.primary').click(); await page.waitForSelector('.map-canvas');
   errors.splice(seen);
+
+  // Un mapa enorme: se abre, y sus dibujos caben en un lienzo (con más de 16384 de lado quedarían en blanco).
+  await page.evaluate(() => { (document.querySelector('.studio nav button') as HTMLElement).click(); }); await page.waitForSelector('.map-picture canvas');
+  const wide = path.join(dir, 'maps', fs.readdirSync(path.join(dir, 'maps')).find(f => /^map\d+\.json$/.test(f))!), small = fs.readFileSync(wide, 'utf8'), metaFile = wide.replace('.json', '.meta.json'), smallMeta = fs.readFileSync(metaFile, 'utf8');
+  const tiled = JSON.parse(small) as { width: number; height: number; layers: { data: number[]; width: number; height: number }[] }, meta = JSON.parse(smallMeta) as Record<string, unknown> & { width: number }, W = 1500, H = 1100, w0 = tiled.width, h0 = tiled.height;
+  const grow = (g: number[]) => Array.from({ length: W * H }, (_, i) => g[(Math.floor(i / W) % h0) * w0 + (i % W) % w0]);
+  for (const y of tiled.layers) Object.assign(y, { data: grow(y.data), width: W, height: H });
+  for (const [k, v] of Object.entries(meta)) if (Array.isArray(v) && v.length === w0 * h0) meta[k] = grow(v as number[]);
+  Object.assign(tiled, { width: W, height: H }); Object.assign(meta, { width: W, height: H });
+  fs.writeFileSync(wide, JSON.stringify(tiled)); fs.writeFileSync(metaFile, JSON.stringify(meta));
+  const painted = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.map-picture canvas')!, d = c.getContext('2d')!.getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return { w: c.width, h: c.height, solid: d[3] === 255 }; });
+  await page.waitForFunction(r => getComputedStyle(document.querySelector('.map-picture')!).aspectRatio.replace(/ /g, '') === r, `${W}/${H}`); await page.waitForTimeout(1500 * SLOW);
+  const pic = await painted(); await shot(page, 'huge');
+  check(pic.solid && pic.w % W === 0 && pic.w * pic.h <= 4096 * 4096, `a huge map is drawn at a size that fits (${pic.w}×${pic.h})`);
+  fs.writeFileSync(wide, small); fs.writeFileSync(metaFile, smallMeta); await page.waitForFunction(r => getComputedStyle(document.querySelector('.map-picture')!).aspectRatio.replace(/ /g, '') === r, `${w0}/${h0}`);
 
   // El juego no abre páginas ni lee el portapapeles.
   await app.evaluate(({ shell }) => { (globalThis as any).opened = []; shell.openExternal = (u: string) => { (globalThis as any).opened.push(u); return Promise.resolve(); }; });
