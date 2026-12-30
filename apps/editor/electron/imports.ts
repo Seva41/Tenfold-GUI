@@ -16,10 +16,27 @@ export function importFiles(folder: ProjectFolder, files: readonly string[], kin
   return files.filter(f => isKind(f, kind === 'image' ? IMAGES : AUDIO)).map(f => folder.addAsset(to, path.basename(f), readFile(f)));
 }
 
-export function importTiledFiles(folder: ProjectFolder, files: readonly string[]): ImportedMap[] {
+/** Una dirección de red (`//equipo/…`): pedirla entregaría las credenciales de Windows a quien hizo el mapa. */
+const REMOTE = /^\/\/|^[a-z][a-z0-9+.-]+:\/\//i;
+
+/** `allow`: un mapa nombra un archivo que está fuera de su carpeta. Pregunta si se puede leer; se llama una vez por carpeta. */
+export function importTiledFiles(folder: ProjectFolder, files: readonly string[], allow: (file: string, map: string) => boolean = () => false): ImportedMap[] {
+  const allowed = new Set<string>();
   return files.filter(f => !/\.(meta|events)\.json$/i.test(f)).map(file => {
     const base = file.replace(/\.[^.]+$/, ''), beside = (ext: string): unknown => { try { return JSON.parse(fs.readFileSync(base + ext, 'utf8')); } catch { return undefined; } };
-    const near = (source: string, from?: string) => path.resolve(path.dirname(file), from ? path.dirname(from.replaceAll('\\', '/')) : '.', source.replaceAll('\\', '/'));
+    const near = (source: string, from?: string): string => {
+      const slash = (s: string) => s.replaceAll('\\', '/');
+      if (REMOTE.test(slash(source))) throw new TiledError(l(`${path.basename(file)} usa «${source}», que está en otro equipo. Cópialo junto al mapa.`, `${path.basename(file)} uses “${source}”, which is on another computer. Copy it next to the map.`));
+      const home = path.dirname(file), f = path.resolve(home, from ? path.dirname(slash(from)) : '.', slash(source));
+      if (!fs.existsSync(f)) return f;
+      // La carpeta de verdad: un enlace al lado del mapa también puede llevar afuera.
+      const real = fs.realpathSync(f), dir = path.dirname(real);
+      if (!real.startsWith(fs.realpathSync(home) + path.sep) && !allowed.has(dir)) {
+        if (!allow(real, path.basename(file))) throw new TiledError(l(`${path.basename(file)} usa «${source}», que está fuera de su carpeta.`, `${path.basename(file)} uses “${source}”, which is outside its folder.`));
+        allowed.add(dir);
+      }
+      return f;
+    };
     const gone = (source: string): never => { throw new TiledError(l(`Falta «${source}», que usa ${path.basename(file)}`, `“${source}”, used by ${path.basename(file)}, is missing`)); };
     return importTiled(readTiled(readFile(file).toString('utf8')), path.basename(base), {
       tileset: source => { const f = near(source); return fs.existsSync(f) && /\.(tsx|tsj|json|xml)$/i.test(f) ? readTiled(readFile(f).toString('utf8')) : gone(source); },

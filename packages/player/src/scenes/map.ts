@@ -14,10 +14,14 @@ import { buildWorld, mapConfig, preloadWorld } from '../world';
 
 type X = PlayerCmd | PluginCmd;
 
+/** Cómo se entra a un mapa. `intro`: lo primero que se lee en una partida nueva. */
+export interface FirstEntry extends MapEntry { intro?: string }
+
 export class MapView extends GridMapScene<X, 'debug'> {
   /** Entró a un mapa: se guarda solo en cuanto el jugador queda libre (no a mitad de un evento). */
   private pendingSave = false;
   private last = 0;
+  private intro = '';
   constructor() { super('map'); }
 
   /** El mapa ya está dibujado. */
@@ -37,8 +41,10 @@ export class MapView extends GridMapScene<X, 'debug'> {
   protected override playerHidden() { return session().save.hidden; }
   protected override setHidden(v: boolean) { session().save.hidden = v; }
 
-  override init(data: MapEntry) {
+  override init({ intro = '', ...data }: FirstEntry) {
+    // Aparte: reiniciar la sala vuelve a entrar con los mismos datos, y la introducción se lee una sola vez.
     super.init(data);
+    this.intro = intro;
     // Si la partida anterior se dejó a mitad de un evento, la escena sigue siendo la misma.
     this.busy = false;
     const { save } = session();
@@ -54,7 +60,10 @@ export class MapView extends GridMapScene<X, 'debug'> {
     if (isNew && s.project.data.interface.zoneBanner && meta.name) ui().zone?.show(meta.name);
     this.pendingSave = s.project.manifest.save.autosave && !s.bundle.from && !s.bundle.preview;
     this.events.once('shutdown', () => { this.world = null; });
+    if (this.intro) void this.readIntro(this.intro);
   }
+  /** Como en un evento: el jugador queda quieto hasta que se termina de leer. */
+  private async readIntro(text: string) { this.busy = true; try { await ui().say({ text, pos: 'middle' }); } finally { this.busy = false; this.clearKeys(); } }
   protected override onIdle() {
     if (this.pendingSave) { this.pendingSave = false; session().write(AUTO_SLOT); }
     // Quien va a la cabeza cambia con la formación.

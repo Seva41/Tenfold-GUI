@@ -59,8 +59,10 @@ export function zoneLevel(p: Project, map: number, partyLevel: number): number {
   return own ?? Math.max(1, Math.round(compileExpr(p.data.progression.zoneLevel, ['level', 'map'], 1)({ level: partyLevel, map })));
 }
 
+/** A, B… Z, AA, AB…: siempre hay una más. */
+const letters = (n: number): string => (n < 26 ? '' : letters(Math.floor(n / 26) - 1)) + String.fromCharCode(65 + n % 26);
 /** Un combatiente repetido lleva una letra: «Slime A», «Slime B». */
-export const foeLabel = (ids: readonly string[], i: number): string => (ids.filter(id => id === ids[i]).length > 1 ? ` ${'ABCDEFGH'[ids.slice(0, i).filter(id => id === ids[i]).length]}` : '');
+export const foeLabel = (ids: readonly string[], i: number): string => (ids.filter(id => id === ids[i]).length > 1 ? ` ${letters(ids.slice(0, i).filter(id => id === ids[i]).length)}` : '');
 
 // ---------- Textos del motor ----------
 

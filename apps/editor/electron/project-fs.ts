@@ -1,6 +1,7 @@
 // La carpeta de un proyecto en el disco. Todo lo que el editor lee o escribe pasa por aquí, y nada sale de esa carpeta: ni
 // con `..`, ni con una ruta absoluta, ni siguiendo un enlace que apunte afuera. Sin Electron, para poder probarlo solo.
 import { isProjectFile, MANIFEST_FILE, type Files } from '@tenfold-studio/core';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -56,9 +57,9 @@ export class ProjectFolder {
 
   /** Copia un archivo a `assets/<dir>`. Si ya está el mismo, se usa ese; si hay otro con su nombre, no lo pisa. Devuelve su ruta en `assets/`. */
   addAsset(dir: string, name: string, bytes: Uint8Array): string {
-    const ext = path.extname(name).toLowerCase(), base = path.basename(name, path.extname(name)).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, '-').replace(/^[ .]+|[ .]+$/g, '') || 'archivo';
+    const ext = path.extname(name).toLowerCase(), base = path.basename(name, path.extname(name)).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, '-').replace(/^[ .]+|[ .]+$/g, '') || 'archivo', safe = /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) ? `${base}_` : base;
     for (let n = 1; ; n++) {
-      const rel = `${dir}/${base}${n === 1 ? '' : `-${n}`}${ext}`, file = this.resolve(`assets/${rel}`);
+      const rel = `${dir}/${safe}${n === 1 ? '' : `-${n}`}${ext}`, file = this.resolve(`assets/${rel}`);
       if (!file) throw new Error(`No se puede guardar «${name}» en el proyecto`);
       if (!fs.existsSync(file)) { writeAtomic(file, bytes); return rel; }
       if (Buffer.compare(fs.readFileSync(file), bytes) === 0) return rel;
@@ -74,12 +75,16 @@ export class ProjectFolder {
   }
   /** Olvida un plugin que ya no está en la carpeta. */
   forget(dir: string) { for (const f of Object.keys(this.known)) if (f.startsWith(`${dir}/`)) delete this.known[f]; }
-  /** Escribe la canción que dibujó el compositor, encima de la anterior. Devuelve su ruta en `assets/`. */
-  writeSong(name: string, bytes: Uint8Array): string {
-    const rel = `music/${name}.ogg`, file = /^[\p{L}\p{N}_ -]{1,80}$/u.test(name) ? this.resolve(`assets/${rel}`) : null;
-    if (!file) throw new Error(`No se puede guardar la canción «${name}»`);
+  /**
+   * Escribe la canción que dibujó el compositor. `own`: su archivo anterior, que se reemplaza; sin él va en uno nuevo, sin pisar
+   * el de otra pista ni uno importado. Devuelve su ruta en `assets/`.
+   */
+  writeSong(name: string, bytes: Uint8Array, own: string | null = null): string {
+    if (!/^[\p{L}\p{N}_ -]{1,80}$/u.test(name)) throw new Error(`No se puede guardar la canción «${name}»`);
+    const file = own && /^music\/[^/]+\.ogg$/i.test(own) ? this.resolve(`assets/${own}`) : null;
+    if (!own || !file) return this.addAsset('music', `${name}.ogg`, bytes);
     writeAtomic(file, bytes);
-    return rel;
+    return own;
   }
 
   /** Los archivos del proyecto que hoy dicen otra cosa que la última vez. */
@@ -102,8 +107,14 @@ export class ProjectFolder {
 /** Escribe en un archivo al lado y lo cambia de nombre: un corte de luz deja el anterior o el nuevo, nunca uno a medias. */
 export function writeAtomic(file: string, text: string | Uint8Array) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, file); } catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
+  // `wx`: si ya hay algo con ese nombre (un enlace puesto ahí a propósito, por ejemplo), falla en vez de seguirlo.
+  const tmp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  try {
+    const fd = fs.openSync(tmp, 'wx');
+    // Al disco antes del cambio de nombre: si no, tras un corte de luz puede quedar el nombre nuevo con el archivo vacío.
+    try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    fs.renameSync(tmp, file);
+  } catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
 }
 
 /** Crea la carpeta de un proyecto nuevo dentro de `parent`. Si el nombre está ocupado, prueba con -2, -3… */

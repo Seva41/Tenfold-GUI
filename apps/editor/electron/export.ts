@@ -1,7 +1,7 @@
 // Exportar un juego: la misma compilación del reproductor que usa «Jugar», con el proyecto adentro. La web es una carpeta que se
 // sube tal cual; las apps de escritorio llevan esa carpeta en la plantilla de escritorio del motor. Corre en un proceso aparte
 // (`export-worker.ts`) y no importa Electron: también se prueba en Node. No escribe nada en el proyecto.
-import { activePlugins, bundleId, dataFolder, DESKTOP_TEXT, fileName, gamePage, numericVersion, windowSize, type ExportTarget, type Lang, type Project } from '@tenfold-studio/core';
+import { activePlugins, bundleId, dataFolder, desktopText, fileName, gamePage, numericVersion, usedAssets, windowSize, type ExportTarget, type Lang, type Project } from '@tenfold-studio/core';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,8 +52,10 @@ export async function stageGame(job: ExportJob, to: string): Promise<void> {
   fs.cpSync(job.player, to, { recursive: true });
   put('index.html', gamePage(fs.readFileSync(path.join(job.player, 'index.html'), 'utf8'), project.manifest));
   put('project/bundle.json', job.bundle);
+  // Solo lo que el juego usa: ni borradores ni archivos sueltos. Un plugin puede armar el nombre de un archivo al vuelo: con
+  // alguno encendido va todo.
   for (const [id, c] of plugins) put(`project/plugins/${id}.js`, c.code);
-  for (const rel of folder.assets()) { const from = folder.resolve(`assets/${rel}`); if (from) { const f = path.join(to, 'project/assets', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(from, f); } }
+  for (const rel of plugins.length ? folder.assets() : usedAssets(folder.assets(), project)) { const from = folder.resolve(`assets/${rel}`); if (from) { const f = path.join(to, 'project/assets', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(from, f); } }
   put('icon.png', job.icons[256]);
   fs.copyFileSync(job.licenses, path.join(to, 'licenses.txt'));
 }
@@ -77,7 +79,7 @@ function stageDesktop(job: ExportJob, web: string, to: string) {
   fs.cpSync(web, path.join(to, 'game'), { recursive: true });
   put('game/icon.ico', ico(job.icons));
   put('package.json', JSON.stringify({ name: dataFolder(m.id), productName: m.name, version: numericVersion(m.version), author: m.author, main: 'main.cjs' }, null, 2));
-  put('game.json', JSON.stringify({ id: dataFolder(m.id), title: m.name, ...windowSize(m.screen), background: m.screen.background, text: DESKTOP_TEXT[m.language] }, null, 2));
+  put('game.json', JSON.stringify({ id: dataFolder(m.id), title: m.name, ...windowSize(m.screen), background: m.screen.background, text: desktopText(m) }, null, 2));
   put('main.cjs', MAIN);
   fs.copyFileSync(path.join(job.desktop, 'main.cjs'), path.join(to, 'tenfold-main.cjs'));
   fs.copyFileSync(path.join(job.desktop, 'preload.cjs'), path.join(to, 'preload.cjs'));
@@ -117,7 +119,7 @@ export async function exportGame(job: ExportJob, report: (p: ExportProgress) => 
         if (platform === 'win32') fs.renameSync(path.join(built, 'game.exe'), path.join(built, `${name}.exe`));
         const exe = platform === 'win32' ? path.join(built, `${name}.exe`) : path.join(built, `${name}.app`);
         // El ejecutable solo sirve para abrir este juego: no hace de Node ni carga otro código.
-        await fuses!.flipFuses(exe, { version: fuses!.FuseVersion.V1, [fuses!.FuseV1Options.RunAsNode]: false, [fuses!.FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false, [fuses!.FuseV1Options.EnableNodeCliInspectArguments]: false, [fuses!.FuseV1Options.OnlyLoadAppFromAsar]: true, [fuses!.FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true });
+        await fuses!.flipFuses(exe, { version: fuses!.FuseVersion.V1, [fuses!.FuseV1Options.RunAsNode]: false, [fuses!.FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false, [fuses!.FuseV1Options.EnableNodeCliInspectArguments]: false, [fuses!.FuseV1Options.OnlyLoadAppFromAsar]: true, [fuses!.FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true, [fuses!.FuseV1Options.GrantFileProtocolExtraPrivileges]: false });
         fs.copyFileSync(job.licenses, path.join(built, 'licenses.txt'));
         // Cambiar el ejecutable rompe su firma, y macOS no abre una app con la firma rota: se firma otra vez, sin identidad.
         if (platform === 'darwin') await run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', exe]);

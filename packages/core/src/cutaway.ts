@@ -7,6 +7,8 @@ import { compileExpr, type Expr } from './formula';
 import type { CutawayEntry, CutawayShape } from './project';
 
 type Values = Record<string, number>;
+/** Copias de un dibujo: las que deja poner el editor. Más, en un archivo hecho a mano, dejaría la pantalla pegada. */
+const MAX_COUNT = 400;
 const dark = (c: RGB): RGB => [c[0] * 0.45, c[1] * 0.45, c[2] * 0.5];
 const WHITE: RGB = [255, 255, 255];
 /** Tres tonos, aunque el dibujo tenga menos colores. */
@@ -38,7 +40,7 @@ function layer(e: CutawayEntry, which: CutawayShape['layer']) {
     const dx = b.w / 2 - e.view[0], dy = b.h / 2 - e.view[1];
     for (const { s, of } of shapes) {
       if (t < s.from || t >= s.to) continue;
-      const u = t - s.from, p = u / Math.max(1e-6, s.to - s.from), n = s.count ?? 1;
+      const u = t - s.from, p = u / Math.max(1e-6, s.to - s.from), n = Math.min(MAX_COUNT, s.count ?? 1);
       for (let k = 0; k < n; k++) {
         const v: Values = {};
         for (const [name, f] of of) v[name] = f({ t, u, p, k, n });

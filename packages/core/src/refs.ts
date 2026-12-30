@@ -2,7 +2,7 @@
 // todas partes a la vez.
 import type { RefKind } from './fields';
 import type { DocName, Project, TiledTilesetRef } from './project';
-import { walkProject, type Path } from './walk';
+import { walkProject, type Path, type Visit } from './walk';
 
 /** De dónde sale cada tipo de id: un documento de fichas, o un registro dentro de otro. */
 const HOME: Partial<Record<RefKind, readonly [DocName, ...string[]]>> = {
@@ -19,9 +19,10 @@ const dig = (p: Project, home: readonly string[]): Bag => home.reduce<Bag>((o, k
 
 export interface Use { kind: RefKind; id: string; path: Path }
 
-/** Llama a `fn` por cada id que el proyecto usa. `rename` cambia ese uso (sirve sobre un borrador de immer). */
-export function eachRef(p: Project, fn: (u: Use, rename: (to: string) => void) => void) {
-  walkProject(p, ({ field, value, path, owner, set }) => {
+type EachUse = (u: Use, rename: (to: string) => void) => void;
+/** Para `Walk`: llama a `fn` por cada id que haya en un campo. */
+export function refVisit(fn: EachUse): Visit {
+  return ({ field, value, path, owner, set }) => {
     const as = (v: unknown, to: string) => (typeof v === 'number' ? Number(to) : to);
     if (field.kind === 'ref') {
       if (value !== '' && value !== 0 && value !== undefined) fn({ kind: field.ref, id: String(value), path }, to => { set(as(value, to)); });
@@ -35,10 +36,16 @@ export function eachRef(p: Project, fn: (u: Use, rename: (to: string) => void) =
     else if (field.kind === 'graphic' && (value as Bag).kind === 'char') fn({ kind: 'character', id: String((value as Bag).key), path: [...path, 'key'] }, to => { (value as Bag).key = to; });
     else if (field.kind === 'target' && typeof value === 'number') fn({ kind: 'event', id: String(value), path }, to => { set(Number(to)); });
     else if (field.kind === 'choice' && path[0] === 'data' && path[1] === 'items' && path[3] === 'kind' && value !== 'item' && value !== 'key') fn({ kind: 'slot', id: String(value), path }, to => { owner.kind = to; });
-  });
+  };
+}
+/** Los usos que ningún campo describe: los nombres alternativos de los sonidos y los tilesets de cada mapa. */
+export function looseRefs(p: Project, fn: EachUse) {
   p.data.audio.sfxAliases.forEach((a, i) => { if (a[1]) fn({ kind: 'sfx', id: a[1], path: ['data', 'audio', 'sfxAliases', i, 1] }, to => { a[1] = to; }); });
   for (const [id, m] of Object.entries(p.maps)) m.tiled.tilesets.forEach((t: TiledTilesetRef, i) => { fn({ kind: 'tileset', id: t.name, path: ['maps', Number(id), 'tiled', 'tilesets', i, 'name'] }, to => { t.name = to; }); });
 }
+
+/** Llama a `fn` por cada id que el proyecto usa. `rename` cambia ese uso (sirve sobre un borrador de immer). */
+export function eachRef(p: Project, fn: EachUse) { walkProject(p, refVisit(fn)); looseRefs(p, fn); }
 
 /** Cambia una clave de un registro sin moverla de su lugar. */
 function renameKey(bag: Bag, from: string, to: string) {

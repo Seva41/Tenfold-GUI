@@ -15,7 +15,7 @@ fs.mkdirSync(path.join(here, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(here, 'dist/licenses.txt'), [['Tenfold Engine', 'tenfold-engine/LICENSE'], ['Phaser', 'phaser/LICENSE.md']].map(([name, file]) => `${name}\n${'='.repeat(name.length)}\n\n${read(file).trim()}\n`).join('\n\n'));
 await build({
   entryPoints: { main: path.join(here, 'electron/main.ts'), preload: path.join(here, 'electron/preload.ts'), 'export-worker': path.join(here, 'electron/export-worker.ts') }, outdir: path.join(here, 'dist'), outExtension: { '.js': '.cjs' },
-  bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: ['electron', 'esbuild', '@electron/packager', '@electron/fuses'], logLevel: 'warning', define: { __ELECTRON_CHECKSUMS__: JSON.stringify(checksums), __PLUGIN_TYPES__: JSON.stringify(fs.readFileSync(path.join(here, '../../packages/player/src/plugin-api.d.ts'), 'utf8')), 'import.meta.dirname': '__dirname' },
+  bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: ['electron', 'esbuild', '@electron/packager', '@electron/fuses'], logLevel: 'warning', define: { __VERSION__: JSON.stringify((JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')) as { version: string }).version), __ELECTRON_CHECKSUMS__: JSON.stringify(checksums), __PLUGIN_TYPES__: JSON.stringify(fs.readFileSync(path.join(here, '../../packages/player/src/plugin-api.d.ts'), 'utf8')), 'import.meta.dirname': '__dirname' },
 });
 if (process.argv.includes('--dev')) {
   const server = await createServer({ configFile: path.join(here, 'vite.config.ts') });

@@ -3,11 +3,12 @@
 import { arrivalsOf, lintMap } from 'tenfold-engine/dev/lint';
 import { l, type L, type RefKind } from './fields';
 import { checkFormula, type Expr, type FormulaError } from './formula';
-import { mapIds, type Project } from './project';
-import { eachRef, FILE_REFS, idsOf } from './refs';
+import { mapIds, type MapDoc, type Project } from './project';
+import { FILE_REFS, idsOf, looseRefs, refVisit, type Use } from './refs';
 import { PLUGIN_ID } from './plugins';
 import { songErrors } from './song';
-import { commandsOf, walkProject, type Path } from './walk';
+import { aliasPattern } from './sounds';
+import { commandsOf, Walk, type Path, type Spot } from './walk';
 
 export interface Problem { level: 'error' | 'warn'; code: string; text: L; path: Path; /** Casilla, si es de un mapa. */ at?: { map: number; x: number; y: number } }
 
@@ -31,6 +32,38 @@ const LINT: Record<string, L> = {
   'borde abierto sin transferencia': l('El jugador puede llegar al borde del mapa, pero no hay una transferencia', 'The player can reach the edge of the map, but there’s no transfer there'),
 };
 
+/** Lo que la revisión mira de una parte del proyecto. */
+interface Seen { refs: Use[]; spots: Pick<Spot, 'field' | 'value' | 'path' | 'owner'>[] }
+const seenMaps = new WeakMap<object, Seen & { id: number; meta: unknown; plugins: unknown }>();
+function look(p: Project, run: (w: Walk) => void): Seen {
+  const out: Seen = { refs: [], spots: [] }, ref = refVisit(u => { if (!SOFT.has(u.kind)) out.refs.push(u); });
+  run(new Walk(p, s => {
+    const { field, value, path, owner } = s;
+    ref(s);
+    if (field.kind === 'formula' || field.kind === 'commands' || field.kind === 'branches' || (field.kind === 'ref' && (field.ref === 'map' || value === ''))) out.spots.push({ field, value, path, owner });
+  }));
+  return out;
+}
+/** Lo de un mapa. Leer todos sus eventos es lo más caro de la revisión: mientras no cambie, se recuerda (solo si está congelado, como lo deja immer). */
+function lookMap(p: Project, id: number): Seen {
+  const { meta, events } = p.maps[id], had = seenMaps.get(events);
+  if (had && had.id === id && had.meta === meta && had.plugins === p.plugins) return had;
+  const seen = look(p, w => { w.map(id); });
+  if (Object.isFrozen(events) && Object.isFrozen(meta) && Object.isFrozen(p.plugins)) seenMaps.set(events, { ...seen, id, meta, plugins: p.plugins });
+  return seen;
+}
+
+type Lint = ReturnType<typeof lintMap>;
+const reached = new WeakMap<object, { events: unknown; arrivals: string; found: Lint }>();
+/** Lo que nadie alcanza en un mapa. Se recuerda igual que lo de `lookMap`. */
+function reach(id: number, { meta, events }: MapDoc, to: [number, number][]): Lint {
+  const arrivals = JSON.stringify(to), had = reached.get(meta);
+  if (had && had.events === events && had.arrivals === arrivals) return had.found;
+  const found = lintMap({ id, name: meta.name, width: meta.width, height: meta.height, collision: meta.collision, counter: meta.counter, events, arrivals: to });
+  if (Object.isFrozen(meta) && Object.isFrozen(events)) reached.set(meta, { events, arrivals, found });
+  return found;
+}
+
 /** `assets`: los archivos de la carpeta `assets/` (sin esa parte); sin la lista, no se revisan. */
 export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   const out: Problem[] = [];
@@ -45,19 +78,20 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   // Referencias
   const known = new Map<RefKind, Set<string>>();
   const ids = (kind: RefKind) => { let s = known.get(kind); if (!s) { s = new Set(idsOf(p, kind)); known.set(kind, s); } return s; };
-  eachRef(p, u => {
-    if (SOFT.has(u.kind)) return;
+  const parts = [look(p, w => { w.base(); }), ...mapIds(p).map(id => lookMap(p, id))], loose: Use[] = [];
+  looseRefs(p, u => { if (!SOFT.has(u.kind)) loose.push(u); });
+  for (const u of [...parts.flatMap(q => q.refs), ...loose]) {
     if (FILE_REFS.has(u.kind)) {
       // El archivo de una canción del compositor se escribe solo al guardar o jugar.
       if (assets && !assets.has(u.id) && !(u.path[1] === 'audio' && u.path[2] === 'music' && Object.hasOwn(p.data.audio.songs, String(u.path[3])))) add('error', 'file', `Falta el archivo «${u.id}»`, `The file “${u.id}” is missing`, u.path, cell(u.path));
-      return;
+      continue;
     }
     // Un objetivo es un evento del mismo mapa; en un evento común no se sabe de cuál.
-    if (u.kind === 'event') { if (u.path[0] !== 'maps' || p.maps[Number(u.path[1])].events.some(e => e.id === Number(u.id))) return; }
-    else if (ids(u.kind).has(u.id)) return;
+    if (u.kind === 'event') { if (u.path[0] !== 'maps' || p.maps[Number(u.path[1])].events.some(e => e.id === Number(u.id))) continue; }
+    else if (ids(u.kind).has(u.id)) continue;
     const name = REF_NAMES[u.kind] ?? l(u.kind, u.kind);
     add('error', 'ref', `No existe ${name.es} «${u.id}»`, `${name.en[0].toUpperCase()}${name.en.slice(1)} “${u.id}” doesn’t exist`, u.path, cell(u.path));
-  });
+  }
 
   // Fórmulas y comandos
   const commands = commandsOf(p), off = new Set(Object.keys(p.plugins).filter(id => !p.manifest.plugins.includes(id)));
@@ -67,7 +101,7 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   const unknown = (v: unknown, path: Path) => {
     if (Array.isArray(v)) v.forEach((c: { t?: string } | null, i) => { if (!c?.t || !commands[c.t]) add('error', 'command', `Comando desconocido: ${c?.t ?? '?'}`, `Unknown command: ${c?.t ?? '?'}`, [...path, i], cell(path)); });
   };
-  walkProject(p, ({ field, value, path, owner }) => {
+  for (const { field, value, path, owner } of parts.flatMap(q => q.spots)) {
     if (field.kind === 'formula') {
       const e = checkFormula(value as Expr, field.vars);
       if (e) { const why = FORMULA_ERRORS[e.code]; add('error', 'formula', `Fórmula: ${why.es}${e.token && ` «${e.token}»`}`, `Formula: ${why.en}${e.token && ` “${e.token}”`}`, path); }
@@ -77,7 +111,7 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
       const m = p.maps[Number(value)]?.meta;
       if (m && (owner.x >= m.width || owner.y >= m.height)) add('error', 'place', `El destino está fuera de «${m.name}»`, `The destination is outside “${m.name}”`, path, cell(path));
     } else if (field.kind === 'ref' && !field.optional && value === '' && !SOFT.has(field.ref)) add('warn', 'empty', `Falta elegir: ${field.label.es}`, `Nothing selected: ${field.label.en}`, path, cell(path));
-  });
+  }
 
   // Plugins y canciones
   p.manifest.plugins.forEach(id => { if (!Object.hasOwn(p.plugins, id)) add('error', 'plugin', `Falta el plugin «${id}»`, `The plugin “${id}” is missing`, ['plugins', id]); });
@@ -86,6 +120,8 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
     const n = e.section + 1, [es, en] = e.what === 'chord' ? [`acorde desconocido «${e.text}»`, `unknown chord “${e.text}”`] : e.what === 'bar' ? ['un compás de la melodía tiene un error', 'a melody bar has an error'] : ['no tiene compases', 'it has no bars'];
     add('error', 'song', `Canción «${id}», sección ${n}: ${es}`, `Song “${id}”, section ${n}: ${en}`, ['data', 'audio', 'songs', id, e.part, e.section]);
   }
+
+  p.data.audio.sfxAliases.forEach(([re], i) => { if (re && !aliasPattern(re)) add('error', 'alias', `Nombres alternativos: la expresión «${re}» tiene un error`, `Alternative names: the expression “${re}” has an error`, ['data', 'audio', 'sfxAliases', i]); });
 
   // Inicio
   const start = p.manifest.start, map = p.maps[start.map];
@@ -109,7 +145,7 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
       if (seen.has(e.id)) add('error', 'event-id', `Hay dos eventos con el número ${e.id}`, `Two events share the number ${e.id}`, ['maps', id, 'events', i], { map: id, x: e.x, y: e.y });
       seen.add(e.id);
     });
-    for (const q of lintMap({ id, name: meta.name, width: meta.width, height: meta.height, collision: meta.collision, counter: meta.counter, events: p.maps[id].events, arrivals: arrivals.get(id) ?? [] })) {
+    for (const q of reach(id, p.maps[id], arrivals.get(id) ?? [])) {
       // Un borde cerrado hacia afuera ya está resuelto.
       if (q.kind.startsWith('borde')) {
         const c = meta.collision[q.y * meta.width + q.x], open = [[q.y === meta.height - 1, 1], [q.x === 0, 2], [q.x === meta.width - 1, 4], [q.y === 0, 8]] as const;
