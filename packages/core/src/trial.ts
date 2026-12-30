@@ -168,7 +168,7 @@ export function homeOfTroop(p: Project, troop: string): number {
   return found?.meta.id ?? p.manifest.start.map;
 }
 
-const VERDICTS = { easy: l('Fácil', 'Easy'), fair: l('Cómodo', 'Comfortable'), tight: l('Exigente', 'Demanding'), hard: l('Difícil', 'Hard'), wall: l('Casi imposible', 'Nearly impossible') } as const;
+const VERDICTS = { easy: l('Fácil', 'Easy'), fair: l('Moderado', 'Moderate'), tight: l('Exigente', 'Demanding'), hard: l('Difícil', 'Hard'), wall: l('Casi imposible', 'Nearly impossible') } as const;
 /** El resultado en una palabra. */
 export function verdict(r: TrialResult): L {
   const win = r.wins / Math.max(1, r.fights), hp = r.hp / Math.max(1, r.wins);
@@ -189,16 +189,16 @@ export function curveOf(p: Project, path: Path, expr: Expr): Curve | null {
   if (key === 'progression/expToNext') { const f = draw(['level']); return f && { x: LEVEL, y: l('Experiencia', 'Experience'), points: curve(levels(Math.max(1, g.maxLevel - 1)), level => Math.max(1, Math.round(f({ level })))) }; }
   if (key === 'progression/enemyExp' || key === 'progression/enemyGold') {
     const f = draw(['level', 'rank']);
-    return f && { x: LEVEL, y: key.endsWith('Exp') ? l('Experiencia', 'Experience') : l('Dinero', 'Money'), note: l('De un enemigo común.', 'From a common enemy.'), points: curve(all, level => Math.max(0, Math.round(f({ level, rank: 0 })))) };
+    return f && { x: LEVEL, y: key.endsWith('Exp') ? l('Experiencia', 'Experience') : l('Dinero', 'Money'), note: l('Para un enemigo común.', 'For a common enemy.'), points: curve(all, level => Math.max(0, Math.round(f({ level, rank: 0 })))) };
   }
   if (key === 'progression/zoneLevel') { const f = draw(['level', 'map']); return f && { x: l('Nivel del equipo', 'Party level'), y: l('Nivel de los enemigos', 'Enemy level'), points: curve(all, level => Math.max(1, Math.round(f({ level, map: p.manifest.start.map })))) }; }
   if (path[1] === 'progression' && path[2] === 'enemyStats') { const f = draw(['level']), k = path[3] as keyof Stats; return f && STAT_LABELS[k] ? { x: LEVEL, y: STAT_LABELS[k], points: curve(all, level => Math.round(f({ level }))) } : null; }
-  if (key === 'rules/shieldOf') { const f = draw(RULE_VARS.shieldOf); return f && { x: LEVEL, y: l('Escudo', 'Shield'), note: l('De un enemigo común con una debilidad.', 'For a common enemy with one weakness.'), points: curve(all, level => Math.max(1, Math.round(f({ level, rank: 0, weak: 1 })))) }; }
+  if (key === 'rules/shieldOf') { const f = draw(RULE_VARS.shieldOf); return f && { x: LEVEL, y: l('Escudo', 'Shield'), note: l('Para un enemigo común con una debilidad.', 'For a common enemy with one weakness.'), points: curve(all, level => Math.max(1, Math.round(f({ level, rank: 0, weak: 1 })))) }; }
   if (key === 'rules/damageBase') {
     const f = draw(RULE_VARS.damageBase), who = p.data.actors[p.manifest.start.party[0]] ?? Object.values(p.data.actors)[0], def = compileExpr(g.enemyStats.def, ['level']);
     if (!f || !who) return null;
     const s = buildProgression(p);
-    return { x: LEVEL, y: l('Daño', 'Damage'), note: l(`Un golpe de potencia 1 de ${who.name} a un enemigo de su nivel, sin equipo.`, `A power 1 hit from ${who.name} on an enemy of the same level, with no equipment.`), points: curve(all, level => Math.round(f({ power: 1, atk: s.statsOf(who, { level }).atk, def: Math.round(def({ level })) }))) };
+    return { x: LEVEL, y: l('Daño', 'Damage'), note: l(`Un golpe de potencia 1 de ${who.name}, sin equipo, a un enemigo del mismo nivel.`, `A power 1 hit from ${who.name}, without equipment, on an enemy of the same level.`), points: curve(all, level => Math.round(f({ power: 1, atk: s.statsOf(who, { level }).atk, def: Math.round(def({ level })) }))) };
   }
   return null;
 }
@@ -236,7 +236,7 @@ export function skillCurve(p: Project, skill: string, who: string): Curve | null
     const b = new Battle({ party: [me], enemies: [foe], rng: () => 0.5, catalog: cat, canEscape: false });
     return b.perform(me, { kind: 'skill', skill, target: hits ? foe : me }).reduce((n, e) => n + (e.t === 'dmg' && e.target === foe ? e.n : !hits && e.t === 'heal' ? e.n : 0), 0);
   };
-  return { x: LEVEL, y: hits ? l('Daño', 'Damage') : l('Vida que cura', 'HP healed'), note: l(`${hits ? 'De' : 'En manos de'} ${def.name}, sin equipo${hits ? ', contra un enemigo de su nivel' : ''}.`, `By ${def.name}, with no equipment${hits ? ', on an enemy of the same level' : ''}.`), points: curve(levels(p.data.progression.maxLevel), amount) };
+  return { x: LEVEL, y: hits ? l('Daño', 'Damage') : l('Vida que cura', 'HP healed'), note: l(`Usada por ${def.name}, sin equipo${hits ? ', contra un enemigo del mismo nivel' : ''}.`, `Used by ${def.name}, without equipment${hits ? ', on an enemy of the same level' : ''}.`), points: curve(levels(p.data.progression.maxLevel), amount) };
 }
 /** Quién aprende una habilidad y a qué nivel. */
 export const learnersOf = (p: Project, skill: string): [actor: string, level: number][] => Object.values(p.data.actors).flatMap(a => a.learn.filter(x => x[1] === skill).slice(0, 1).map(x => [a.id, x[0]] as [string, number]));

@@ -1,14 +1,13 @@
 # Contributing to Tenfold Studio
 
-Thanks for your interest! Bug reports, ideas and pull requests are welcome. Issues and pull requests can be written in
-English or Spanish.
+Bug reports, ideas and pull requests are welcome, in English or Spanish.
 
-If what you need is missing from the engine itself (a new battle rule, a new event command), start in
-[Tenfold Engine](https://github.com/Seva41/tenfold): the editor covers whatever the engine offers.
+If you need something the engine doesn't have, such as a new battle rule or event command, propose it in
+[Tenfold Engine](https://github.com/Seva41/tenfold) first.
 
 ## Setup
 
-Needs Node 22 or later, on macOS or Windows.
+You need Node 22 or later, on macOS or Windows.
 
 ```bash
 git clone https://github.com/Seva41/Tenfold-Studio.git
@@ -26,30 +25,30 @@ The repository uses SHA-256 object names, so cloning it needs Git 2.29 or later.
 npm run check          # types and unit tests
 npm run build          # needed before the next three
 npm run check:player   # plays the example village in headless Chromium
-npm run check:editor   # drives the real app
+npm run check:editor   # builds and plays a game in the app
 npm run check:export   # exports the village and plays the result
 ```
 
-CI runs the first and the player's check on every push. The apps for Windows and macOS are tested by hand or with a tag; see
-[Building the installers](docs/releasing.md).
+CI runs `check` and `check:player` on every push. The Windows and macOS apps are only tested when the workflow is started by hand
+or a tag is pushed. See [Building the installers](docs/releasing.md).
 
 ## Ground rules
 
-- **Describe, don't hand-write.** A new field, command or effect goes in `packages/core/src/descriptors`. Its form,
-  validation, search and references come from there.
-- **`packages/core` has no DOM and no Phaser.** It must keep running in Node.
-- **The engine isn't patched from here.** If a hook is missing, propose it in the engine.
-- **Projects are readable and stable.** Opening and saving without changes leaves every file identical, byte by byte. A change
-  that breaks old projects raises `FORMAT_VERSION` and adds a step in `migrate.ts`.
-- **Everything can be undone.** Every change to a project goes through `change` or `put` in `apps/editor/src/lib`.
-- **A project's code never runs in the editor's process.**
-- **Two languages.** Every visible text is written in Spanish and English with `l('es', 'en')`.
-- **Language.** Documentation is in English. Source comments are in Spanish; please follow that in the files you touch, or
-  write in English and we'll sort it out in review.
-- **No real games.** Comments, tests and data don't name a particular game: the ones made with the editor may be private.
+- Add new fields, commands and effects in `packages/core/src/descriptors`. The editor builds their forms, validation, search and
+  references from there, so don't write forms by hand.
+- `packages/core` has to run in Node, so it can't use the DOM or Phaser.
+- Don't patch the engine from this repository. If you need a hook, propose it in the engine.
+- Opening and saving a project without changes must leave every file identical, byte by byte. If a change breaks old projects,
+  raise `FORMAT_VERSION` and add a step in `migrate.ts`.
+- Make every change to a project through `change` or `put` in `apps/editor/src/lib`, so that it can be undone.
+- Never run a project's code in the editor's process.
+- Write all visible text in Spanish and English with `l('es', 'en')`.
+- Documentation is in English and source comments are in Spanish. If you don't write Spanish, use English and we'll sort it out
+  in review.
+- Don't name real games in comments, tests or data. Games made with the editor may be private.
 
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.
-2. Keep the change focused; describe what it does and how you tested it. Add a screenshot if it changes the interface.
-3. Record what changes for whoever uses the editor in `CHANGELOG.md`, and in the matching page of `docs/`.
+2. Keep the change focused, and describe what it does and how you tested it. Add a screenshot if it changes the interface.
+3. If the change affects people who use the editor, add it to `CHANGELOG.md` and update the matching page in `docs/`.

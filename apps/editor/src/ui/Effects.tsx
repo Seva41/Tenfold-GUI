@@ -12,8 +12,8 @@ import { FieldSet, NumberBox } from './Form';
 import { Picker, type Choice } from './Picker';
 
 const T = {
-  add: l('Agregar un efecto', 'Add an effect'), none: l('No hace nada todavía', 'Does nothing yet'), learn: l('Agregar una habilidad', 'Add a skill'), level: l('Nivel', 'Level'), skill: l('Habilidad', 'Skill'),
-  learnNone: l('Solo sabe atacar.', 'Only knows how to attack.'),
+  add: l('Agregar un efecto', 'Add an effect'), none: l('Sin efectos', 'No effects'), learn: l('Agregar una habilidad', 'Add a skill'), level: l('Nivel', 'Level'), skill: l('Habilidad', 'Skill'),
+  learnNone: l('Solo puede atacar.', 'Can only attack.'),
 };
 const ALL = EFFECTS as Readonly<Record<string, Variant>>;
 const CHOICES = Object.entries(ALL).map(([id, v]): Choice => ({ id, label: v.label, icon: v.icon, help: v.help, group: EFFECT_GROUPS[v.group as keyof typeof EFFECT_GROUPS] }))

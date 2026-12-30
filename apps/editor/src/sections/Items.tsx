@@ -3,7 +3,7 @@ import { ITEM_KINDS, l, type L } from '@tenfold-studio/core';
 import { Character, Sprite, useProject, useT } from '../ui/bits';
 import { Records, type Part } from '../ui/Records';
 
-const T = { fresh: l('Objeto nuevo', 'New item'), none: l('Todavía no hay objetos.', 'No items yet.'), use: l('Qué hace', 'What it does'), other: l('Casos especiales', 'Special cases'), who: l('Quién puede usarlo', 'Who can use it'), nobody: l('Nadie: elige a alguien o quita la restricción.', 'Nobody: choose someone or remove the restriction.') };
+const T = { fresh: l('Objeto nuevo', 'New item'), none: l('Todavía no hay objetos.', 'No items yet.'), use: l('Uso', 'Use'), other: l('Casos especiales', 'Special cases'), who: l('Quién puede usarlo', 'Who can use it'), nobody: l('Nadie puede usarlo. Elige un personaje o quita la restricción.', 'No one can use it. Choose a character or remove the restriction.') };
 const PARTS: readonly Part[] = [{ fields: ['kind', 'price', 'icon', 'desc'] }, { title: T.use, fields: ['target', 'battleOnly', 'effects', 'msg'] }, { fields: ['bonus'] }, { title: T.other, fields: ['users', 'special', 'fuse', 'color'] }];
 
 export function Items() {

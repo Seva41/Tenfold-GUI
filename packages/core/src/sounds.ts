@@ -4,7 +4,7 @@
 import { l, type L } from './fields';
 
 export const MENU_SOUNDS = {
-  cursor: l('Mover el cursor', 'Move the cursor'), ok: l('Aceptar', 'Confirm'), cancel: l('Cancelar', 'Cancel'), error: l('No se puede', 'Not possible'), done: l('Hecho', 'Done'), advance: l('Pasar el diálogo', 'Advance dialogue'),
+  cursor: l('Mover el cursor', 'Move the cursor'), ok: l('Aceptar', 'Confirm'), cancel: l('Cancelar', 'Cancel'), error: l('Acción no permitida', 'Action not allowed'), done: l('Hecho', 'Done'), advance: l('Pasar el diálogo', 'Advance dialogue'),
 } as const satisfies Record<string, L>;
 export const WORLD_SOUNDS = { door: l('Puerta', 'Door'), switch: l('Interruptor', 'Switch') } as const satisfies Record<string, L>;
 export const BATTLE_SOUNDS = {

@@ -27,7 +27,7 @@ export function newPlugin(id: string, name: string, lang: Lang): Record<string, 
   };
   return {
     'plugin.json': `${JSON.stringify(manifest, null, 2)}\n`,
-    'main.ts': `// ${t('Qué hacen los comandos de este plugin. Los nombres y sus campos están en plugin.json.', 'What this plugin’s commands do. Their names and fields live in plugin.json.')}
+    'main.ts': `// ${t('Qué hacen los comandos de este plugin. Los nombres y sus campos están en plugin.json.', 'What this plugin’s commands do. Their names and fields are in plugin.json.')}
 import type { PluginApi } from '../plugin';
 
 export default function setup(api: PluginApi) {

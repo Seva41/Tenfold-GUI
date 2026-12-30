@@ -50,18 +50,18 @@ export const CORE_COMMANDS = {
       who: f.text(l('Quién habla', 'Speaker'), { optional: true }),
       face: f.ref(l('Cara', 'Face'), 'face', { optional: true }),
       text: f.rich(l('Texto', 'Text')),
-      pos: f.choice(l('Posición', 'Position'), [opt('bottom', 'Abajo', 'Bottom'), opt('middle', 'Al medio', 'Middle'), opt('top', 'Arriba', 'Top')], { optional: true, advanced: true }),
+      pos: f.choice(l('Posición', 'Position'), [opt('bottom', 'Abajo', 'Bottom'), opt('middle', 'En el centro', 'Middle'), opt('top', 'Arriba', 'Top')], { optional: true, advanced: true }),
       dim: f.bool(l('Oscurecer el fondo', 'Dim the background'), false, { optional: true, advanced: true }),
       hold: f.internal(),
     },
   },
   choice: {
     label: l('Mostrar opciones', 'Show choices'), icon: 'list', group: 'text', summary: l('Elegir: {options}', 'Choose: {options}'),
-    help: l('El diálogo anterior queda a la vista mientras se elige.', 'The dialogue before it stays on screen while the player chooses.'),
+    help: l('El diálogo anterior sigue en pantalla mientras el jugador elige.', 'The previous dialogue stays on screen while the player chooses.'),
     fields: {
       options: f.is('options', l('Opciones', 'Options')),
-      branches: f.is('branches', l('Qué pasa con cada una', 'What each one does')),
-      cancel: f.int(l('Al cancelar, elige la opción n.º', 'Cancelling picks choice no.'), 0, { optional: true, min: 0, ordinal: true, placeholder: l('No se puede cancelar', 'Can’t cancel') }),
+      branches: f.is('branches', l('Comandos de cada opción', 'Commands for each option')),
+      cancel: f.int(l('Opción al cancelar (n.º)', 'Option when canceling (no.)'), 0, { optional: true, min: 0, ordinal: true, placeholder: l('No se puede cancelar', 'Can’t cancel') }),
     },
   },
   if: {
@@ -70,8 +70,8 @@ export const CORE_COMMANDS = {
   },
   loop: {
     label: l('Repetir', 'Loop'), icon: 'repeat', group: 'flow', summary: l('Repetir', 'Loop'),
-    help: l('Hasta un «Salir del bucle».', 'Until a “Break loop”.'),
-    fields: { cmds: f.is('commands', l('Comandos', 'Commands')), max: f.int(l('Tope de vueltas', 'Iteration cap'), 10000, { optional: true, advanced: true, min: 1, max: 10000 }) },
+    help: l('Se repite hasta llegar a «Salir del bucle».', 'Repeats until it reaches “Break loop”.'),
+    fields: { cmds: f.is('commands', l('Comandos', 'Commands')), max: f.int(l('Máximo de repeticiones', 'Maximum repeats'), 10000, { optional: true, advanced: true, min: 1, max: 10000 }) },
   },
   break: { label: l('Salir del bucle', 'Break loop'), icon: 'corner-down-right', group: 'flow', summary: l('Salir del bucle', 'Break loop'), fields: {} },
   exit: { label: l('Terminar el evento', 'Exit event'), icon: 'octagon-x', group: 'flow', summary: l('Terminar el evento', 'Exit event'), fields: {} },
@@ -82,22 +82,22 @@ export const CORE_COMMANDS = {
   },
   self: {
     label: l('Cambiar un interruptor propio', 'Set a self switch'), icon: 'toggle-left', group: 'state', summary: l('Propio {key} = {v}', 'Self {key} = {v}'),
-    help: l('Solo de este evento: sirve para que un cofre quede abierto.', 'Only this event’s: it keeps a chest open, for example.'),
+    help: l('Pertenece solo a este evento. Por ejemplo, permite que un cofre quede abierto.', 'Belongs only to this event. For example, it can keep a chest open.'),
     fields: { key: f.ref(l('Interruptor propio', 'Self switch'), 'self', { init: 'A', free: true }), v: f.bool(l('Encendido', 'On'), true) },
   },
   var: {
     label: l('Cambiar una variable', 'Change a variable'), icon: 'variable', group: 'state', summary: l('{name}: {op} {v}', '{name}: {op} {v}'),
     fields: {
       name: f.ref(l('Variable', 'Variable'), 'var', { free: true }),
-      op: f.choice(l('Operación', 'Operation'), [opt('set', 'Dejar en', 'Set to'), opt('add', 'Sumar', 'Add'), opt('sub', 'Restar', 'Subtract'), opt('mul', 'Multiplicar por', 'Multiply by'), opt('div', 'Dividir por', 'Divide by'), opt('mod', 'Resto de dividir por', 'Remainder of'), opt('rand', 'Al azar desde', 'Random from')]),
+      op: f.choice(l('Operación', 'Operation'), [opt('set', 'Asignar', 'Set to'), opt('add', 'Sumar', 'Add'), opt('sub', 'Restar', 'Subtract'), opt('mul', 'Multiplicar por', 'Multiply by'), opt('div', 'Dividir por', 'Divide by'), opt('mod', 'Resto de dividir por', 'Remainder of'), opt('rand', 'Al azar desde', 'Random from')]),
       v: f.num(l('Valor', 'Value'), 0),
       max: f.num(l('Hasta', 'To'), 10, { optional: true, when: o => o.op === 'rand' }),
     },
   },
-  gold: { label: l('Dar o quitar dinero', 'Give or take money'), icon: 'coins', group: 'state', summary: l('Dinero {n}', 'Money {n}'), fields: { n: f.int(l('Cantidad', 'Amount'), 100, { help: l('Negativo para quitar.', 'Negative to take.') }) } },
+  gold: { label: l('Dar o quitar dinero', 'Give or take money'), icon: 'coins', group: 'state', summary: l('Dinero {n}', 'Money {n}'), fields: { n: f.int(l('Cantidad', 'Amount'), 100, { help: l('Usa un número negativo para quitar.', 'Use a negative number to take.') }) } },
   item: {
     label: l('Dar o quitar un objeto', 'Give or take an item'), icon: 'package', group: 'state', summary: l('{id} ×{n}', '{id} ×{n}'),
-    fields: { id: f.ref(l('Objeto', 'Item'), 'item'), n: f.int(l('Cantidad', 'Amount'), 1, { help: l('Negativo para quitar.', 'Negative to take.') }) },
+    fields: { id: f.ref(l('Objeto', 'Item'), 'item'), n: f.int(l('Cantidad', 'Amount'), 1, { help: l('Usa un número negativo para quitar.', 'Use a negative number to take.') }) },
   },
   party: {
     label: l('Cambiar el equipo', 'Change the party'), icon: 'users', group: 'party', summary: l('{actor}: {add}', '{actor}: {add}'),
@@ -109,7 +109,7 @@ export const CORE_COMMANDS = {
   },
   hp: {
     label: l('Cambiar la vida del equipo', 'Change the party’s HP'), icon: 'heart', group: 'party', summary: l('Vida {n}', 'HP {n}'),
-    fields: { n: f.int(l('Cantidad', 'Amount'), -10, { help: l('Negativo para dañar.', 'Negative to hurt.') }), allowDeath: f.bool(l('Puede dejar en cero', 'Can bring down to zero')) },
+    fields: { n: f.int(l('Cantidad', 'Amount'), -10, { help: l('Usa un número negativo para hacer daño.', 'Use a negative number to deal damage.') }), allowDeath: f.bool(l('Puede dejar la vida en cero', 'Can bring HP down to zero')) },
   },
   healAll: { label: l('Curar a todos', 'Heal everyone'), icon: 'heart-pulse', group: 'party', summary: l('Curar a todos', 'Heal everyone'), fields: {} },
   transfer: {
@@ -118,7 +118,7 @@ export const CORE_COMMANDS = {
   },
   route: {
     label: l('Mover a alguien', 'Move someone'), icon: 'route', group: 'move', summary: l('Mover: {target}', 'Move: {target}'),
-    fields: { target: f.is('target', l('A quién', 'Who')), steps: f.is('steps', l('Pasos', 'Steps')), wait: f.bool(l('Esperar a que termine', 'Wait until done'), true) },
+    fields: { target: f.is('target', l('A quién', 'Who')), steps: f.is('steps', l('Pasos', 'Steps')), wait: f.bool(l('Esperar a que termine', 'Wait until finished'), true) },
   },
   balloon: {
     label: l('Mostrar un globo', 'Show a balloon'), icon: 'message-circle', group: 'move', summary: l('Globo {id}: {target}', 'Balloon {id}: {target}'),
@@ -127,7 +127,7 @@ export const CORE_COMMANDS = {
       id: f.choice(l('Globo', 'Balloon'), [opt(1, '! Sorpresa', '! Surprise'), opt(2, '? Duda', '? Question'), opt(3, '♪ Música', '♪ Music'), opt(4, '♥ Cariño', '♥ Love'), opt(5, '# Enojo', '# Anger'), opt(6, '; Sudor', '; Sweat'), opt(7, '~ Confusión', '~ Confusion'), opt(8, '… Silencio', '… Silence'), opt(9, '* Idea', '* Idea'), opt(10, 'Zz Sueño', 'Zz Sleep')]),
     },
   },
-  erase: { label: l('Borrar este evento', 'Erase this event'), icon: 'eraser', group: 'move', summary: l('Borrar este evento', 'Erase this event'), help: l('Hasta volver a entrar al mapa.', 'Until the player enters the map again.'), fields: {} },
+  erase: { label: l('Borrar este evento', 'Erase this event'), icon: 'eraser', group: 'move', summary: l('Borrar este evento', 'Erase this event'), help: l('Vuelve a aparecer cuando el jugador entra otra vez al mapa.', 'It comes back when the player enters the map again.'), fields: {} },
   transparent: { label: l('Ocultar al jugador', 'Hide the player'), icon: 'eye-off', group: 'move', summary: l('Jugador oculto: {v}', 'Player hidden: {v}'), fields: { v: f.bool(l('Oculto', 'Hidden'), true) } },
   tint: {
     label: l('Teñir la pantalla', 'Tint the screen'), icon: 'palette', group: 'screen', summary: l('Teñir {rgb} en {frames}', 'Tint {rgb} over {frames}'),
@@ -136,7 +136,7 @@ export const CORE_COMMANDS = {
   flash: { label: l('Destello', 'Flash'), icon: 'sun', group: 'screen', summary: l('Destello de {frames}', 'Flash for {frames}'), fields: { frames: f.int(l('Duración', 'Duration'), 20, FRAMES) } },
   shake: { label: l('Temblor', 'Shake'), icon: 'vibrate', group: 'screen', summary: l('Temblor de {frames}', 'Shake for {frames}'), fields: { frames: f.int(l('Duración', 'Duration'), 30, FRAMES) } },
   audio: {
-    label: l('Tocar un sonido', 'Play a sound'), icon: 'music', group: 'screen', summary: l('{kind}: {name}', '{kind}: {name}'),
+    label: l('Reproducir un sonido', 'Play a sound'), icon: 'music', group: 'screen', summary: l('{kind}: {name}', '{kind}: {name}'),
     fields: {
       kind: f.choice(l('Tipo', 'Type'), [opt('bgm', 'Música', 'Music'), opt('bgs', 'Ambiente', 'Ambience'), opt('me', 'Fanfarria', 'Jingle'), opt('se', 'Efecto', 'Sound effect'), opt('fadebgs', 'Apagar el ambiente', 'Fade out ambience')]),
       name: f.ref(l('Sonido', 'Sound'), 'music', { when: o => o.kind !== 'fadebgs' }),
@@ -163,23 +163,23 @@ export const CORE_COMMANDS = {
     },
   },
   save: { label: l('Guardar la partida', 'Save the game'), icon: 'save', group: 'system', summary: l('Guardar la partida', 'Save the game'), fields: {} },
-  tutorial: { label: l('Mostrar un tutorial', 'Show a tutorial'), icon: 'graduation-cap', group: 'text', summary: l('Tutorial: {id}', 'Tutorial: {id}'), help: l('Sale una sola vez por partida.', 'It shows only once per game.'), fields: { id: f.ref(l('Tutorial', 'Tutorial'), 'tutorial') } },
+  tutorial: { label: l('Mostrar un tutorial', 'Show a tutorial'), icon: 'graduation-cap', group: 'text', summary: l('Tutorial: {id}', 'Tutorial: {id}'), help: l('Se muestra una sola vez por partida.', 'Shown only once per playthrough.'), fields: { id: f.ref(l('Tutorial', 'Tutorial'), 'tutorial') } },
   credits: { label: l('Mostrar los créditos', 'Roll the credits'), icon: 'clapperboard', group: 'system', summary: l('Créditos', 'Credits'), fields: {} },
 } as const satisfies Variants<CoreCmd, 't'>;
 
 export const PLAYER_COMMANDS = {
-  common: { label: l('Correr un evento común', 'Run a common event'), icon: 'copy-check', group: 'flow', summary: l('Evento común: {id}', 'Common event: {id}'), fields: { id: f.ref(l('Evento común', 'Common event'), 'common') } },
+  common: { label: l('Ejecutar un evento común', 'Run a common event'), icon: 'copy-check', group: 'flow', summary: l('Evento común: {id}', 'Common event: {id}'), fields: { id: f.ref(l('Evento común', 'Common event'), 'common') } },
   cutaway: { label: l('Mostrar una cinemática', 'Play a cinematic'), icon: 'film', group: 'screen', summary: l('Cinemática: {id}', 'Cinematic: {id}'), fields: { id: f.ref(l('Cinemática', 'Cinematic'), 'cutaway') } },
   gauntlet: {
     label: l('Combates seguidos', 'Back-to-back battles'), icon: 'shield-half', group: 'battle', summary: l('Combates seguidos: {troops}', 'Back-to-back: {troops}'),
-    help: l('Pelean los activos y la reserva espera en la banca.', 'The active party fights and the reserve waits on the bench.'),
+    help: l('Pelea el equipo activo y la reserva espera en la banca.', 'The active party fights while the reserve waits on the bench.'),
     fields: {
       troops: f.refs(l('Grupos, en orden', 'Troops, in order'), 'troop'),
       noRest: f.refs(l('Sin descanso después de', 'No rest after'), 'troop', { optional: true, advanced: true }),
       win: f.is('commands', l('Si gana', 'On victory'), { optional: true }), lose: f.is('commands', l('Si pierde', 'On defeat'), { optional: true }),
     },
   },
-  toast: { label: l('Mostrar un aviso', 'Show a toast'), icon: 'bell', group: 'text', summary: l('Aviso: {text}', 'Toast: {text}'), fields: { text: f.text(l('Texto', 'Text')) } },
+  toast: { label: l('Mostrar un aviso', 'Show a notification'), icon: 'bell', group: 'text', summary: l('Aviso: {text}', 'Notification: {text}'), fields: { text: f.text(l('Texto', 'Text')) } },
   zone: { label: l('Mostrar el nombre del lugar', 'Show a place name'), icon: 'map-pin', group: 'text', summary: l('Lugar: {text}', 'Place: {text}'), fields: { text: f.text(l('Nombre', 'Name')) } },
   menu: {
     label: l('Abrir un menú', 'Open a menu'), icon: 'panel-top-open', group: 'system', summary: l('Menú: {id}', 'Menu: {id}'),
@@ -210,7 +210,7 @@ export const ROUTE_STEPS = {
   forward: { label: l('Paso adelante', 'Step forward'), icon: 'arrow-up', group: 'move', summary: l('Adelante', 'Forward'), fields: {} },
   turn: { label: l('Girar', 'Turn'), icon: 'rotate-cw', group: 'move', summary: l('Mirar: {dir}', 'Face: {dir}'), fields: { dir: f.dir(l('Hacia', 'Direction')) } },
   wait: { label: l('Esperar', 'Wait'), icon: 'timer', group: 'move', summary: l('Esperar {frames}', 'Wait {frames}'), fields: { frames: f.int(l('Tiempo', 'Time'), 20, FRAMES) } },
-  through: { label: l('Atravesar', 'Pass through'), icon: 'ghost', group: 'state', summary: l('Atravesar: {v}', 'Pass through: {v}'), fields: { v: f.bool(l('Atraviesa todo', 'Passes through everything'), true) } },
+  through: { label: l('Atravesar', 'Pass through'), icon: 'ghost', group: 'state', summary: l('Atravesar: {v}', 'Pass through: {v}'), fields: { v: f.bool(l('Atraviesa todo', 'Can pass through everything'), true) } },
   transparent: { label: l('Ocultar', 'Hide'), icon: 'eye-off', group: 'state', summary: l('Oculto: {v}', 'Hidden: {v}'), fields: { v: f.bool(l('Oculto', 'Hidden'), true) } },
   dirfix: { label: l('No girar al moverse', 'Keep facing'), icon: 'lock', group: 'state', summary: l('Sin girar: {v}', 'Keep facing: {v}'), fields: { v: f.bool(l('Mantiene la dirección', 'Keeps its direction'), true) } },
 } as const satisfies Variants<RouteStep, 'm'>;
@@ -218,13 +218,13 @@ export const ROUTE_STEPS = {
 export const PAGE_FIELDS = {
   conds: f.is('conds', l('Aparece si', 'Shown when')),
   graphic: f.is('graphic', l('Gráfico', 'Graphic')),
-  trigger: f.choice(l('Se activa', 'Trigger'), [opt('action', 'Al hablarle o examinarlo', 'Action button'), opt('touch', 'Al tocarlo o pisarlo', 'On touch'), opt('auto', 'Solo, deteniendo el juego', 'Autorun'), opt('parallel', 'Solo, en paralelo', 'Parallel')]),
+  trigger: f.choice(l('Se activa', 'Trigger'), [opt('action', 'Al hablarle o examinarlo', 'Action button'), opt('touch', 'Al tocarlo o pisarlo', 'On touch'), opt('auto', 'Automático (detiene el juego)', 'Automatic (pauses the game)'), opt('parallel', 'Automático en paralelo', 'Automatic, in parallel')]),
   priority: f.choice(l('Altura', 'Priority'), [opt('same', 'Bloquea el paso', 'Same as the player (blocks)'), opt('below', 'Se puede pisar', 'Below the player'), opt('above', 'Pasa por encima', 'Above the player')]),
   move: f.choice(l('Movimiento', 'Movement'), [opt('fixed', 'Quieto', 'Still'), opt('random', 'Pasea al azar', 'Wanders')]),
   through: f.bool(l('Se puede atravesar', 'Can be walked through'), false, { advanced: true }),
   push: f.bool(l('Se puede empujar', 'Can be pushed'), false, { optional: true, advanced: true }),
-  plate: f.ref(l('Placa de presión', 'Pressure plate'), 'plate', { optional: true, advanced: true, free: true, help: l('Con todas las placas de este nombre cubiertas por bloques, se enciende el interruptor que se llama igual.', 'When blocks cover every plate with this name, the switch with the same name turns on.') }),
-  cmds: f.is('commands', l('Qué hace', 'What it does')),
+  plate: f.ref(l('Placa de presión', 'Pressure plate'), 'plate', { optional: true, advanced: true, free: true, help: l('Cuando todas las placas con este nombre tienen un bloque encima, se enciende el interruptor del mismo nombre.', 'When every plate with this name has a block on it, the switch with the same name turns on.') }),
+  cmds: f.is('commands', l('Comandos', 'Commands')),
 } as const satisfies FieldsOf<EventPage>;
 
 export const EVENT_FIELDS = {

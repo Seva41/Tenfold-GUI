@@ -11,7 +11,7 @@ import { NumberBox } from './Form';
 
 type Stamp = NonNullable<CutawayShape['stamp']>;
 type Path = readonly (string | number)[];
-const T = { draw: l('Pintar un dibujo de píxeles', 'Paint a pixel drawing'), rubber: l('Goma', 'Eraser'), add: l('Agregar un color', 'Add a color'), color: l('Color', 'Color'), width: l('Ancho', 'Width'), height: l('Alto', 'Height'), edit: l('Cambiar este color', 'Change this color') };
+const T = { draw: l('Pintar un dibujo de píxeles', 'Paint a pixel drawing'), rubber: l('Borrador', 'Eraser'), add: l('Agregar un color', 'Add a color'), color: l('Color', 'Color'), width: l('Ancho', 'Width'), height: l('Alto', 'Height'), edit: l('Cambiar este color', 'Change this color') };
 const MAX = 48, LETTERS = 'abcdefghijklmnopqrstuvwxyz', hex = (c: readonly number[]) => `#${c.map(n => n.toString(16).padStart(2, '0')).join('')}`;
 let strokes = 0;
 

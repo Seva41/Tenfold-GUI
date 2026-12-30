@@ -20,13 +20,13 @@ import { Simulator } from './Simulator';
 const TABS = SECTION_TABS.battle;
 type Tab = keyof typeof TABS;
 const T = {
-  skill: l('Habilidad nueva', 'New skill'), noSkills: l('Todavía no hay habilidades.', 'No skills yet.'), enemy: l('Enemigo nuevo', 'New enemy'), noEnemies: l('Todavía no hay enemigos.', 'No enemies yet.'), troop: l('Grupo nuevo', 'New troop'), noTroops: l('Todavía no hay grupos. Un combate siempre es contra un grupo, aunque tenga un solo enemigo.', 'No troops yet. A battle is always against a troop, even one with a single enemy.'),
+  skill: l('Habilidad nueva', 'New skill'), noSkills: l('Todavía no hay habilidades.', 'No skills yet.'), enemy: l('Enemigo nuevo', 'New enemy'), noEnemies: l('Todavía no hay enemigos.', 'No enemies yet.'), troop: l('Grupo nuevo', 'New troop'), noTroops: l('Todavía no hay grupos. Para armar un combate necesitas un grupo, aunque sea de un solo enemigo.', 'No troops yet. Every battle needs a troop, even if it has only one enemy.'),
   status: l('Estado nuevo', 'New status'), noStatuses: l('Todavía no hay estados.', 'No statuses yet.'), element: l('Elemento nuevo', 'New element'), noElements: l('Todavía no hay elementos.', 'No elements yet.'),
-  detail: l('Detalles', 'Details'), power: l('Cuánto rinde', 'How strong it is'), by: l('En manos de', 'Used by'), learn: l('Quién la aprende', 'Who learns it'), nobody: l('Nadie la aprende al subir de nivel.', 'Nobody learns it by levelling up.'), level: (n: number): L => l(`nivel ${n}`, `level ${n}`),
-  strong: l('Fuerza', 'Strength'), weak: l('Debilidades y resistencias', 'Weaknesses and resistances'), gives: l('Lo que da', 'What it gives'),
-  ready: l('Ya en combate', 'In battle'), zone: l('Zona de nivel', 'Zone level'), itsLevel: l('Su nivel', 'Its level'), shield: l('Escudo', 'Shield'), exp: l('Experiencia', 'Experience'), gold: l('Dinero', 'Money'), try: l('Probar el combate', 'Try the battle'), simulate: l('Simular', 'Simulate'),
-  look: l('Fondo y música', 'Background and music'), drag: l('Arrastra a cada enemigo a su lugar, o muévelo con las flechas.', 'Drag each enemy into place, or move it with the arrow keys.'), auto: l('Volver a los lugares de siempre', 'Back to the usual places'), tryHelp: (names: string, n: number): L => l(`Con ${names}, a nivel ${n}. En el simulador eliges otro equipo.`, `With ${names}, at level ${n}. Choose another party in the simulator.`),
-  place: l('Dónde se para cada uno', 'Where everyone stands'), placeHelp: l('Vale para todos los combates. Un grupo puede decir otra cosa en su ficha.', 'It applies to every battle. A troop can say otherwise in its own entry.'), many: l('Cuántos enemigos', 'How many enemies'), boss: l('Con jefe', 'With a boss'), screen: l('Aspecto y sonido', 'Look and feel'), screenHelp: l('Las medidas son de una pantalla de 1152×648 y se ajustan solas a la del juego.', 'Measurements are for a 1152×648 screen and adapt to the game’s own.'),
+  detail: l('Detalles', 'Details'), power: l('Efecto por nivel', 'Effect by level'), by: l('Usada por', 'Used by'), learn: l('Personajes que la aprenden', 'Learned by'), nobody: l('Ningún personaje la aprende al subir de nivel.', 'No character learns it by leveling up.'), level: (n: number): L => l(`nivel ${n}`, `level ${n}`),
+  strong: l('Estadísticas y escudo', 'Stats and shield'), weak: l('Debilidades y resistencias', 'Weaknesses and resistances'), gives: l('Recompensas', 'Rewards'),
+  ready: l('En combate', 'In battle'), zone: l('Zona de nivel', 'Zone level'), itsLevel: l('Su nivel', 'Its level'), shield: l('Escudo', 'Shield'), exp: l('Experiencia', 'Experience'), gold: l('Dinero', 'Money'), try: l('Probar el combate', 'Test battle'), simulate: l('Simular', 'Simulate'),
+  look: l('Fondo y música', 'Background and music'), drag: l('Arrastra cada enemigo a su posición o usa las flechas.', 'Drag each enemy into position, or use the arrow keys.'), auto: l('Restablecer las posiciones', 'Reset positions'), tryHelp: (names: string, n: number): L => l(`Equipo: ${names}, nivel ${n}. Para usar otro, abre el simulador.`, `Party: ${names}, level ${n}. To use a different one, open the simulator.`),
+  place: l('Posiciones', 'Positions'), placeHelp: l('Se aplican a todos los combates. Cada grupo puede tener sus propias posiciones.', 'These apply to every battle. Each troop can have its own positions.'), many: l('Cantidad de enemigos', 'Number of enemies'), boss: l('Con jefe', 'With a boss'), screen: l('Aspecto y sonido', 'Look and sound'), screenHelp: l('Las medidas corresponden a una pantalla de 1152×648 y se adaptan al tamaño del juego.', 'Measurements are based on a 1152×648 screen and scale to the size of the game.'),
   other: l('Otras', 'Other'),
 };
 const pick = (tab: Tab) => { useStore.setState({ tab, focus: null }); };
@@ -85,11 +85,11 @@ function TroopSide({ id }: { id: string }) {
 // ---------- Reglas y pantalla ----------
 
 const RULE_GROUPS: readonly { title: L; help?: L; fields: readonly (keyof typeof RULE_FIELDS)[] }[] = [
-  { title: l('Daño', 'Damage'), help: l('Cuánto duele cada golpe. Sin cambios valen las reglas del motor.', 'How much each hit hurts. Untouched, the engine’s rules apply.'), fields: ['damageBase', 'enemyDamage', 'damageRoll', 'guardMult'] },
+  { title: l('Daño', 'Damage'), help: l('Define el daño de cada golpe. Por defecto se usan las reglas del motor.', 'Sets how much damage each hit deals. The engine’s rules are used by default.'), fields: ['damageBase', 'enemyDamage', 'damageRoll', 'guardMult'] },
   { title: l('Críticos y elementos', 'Criticals and elements'), fields: ['critChance', 'critMult', 'weakMult', 'resistMult'] },
-  { title: l('Escudo y ruptura', 'Shield and break'), help: l('Un golpe débil quita escudo. Sin escudo, el enemigo queda roto y recibe más daño.', 'Hitting a weakness removes shield. With no shield left, the enemy breaks and takes more damage.'), fields: ['brokenMult', 'shieldOf'] },
-  { title: l('Magia', 'MP'), help: l('Cómo se recupera en pleno combate.', 'How it comes back during a battle.'), fields: ['mpGuard', 'mpAttack', 'mpTurn', 'mpGuardDecay'] },
-  { title: l('Caídas, huida y robo', 'Falling, escaping and stealing'), fields: ['reviveRounds', 'revivePct', 'benchLeave', 'escapeChance', 'stealChance'] },
+  { title: l('Escudo y ruptura', 'Shield and break'), help: l('Los golpes con una debilidad reducen el escudo del enemigo. Cuando llega a cero, queda roto y recibe más daño.', 'Hitting a weakness reduces the enemy’s shield. When it reaches zero, the enemy breaks and takes more damage.'), fields: ['brokenMult', 'shieldOf'] },
+  { title: l('Magia', 'MP'), help: l('Cómo se recupera durante el combate.', 'How it recovers during a battle.'), fields: ['mpGuard', 'mpAttack', 'mpTurn', 'mpGuardDecay'] },
+  { title: l('Personajes caídos, huida y robo', 'Knockouts, escaping and stealing'), fields: ['reviveRounds', 'revivePct', 'benchLeave', 'escapeChance', 'stealChance'] },
   { title: l('Mejoras', 'Buffs'), fields: ['maxStacks', 'stackWeight', 'buffFloor', 'enemyStacks', 'lastingTurns'] },
 ];
 function Rules() {

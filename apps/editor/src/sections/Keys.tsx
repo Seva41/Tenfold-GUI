@@ -9,7 +9,7 @@ import { useProject, useT } from '../ui/bits';
 import { Group } from '../ui/Group';
 
 const T = {
-  title: l('Teclas', 'Keys'), help: l('Valen en el mapa y en los menús. El mando funciona siempre, y con él las flechas, Enter y Esc.', 'They apply on the map and in menus. The gamepad always works, and with it the arrow keys, Enter and Esc.'), add: l('Agregar una tecla', 'Add a key'), press: l('Aprieta una tecla…', 'Press a key…'), bad: l('Esa tecla no se puede usar.', 'That key can’t be used.'), clash: (who: string): L => l(`También es «${who}»`, `Also “${who}”`),
+  title: l('Teclas', 'Keys'), help: l('Se usan en el mapa y en los menús. El mando, las flechas, Enter y Esc siempre funcionan.', 'Used on the map and in menus. The gamepad, arrow keys, Enter and Esc always work.'), add: l('Agregar una tecla', 'Add a key'), press: l('Presiona una tecla…', 'Press a key…'), bad: l('Esa tecla no se puede usar.', 'That key can’t be used.'), clash: (who: string): L => l(`También se usa para «${who}»`, `Also used for “${who}”`),
 };
 
 export function Keys() {

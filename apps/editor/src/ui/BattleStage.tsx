@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 import { ArtImage, useImage } from './Art';
 import { useProject, useT } from './bits';
 
-const T = { stage: l('Pantalla de combate', 'Battle screen'), move: (n: string, x: number, y: number): L => l(`${n}, en ${x}, ${y}. Se mueve con las flechas.`, `${n}, at ${x}, ${y}. Move it with the arrow keys.`) };
+const T = { stage: l('Pantalla de combate', 'Battle screen'), move: (n: string, x: number, y: number): L => l(`${n}, en ${x}, ${y}. Usa las flechas para moverlo.`, `${n}, at ${x}, ${y}. Use the arrow keys to move it.`) };
 type Spot = readonly [x: number, y: number];
 type Move = (i: number, x: number, y: number, key: string) => void;
 let strokes = 0;

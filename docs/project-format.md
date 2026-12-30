@@ -1,6 +1,6 @@
 # The project folder
 
-A folder of readable JSON that works well with git. Saving only writes the files whose content changed.
+A project is a folder of readable JSON files. Saving only writes the files that changed, which keeps git diffs small.
 
 ```
 my-game/
@@ -13,11 +13,11 @@ my-game/
   plugins/                your own code, if any
 ```
 
-Values that would be code in a hand-written game are data here: curves are formulas (`20 + level * 15`, evaluated by a
-small parser, never with `eval`) and messages are templates (`{name} gets up.`).
+Some values that would be code in a hand-written game are stored as text. Curves are formulas such as `20 + level * 15`, which are
+evaluated by a small parser and never with `eval`. Messages are templates such as `{name} gets up.`
 
-## A game already written in code
+## Importing a game written in code
 
-Its maps come in through the Tiled importer. For the rest, a script can write the project's JSON straight from the game's own
-data, since commands, skills, enemies and items use the engine's format, and what the game adds to the engine's scenes goes in
+Use the Tiled importer for the maps. Commands, skills, enemies and items use the engine's format, so you can write a script that
+converts the game's data to the project's JSON. Anything the game adds to the engine's scenes has to be moved to
 [plugins](plugins.md).

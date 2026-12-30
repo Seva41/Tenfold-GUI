@@ -7,9 +7,9 @@ import { openMap, setWork } from '../lib/work';
 import { Character, MapPicture, useProject, useT } from '../ui/bits';
 
 const T = {
-  fine: l('Sin problemas: listo para jugar.', 'No problems: ready to play.'), errors: (n: number) => l(n === 1 ? 'Hay 1 error que puede romper el juego.' : `Hay ${n} errores que pueden romper el juego.`, n === 1 ? 'There’s 1 error that can break the game.' : `There are ${n} errors that can break the game.`),
-  warns: (n: number) => l(n === 1 ? 'Hay 1 aviso por revisar.' : `Hay ${n} avisos por revisar.`, n === 1 ? 'There’s 1 warning to look at.' : `There are ${n} warnings to look at.`), see: l('Ver', 'See'),
-  maps: l('Mapas', 'Maps'), cast: l('Elenco', 'Cast'), party: l('Empieza en el equipo', 'Starts in the party'), joins: l('Personaje', 'Character'), foe: l('Enemigo', 'Enemy'), inside: l('Qué hay en el juego', 'What’s in the game'), start: l('Aquí empieza la partida', 'The game starts here'),
+  fine: l('No se encontraron problemas.', 'No problems found.'), errors: (n: number) => l(n === 1 ? 'Hay 1 error que puede afectar el juego.' : `Hay ${n} errores que pueden afectar el juego.`, n === 1 ? 'There’s 1 error that may affect the game.' : `There are ${n} errors that may affect the game.`),
+  warns: (n: number) => l(n === 1 ? 'Hay 1 aviso por revisar.' : `Hay ${n} avisos por revisar.`, n === 1 ? 'There’s 1 warning to review.' : `There are ${n} warnings to review.`), see: l('Ver', 'View'),
+  maps: l('Mapas', 'Maps'), cast: l('Personajes y enemigos', 'Characters and enemies'), party: l('En el equipo inicial', 'In the starting party'), joins: l('Personaje', 'Character'), foe: l('Enemigo', 'Enemy'), inside: l('Contenido del juego', 'Game content'), start: l('Punto de inicio de la partida', 'Starting point of the game'),
   size: (w: number, h: number, n: number) => l(`${w} × ${h}, ${n} ${n === 1 ? 'evento' : 'eventos'}`, `${w} × ${h}, ${n} ${n === 1 ? 'event' : 'events'}`),
 };
 const COUNTED: DocName[] = ['actors', 'skills', 'enemies', 'troops', 'items', 'statuses', 'elements', 'common', 'tutorials', 'cutaways', 'tilesets'];

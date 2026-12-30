@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { useProject, useT } from './bits';
 
-const T = { loading: l('Cargando la vista previa…', 'Loading the preview…'), failed: l('La vista previa no respondió. Revisa el panel de problemas.', 'The preview didn’t respond. Check the problems panel.'), play: l('Es el juego de verdad: haz clic adentro y usa las flechas y Enter.', 'It’s the real game: click inside and use the arrow keys and Enter.') };
+const T = { loading: l('Cargando la vista previa…', 'Loading the preview…'), failed: l('No se pudo cargar la vista previa. Revisa el panel de problemas.', 'The preview couldn’t be loaded. Check the problems panel.'), play: l('Esta vista previa se puede jugar. Haz clic en ella y usa las flechas y Enter.', 'You can play in this preview. Click it, then use the arrow keys and Enter.') };
 const WAIT = 400, LIMIT = 15000;
 let frames = 0;
 

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { parseText, TEXT_COLORS } from 'tenfold-engine/text/markup';
 import { useProject, useT } from './bits';
 
-const T = { color: l('Color', 'Color'), hero: l('Nombre del protagonista', 'Hero’s name'), keys: l('Botón…', 'Button…'), preview: l('Así se ve', 'Preview') };
+const T = { color: l('Color', 'Color'), hero: l('Nombre del protagonista', 'Hero’s name'), keys: l('Botón…', 'Button…'), preview: l('Vista previa', 'Preview') };
 const KEYS: [string, L][] = [['ok', l('Aceptar', 'Confirm')], ['cancel', l('Cancelar', 'Cancel')], ['menu', l('Menú', 'Menu')], ['run', l('Correr', 'Run')], ['move', l('Moverse', 'Move')]];
 export function Rich({ id, value, onValue }: { id: string; value: string; onValue: (v: string) => void }) {
   const t = useT(), p = useProject(), ref = useRef<HTMLTextAreaElement>(null), lead = p.manifest.start.party[0], hero = (lead && p.data.actors[lead]?.name) || '…';

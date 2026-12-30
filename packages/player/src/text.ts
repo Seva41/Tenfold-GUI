@@ -24,7 +24,7 @@ const EN: Text = {
   defeat: 'The party has fallen...', noSave: 'You can’t save here.', free: 'Unlimited', quit: ['Quit without saving?', 'Progress since your last save will be lost.'],
   options: {
     title: 'Options', master: ['Master volume', 'All sound.'], music: ['Music', 'Music volume.'], sfx: ['Sound effects', 'Sound effect volume.'], mute: ['Mute', 'Turns all sound off.'],
-    run: ['Always run', '{run} does the opposite.'], shake: ['Screen shake', 'Turn it off if it makes you dizzy.'], ambient: ['Animated surroundings', 'Water, leaves, weather.'], fps: ['FPS limit', 'A lower limit saves battery.'],
+    run: ['Always run', '{run} does the opposite.'], shake: ['Screen shake', 'Turn it off if it makes you dizzy.'], ambient: ['Environment animations', 'Water, leaves, weather.'], fps: ['FPS limit', 'A lower limit saves battery.'],
     fpsCounter: ['FPS counter', 'Shows frames per second.'], buttons: ['On-screen buttons', 'The ones in the hints.'], fullscreen: ['Fullscreen', ''],
   },
   sample: { dialogue: 'This is what dialogue looks like: \\C[3]colors\\C[0], names and several lines of text.', question: 'Do you like how it looks?', answers: ['Yes, a lot', 'I want to change it', 'Not sure yet'] },

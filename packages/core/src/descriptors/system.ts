@@ -16,11 +16,11 @@ const X = l('Columna', 'Column'), Y = l('Fila', 'Row');
 
 export const MANIFEST_FIELDS = {
   formatVersion: f.internal(1),
-  id: f.text(l('Identificador', 'Identifier'), { advanced: true, help: l('Nombra las partidas guardadas y la app. No lo cambies si el juego ya se publicó.', 'It names the saves and the app. Don’t change it once the game is published.') }),
+  id: f.text(l('Identificador', 'Identifier'), { advanced: true, help: l('Identifica la app y sus partidas guardadas. No lo cambies después de publicar el juego.', 'Identifies the app and its saved games. Don’t change it after publishing the game.') }),
   name: f.text(l('Nombre del juego', 'Game name')),
   version: f.text(l('Versión', 'Version')),
   author: f.text(l('Autor', 'Author')),
-  icon: f.ref(l('Ícono', 'Icon'), 'image', { optional: true, help: l('El del juego exportado. Mejor cuadrado; si es chico, se agranda.', 'The exported game’s icon. Square works best; small ones are scaled up.') }),
+  icon: f.ref(l('Ícono', 'Icon'), 'image', { optional: true, help: l('Ícono del juego exportado. Usa una imagen cuadrada. Las pequeñas se amplían.', 'The icon of the exported game. Use a square image. Small ones are scaled up.') }),
   language: f.choice(l('Idioma de los menús', 'Menu language'), [opt('es', 'Español', 'Spanish'), opt('en', 'Inglés', 'English')]),
   screen: f.object(l('Pantalla', 'Screen'), {
     width: f.int(l('Ancho', 'Width'), 960, { unit: 'px', min: 320, max: 3840 }), height: f.int(l('Alto', 'Height'), 540, { unit: 'px', min: 240, max: 2160 }),
@@ -30,7 +30,7 @@ export const MANIFEST_FIELDS = {
     map: f.ref(l('Mapa inicial', 'Starting map'), 'map', { init: 1 }), x: f.int(X, 1, { min: 0 }), y: f.int(Y, 1, { min: 0 }), dir: f.dir(l('Mirando a', 'Facing')),
     party: f.refs(l('Equipo inicial', 'Starting party'), 'actor'), gold: f.int(l('Dinero', 'Money'), 0, { min: 0 }),
     items: f.record(l('Objetos', 'Items'), 'item', f.int(l('Cantidad', 'Amount'), 1, { min: 0 })),
-    maxActive: f.int(l('Integrantes que pelean a la vez', 'Members fighting at once'), 4, { min: 1, max: 4 }),
+    maxActive: f.int(l('Máximo de personajes en combate', 'Maximum characters in battle'), 4, { min: 1, max: 4 }),
     intro: f.rich(l('Texto al empezar', 'Opening text'), { optional: true }),
   } satisfies FieldsOf<Manifest['start']>),
   save: f.object(l('Partidas guardadas', 'Saved games'), { slots: f.int(l('Ranuras', 'Slots'), 3, { min: 1, max: 9 }), autosave: f.bool(l('Autoguardado al cambiar de mapa', 'Autosave when changing maps'), true) } satisfies FieldsOf<Manifest['save']>),
@@ -46,7 +46,7 @@ export const PROGRESSION_FIELDS = {
   enemyStats: f.object(l('Estadísticas de los enemigos por nivel', 'Enemy stats by level'), statFormulas),
   enemyExp: f.formula(l('Experiencia que da un enemigo', 'Experience an enemy gives'), ['level', 'rank'], '6 + level * 4'),
   enemyGold: f.formula(l('Dinero que da un enemigo', 'Money an enemy gives'), ['level', 'rank'], '3 + level * 2'),
-  zoneLevel: f.formula(l('Nivel de los enemigos si el mapa no dice otro', 'Enemy level when the map doesn’t set one'), ['level', 'map'], 1),
+  zoneLevel: f.formula(l('Nivel de los enemigos si el mapa no lo define', 'Enemy level when the map doesn’t set one'), ['level', 'map'], 1),
 } as const satisfies FieldsOf<ProgressionData>;
 
 const point = (es: string, en: string): Field => f.numbers(l(es, en), { length: 2, labels: [l('x', 'x'), l('y', 'y')] });
@@ -55,22 +55,22 @@ const N = (es: string, en: string, init: number): Field => f.color(l(es, en), 'n
 /** Cuándo ofrece el combate un tutorial. También `status_<estado>`, la primera vez que alguien lo sufre. */
 export const LESSONS = [
   opt('battle', 'El primer combate', 'The first battle'), opt('boss', 'El primer jefe', 'The first boss'), opt('weakness', 'Al descubrir una debilidad', 'On finding a weakness'), opt('break', 'Al romper a un enemigo', 'On breaking an enemy'),
-  opt('charge', 'Al anunciarse un ataque cargado', 'On a charged attack'), opt('buffs', 'Con la primera mejora', 'On the first buff'), opt('fallen', 'Cuando cae alguien', 'When someone falls'),
-  opt('status_poison', 'Con el veneno', 'On poison'), opt('status_sleep', 'Con el sueño', 'On sleep'), opt('status_mute', 'Con la mudez', 'On silence'), opt('status_stun', 'Con el aturdimiento', 'On stun'),
+  opt('charge', 'Al anunciarse un ataque cargado', 'On a charged attack'), opt('buffs', 'Al recibir la primera mejora', 'On the first buff'), opt('fallen', 'Cuando cae alguien', 'When someone falls'),
+  opt('status_poison', 'Al sufrir veneno', 'On poison'), opt('status_sleep', 'Al sufrir sueño', 'On sleep'), opt('status_mute', 'Al sufrir mudez', 'On silence'), opt('status_stun', 'Al sufrir aturdimiento', 'On stun'),
 ] as const;
 
 const B = BATTLE_SCREEN, size = (es: string, en: string, init: number, o: { min?: number; max?: number } = {}): Field => f.int(l(es, en), init, { optional: true, unit: 'px', min: 1, ...o });
 /** La pantalla de combate, medida para 1152×648. */
 export const BATTLE_CONFIG_FIELDS = {
-  heroScale: f.int(l('Cuánto se amplía el equipo', 'Party sprite scale'), B.heroScale, { optional: true, min: 1, max: 12 }),
-  rankHeight: f.object(l('Alto de los enemigos', 'Enemy height'), { common: size('Común', 'Common', B.rankHeight.common), mini: size('Mini-jefe', 'Mini-boss', B.rankHeight.mini), boss: size('Jefe', 'Boss', B.rankHeight.boss), final: size('Jefe final', 'Final boss', B.rankHeight.final) }, { help: l('Los dibujos se amplían por enteros hasta acercarse a este alto.', 'Art is scaled by whole numbers until it gets close to this height.') }),
+  heroScale: f.int(l('Escala del equipo', 'Party scale'), B.heroScale, { optional: true, min: 1, max: 12 }),
+  rankHeight: f.object(l('Alto de los enemigos', 'Enemy height'), { common: size('Común', 'Common', B.rankHeight.common), mini: size('Mini-jefe', 'Mini-boss', B.rankHeight.mini), boss: size('Jefe', 'Boss', B.rankHeight.boss), final: size('Jefe final', 'Final boss', B.rankHeight.final) }, { help: l('Los dibujos se amplían en múltiplos enteros hasta acercarse a este alto.', 'Artwork is scaled in whole multiples until it gets close to this height.') }),
   colors: f.object(l('Colores', 'Colors'), {
     panel: N('Paneles', 'Panels', B.colors.panel), panel2: N('Paneles, segundo tono', 'Panels, second tone', B.colors.panel2), line: N('Bordes', 'Borders', B.colors.line), accent: N('Acento', 'Accent', B.colors.accent), select: N('Elegido', 'Selected', B.colors.select),
     hp: N('Vida', 'HP', B.colors.hp), hpMid: N('Vida a medias', 'HP, medium', B.colors.hpMid), hpLow: N('Vida baja', 'HP, low', B.colors.hpLow), mp: N('Magia', 'MP', B.colors.mp),
     shield: N('Escudo', 'Shield', B.colors.shield), broken: N('Roto', 'Broken', B.colors.broken), charge: N('Ataque cargado', 'Charged attack', B.colors.charge),
   } satisfies FieldsOf<BattleSceneConfig['colors']>),
   font: f.text(l('Letra', 'Font'), { optional: true, advanced: true, placeholder: l('Trebuchet MS', 'Trebuchet MS') }),
-  cardSlots: f.int(l('Tarjetas con lugar reservado', 'Cards with reserved room'), B.cardSlots, { optional: true, min: 1, max: 4, advanced: true, placeholder: l('Según el equipo', 'From the party') }),
+  cardSlots: f.int(l('Espacios reservados para tarjetas', 'Reserved card slots'), B.cardSlots, { optional: true, min: 1, max: 4, advanced: true, placeholder: l('Según el equipo', 'Based on the party') }),
   cardY: { ...size('Tarjetas: desde arriba', 'Cards: from the top', B.cardY), advanced: true }, cardH: { ...size('Tarjetas: alto', 'Cards: height', B.cardH), advanced: true }, cardW: { ...size('Tarjetas: ancho', 'Cards: width', B.cardW), advanced: true }, plateW: { ...size('Placa de un enemigo: ancho', 'Enemy plate: width', B.plateW), advanced: true },
   // Los colores salen de los elementos y los estados; dónde pisa cada uno se arrastra en la pantalla.
   elementColor: f.internal(), statusColor: f.internal(), partyFeet: f.internal(),
@@ -97,9 +97,9 @@ export const GRAPHICS_FIELDS = {
   icons: f.record(l('Íconos', 'Icons'), 'icon', f.object(l('Ícono', 'Icon'), IMAGE_FIELDS)),
   shadow: f.ref(l('Sombra', 'Shadow'), 'image', { optional: true, advanced: true }),
   ambient: f.object(l('Ambiente', 'Ambience'), {
-    sheet: f.ref(l('Hoja de piezas', 'Piece sheet'), 'image', { optional: true, help: l('Cuadros de 16×16 en el orden de la hoja de fábrica: ondas, destello, hoja, copos y mariposas.', '16×16 frames in the order of the built-in sheet: ripples, glint, leaf, flakes and butterflies.') }), cloud: f.ref(l('Nube', 'Cloud'), 'image', { optional: true }),
+    sheet: f.ref(l('Hoja de piezas', 'Piece sheet'), 'image', { optional: true, help: l('Cuadros de 16×16 en el mismo orden que la hoja predeterminada: ondas, destello, hoja, copos y mariposas.', '16×16 frames in the same order as the default sheet: ripples, glint, leaf, flakes and butterflies.') }), cloud: f.ref(l('Nube', 'Cloud'), 'image', { optional: true }),
   } satisfies FieldsOf<NonNullable<GraphicsData['ambient']>>, { optional: true, advanced: true }),
-  layout: f.object(l('Cómo están dibujados', 'How they are drawn'), {
+  layout: f.object(l('Diseño de la hoja', 'Sheet layout'), {
     framesPerDir: f.int(l('Cuadros por dirección', 'Frames per direction'), 3, { optional: true, min: 1 }),
     lift: f.int(l('Altura sobre la sombra', 'Height over the shadow'), 0, { optional: true, unit: 'px' }), frameDy: f.int(l('Corrección vertical', 'Vertical offset'), 0, { optional: true, unit: 'px' }),
     shadowDy: f.int(l('Distancia de la sombra', 'Shadow distance'), 7, { optional: true, unit: 'px' }), dirOrder: f.internal(), depthBase: f.internal(),
@@ -119,7 +119,7 @@ export const AUDIO_FIELDS = {
   })),
   zones: f.record(l('Zonas', 'Zones'), 'music', f.refs(l('Pistas', 'Tracks'), 'music')),
   sfx: f.record(l('Efectos', 'Sound effects'), 'sfx', audioFile('Archivo', 'File')),
-  cues: f.object(l('Música de cada momento', 'Music for each moment'), Object.fromEntries(([['title', 'Título', 'Title'], ['battle', 'Combate', 'Battle'], ['boss', 'Jefe', 'Boss'], ['victory', 'Victoria', 'Victory'], ['credits', 'Créditos', 'Credits']] as const).map(([k, es, en]) => [k, f.ref(l(es, en), 'music', { optional: true })]))),
+  cues: f.object(l('Música por situación', 'Music by situation'), Object.fromEntries(([['title', 'Título', 'Title'], ['battle', 'Combate', 'Battle'], ['boss', 'Jefe', 'Boss'], ['victory', 'Victoria', 'Victory'], ['credits', 'Créditos', 'Credits']] as const).map(([k, es, en]) => [k, f.ref(l(es, en), 'music', { optional: true })]))),
   ui: f.record(l('Sonidos de la interfaz', 'Interface sounds'), 'text', f.ref(l('Efecto', 'Sound effect'), 'sfx')),
   volume: f.object(l('Volumen general', 'Overall volume'), { music: f.num(l('Música', 'Music'), 0.45, { min: 0, max: 1, step: 0.05 }), master: f.num(l('General', 'Master'), 0.78, { min: 0, max: 1, step: 0.05 }) }, { advanced: true }),
   zoneAliases: f.record(l('Otros nombres de las zonas', 'Other zone names'), 'text', f.ref(l('Zona', 'Zone'), 'music'), { advanced: true }),
@@ -133,7 +133,7 @@ export const MENU_ENTRIES = {
 } as const satisfies Record<MenuEntryId, L>;
 export const OPTION_ROWS = {
   master: l('Volumen general', 'Master volume'), music: l('Música', 'Music'), sfx: l('Efectos', 'Sound effects'), mute: l('Silencio', 'Mute'), run: l('Correr siempre', 'Always run'),
-  shake: l('Temblor de pantalla', 'Screen shake'), ambient: l('Animaciones del entorno', 'Animated surroundings'), fps: l('Límite de fps', 'FPS limit'), fpsCounter: l('Contador de fps', 'FPS counter'),
+  shake: l('Temblor de pantalla', 'Screen shake'), ambient: l('Animaciones del entorno', 'Environment animations'), fps: l('Límite de fps', 'FPS limit'), fpsCounter: l('Contador de fps', 'FPS counter'),
   buttons: l('Botones en pantalla', 'On-screen buttons'), fullscreen: l('Pantalla completa', 'Fullscreen'),
 } as const satisfies Record<OptionId, L>;
 const choices = (o: Record<string, L>): Option[] => Object.entries(o).map(([value, label]) => ({ value, label }));
@@ -154,14 +154,14 @@ export const THEME_FIELDS = {
     select: N('Resaltado', 'Highlighted', T.fill.select), selectIdle: N('Resaltado sin foco', 'Highlighted, no focus', T.fill.selectIdle), card: N('Tarjeta', 'Card', T.fill.card), line: N('Líneas', 'Lines', T.fill.line),
     edge: N('Borde apagado', 'Idle border', T.fill.edge), track: N('Fondo de las barras', 'Bar background', T.fill.track), good: N('Puesto', 'Worn', T.fill.good), info: N('Elegido', 'Picked', T.fill.info),
   } satisfies FieldsOf<typeof T.fill>, { optional: true, advanced: true }),
-  shade: f.pct(l('Oscurecido detrás de un menú', 'Dimming behind a menu'), T.shade, { optional: true }),
-  cursor: f.text(l('Cursor', 'Cursor'), { init: T.cursor, optional: true, max: 3 }), more: f.text(l('Marca de «sigue»', '“More” mark'), { init: T.more, optional: true, max: 3 }),
+  shade: f.pct(l('Oscurecimiento detrás de los menús', 'Dimming behind menus'), T.shade, { optional: true }),
+  cursor: f.text(l('Cursor', 'Cursor'), { init: T.cursor, optional: true, max: 3 }), more: f.text(l('Indicador de «continuar»', '“Continue” indicator'), { init: T.more, optional: true, max: 3 }),
   dialog: f.object(l('Cuadro de diálogo', 'Dialogue box'), {
     height: f.int(l('Alto', 'Height'), T.dialog.height, { optional: true, unit: 'px', min: 40 }), margin: f.int(l('Margen', 'Margin'), T.dialog.margin, { optional: true, unit: 'px', min: 0 }),
-    lines: f.int(l('Líneas', 'Lines'), T.dialog.lines, { optional: true, min: 1, max: 10 }), faceWidth: f.int(l('Ancho de la cara', 'Face width'), T.dialog.faceWidth, { optional: true, unit: 'px', min: 0 }), shade: f.pct(l('Oscurecido', 'Dimming'), T.dialog.shade, { optional: true }),
+    lines: f.int(l('Líneas', 'Lines'), T.dialog.lines, { optional: true, min: 1, max: 10 }), faceWidth: f.int(l('Ancho de la cara', 'Face width'), T.dialog.faceWidth, { optional: true, unit: 'px', min: 0 }), shade: f.pct(l('Oscurecimiento', 'Dimming'), T.dialog.shade, { optional: true }),
   } satisfies FieldsOf<typeof T.dialog>, { optional: true }),
   list: f.object(l('Listas', 'Lists'), { rows: f.int(l('Filas a la vista', 'Visible rows'), T.list.rows, { optional: true, min: 2, max: 20 }), minWidth: f.int(l('Ancho mínimo', 'Minimum width'), T.list.minWidth, { optional: true, unit: 'px', min: 80 }) } satisfies FieldsOf<typeof T.list>, { optional: true, advanced: true }),
-  toastMs: ms('Duración de los avisos', 'Toast duration', T.toastMs, { optional: true, advanced: true }),
+  toastMs: ms('Duración de los avisos', 'Notification duration', T.toastMs, { optional: true, advanced: true }),
 } as const satisfies FieldsOf<InterfaceData['theme']>;
 
 export const INTERFACE_FIELDS = {
@@ -175,9 +175,9 @@ export const INTERFACE_FIELDS = {
 
 export const TITLE_FIELDS = {
   image: f.ref(l('Imagen de fondo', 'Background image'), 'image', { optional: true }), background: f.color(l('Color de fondo', 'Background color'), 'css', '#0b1020'),
-  showName: f.bool(l('Escribir el nombre del juego', 'Write the game’s name'), true), nameColor: C('Color del nombre', 'Name color', '#ffe066'), versionColor: C('Color de la versión', 'Version color', '#9aa4b8'),
-  font: f.text(l('Letra', 'Font'), { optional: true, placeholder: l('Georgia', 'Georgia') }), nameY: f.pct(l('Altura del nombre', 'Name height'), 0.3, { optional: true }),
-  menu: f.object(l('Menú', 'Menu'), { width: f.int(l('Ancho', 'Width'), 320, { optional: true, unit: 'px' }), bottom: f.int(l('Termina en', 'Ends at'), 496, { optional: true, unit: 'px' }) }, { optional: true, advanced: true }),
+  showName: f.bool(l('Mostrar el nombre del juego', 'Show the game’s name'), true), nameColor: C('Color del nombre', 'Name color', '#ffe066'), versionColor: C('Color de la versión', 'Version color', '#9aa4b8'),
+  font: f.text(l('Letra', 'Font'), { optional: true, placeholder: l('Georgia', 'Georgia') }), nameY: f.pct(l('Posición vertical del nombre', 'Vertical position of the name'), 0.3, { optional: true }),
+  menu: f.object(l('Menú', 'Menu'), { width: f.int(l('Ancho', 'Width'), 320, { optional: true, unit: 'px' }), bottom: f.int(l('Borde inferior', 'Bottom edge'), 496, { optional: true, unit: 'px' }) }, { optional: true, advanced: true }),
   splashes: f.list(l('Presentaciones', 'Splash screens'), { image: f.ref(l('Imagen', 'Image'), 'image'), ms: ms('Duración', 'Duration', 2200), background: f.color(l('Fondo', 'Background'), 'css', '#000000') }),
   engine: f.object(l('Logo del motor', 'Engine logo'), { style: f.choice(l('Estilo', 'Style'), [opt('logo', 'Logo grande', 'Large logo'), opt('seal', 'Sello', 'Seal'), opt('none', 'No mostrar', 'Hidden')]), ms: ms('Duración', 'Duration', 1800) }),
 } as const satisfies FieldsOf<TitleData>;
@@ -191,7 +191,7 @@ export const CREDITS_FIELDS = {
 } as const satisfies FieldsOf<CreditsData>;
 
 export const TUTORIAL_FIELDS = { title: f.text(l('Título', 'Title')), lines: f.internal([]) } as const satisfies FieldsOf<TutorialEntry>;
-export const COMMON_FIELDS = { name: f.text(l('Nombre', 'Name')), cmds: f.is('commands', l('Qué hace', 'What it does')) } as const satisfies FieldsOf<CommonEvent>;
+export const COMMON_FIELDS = { name: f.text(l('Nombre', 'Name')), cmds: f.is('commands', l('Comandos', 'Commands')) } as const satisfies FieldsOf<CommonEvent>;
 
 // ---------- Cinemáticas ----------
 
@@ -220,15 +220,15 @@ const SHAPE_FIELDS = {
 } as const satisfies FieldsOf<CutawayShape>;
 const who = point('Personaje en la casilla', 'Character at tile');
 export const CUES = {
-  balloon: { label: l('Globo', 'Balloon'), icon: 'message-circle', fields: { who, text: f.text(l('Signo', 'Sign'), { init: '!' }) } }, look: { label: l('Mirar', 'Look'), icon: 'rotate-cw', fields: { who, dir: f.dir(l('Hacia', 'Direction')) } },
-  hop: { label: l('Saltar', 'Hop'), icon: 'arrow-up', fields: { who } }, slide: { label: l('Correrse', 'Slide'), icon: 'move-horizontal', fields: { who, dx: f.num(l('En x', 'By x'), 8, { unit: 'px' }), dy: f.num(l('En y', 'By y'), 0, { unit: 'px' }), ms: ms('Duración', 'Duration', 400) } },
+  balloon: { label: l('Globo', 'Balloon'), icon: 'message-circle', fields: { who, text: f.text(l('Símbolo', 'Symbol'), { init: '!' }) } }, look: { label: l('Mirar', 'Look'), icon: 'rotate-cw', fields: { who, dir: f.dir(l('Hacia', 'Direction')) } },
+  hop: { label: l('Saltar', 'Hop'), icon: 'arrow-up', fields: { who } }, slide: { label: l('Desplazar', 'Slide'), icon: 'move-horizontal', fields: { who, dx: f.num(l('Distancia en x', 'X distance'), 8, { unit: 'px' }), dy: f.num(l('Distancia en y', 'Y distance'), 0, { unit: 'px' }), ms: ms('Duración', 'Duration', 400) } },
   jolt: { label: l('Temblor', 'Shake'), icon: 'vibrate', fields: { ms: ms('Duración', 'Duration', 500), strength: f.num(l('Fuerza', 'Strength'), 0.005, { min: 0, max: 0.05, step: 0.001 }) } }, flash: { label: l('Destello', 'Flash'), icon: 'sun', fields: { ms: ms('Duración', 'Duration', 150) } },
   sound: { label: l('Sonido', 'Sound'), icon: 'volume-2', fields: { name: f.ref(l('Efecto', 'Sound effect'), 'sfx') } },
 } as const satisfies { readonly [K in CutawayCue['do']]: { label: L; icon: string; fields: FieldsOf<Extract<CutawayCue, { do: K }>, 'do' | 'at'> } };
 
 export const CUTAWAY_FIELDS = {
-  name: f.text(l('Nombre', 'Name')), map: f.ref(l('Mapa', 'Map'), 'map', { init: 1 }), view: point('Dónde mira la cámara (píxeles)', 'Where the camera looks (pixels)'), end: seconds('Duración', 'Duration', 3),
-  blocks: f.internal(), breakAt: { ...seconds('Los bloques vuelan en', 'Blocks fly off at', 1), optional: true }, gloom: f.formula(l('Penumbra', 'Gloom'), ['t'], 0, { optional: true }), size: { ...point('Tamaño de los dibujos', 'Drawing size'), optional: true, advanced: true },
+  name: f.text(l('Nombre', 'Name')), map: f.ref(l('Mapa', 'Map'), 'map', { init: 1 }), view: point('Posición de la cámara (píxeles)', 'Camera position (pixels)'), end: seconds('Duración', 'Duration', 3),
+  blocks: f.internal(), breakAt: { ...seconds('Los bloques se rompen en', 'Blocks break at', 1), optional: true }, gloom: f.formula(l('Oscuridad', 'Darkness'), ['t'], 0, { optional: true }), size: { ...point('Tamaño de los dibujos', 'Drawing size'), optional: true, advanced: true },
   shapes: f.list(l('Dibujos', 'Shapes'), SHAPE_FIELDS), cues: f.internal([]),
 } as const satisfies FieldsOf<CutawayEntry>;
 
@@ -236,15 +236,15 @@ export const CUTAWAY_FIELDS = {
 
 export const OPTIONS_FIELDS = {
   map: f.object(l('Movimiento en el mapa', 'Movement on the map'), {
-    zoom: f.int(l('Zoom', 'Zoom'), 3, { optional: true, min: 1, max: 8 }), walkMs: ms('Un paso caminando', 'A walking step', 150, { optional: true }), runMs: ms('Un paso corriendo', 'A running step', 85, { optional: true }),
-    slideMs: ms('Un paso en el hielo', 'A step on ice', 95, { optional: true, advanced: true }), wanderMs: ms('Un paso de quien pasea', 'A wanderer’s step', 240, { optional: true, advanced: true }),
+    zoom: f.int(l('Zoom', 'Zoom'), 3, { optional: true, min: 1, max: 8 }), walkMs: ms('Duración de un paso al caminar', 'Walking step duration', 150, { optional: true }), runMs: ms('Duración de un paso al correr', 'Running step duration', 85, { optional: true }),
+    slideMs: ms('Duración de un paso en el hielo', 'Ice step duration', 95, { optional: true, advanced: true }), wanderMs: ms('Duración de un paso al pasear', 'Wandering step duration', 240, { optional: true, advanced: true }),
     iceRegion: f.int(l('Región de hielo', 'Ice region'), 9, { optional: true, min: 1, max: 255 }), fadeInMs: ms('Fundido al entrar', 'Fade in', 180, { optional: true, advanced: true }), fadeMs: ms('Fundido al salir', 'Fade out', 160, { optional: true, advanced: true }), balloonFont: f.text(l('Letra de los globos', 'Balloon font'), { optional: true, advanced: true }),
   } satisfies FieldsOf<OptionsData['map']>),
-  defaults: f.object(l('Ajustes con que empieza el jugador', 'Settings the player starts with'), {
+  defaults: f.object(l('Ajustes iniciales del jugador', 'Default player settings'), {
     master: f.int(OPTION_ROWS.master, 10, { min: 0, max: 10 }), music: f.int(OPTION_ROWS.music, 8, { min: 0, max: 10 }), sfx: f.int(OPTION_ROWS.sfx, 8, { min: 0, max: 10 }), mute: f.bool(OPTION_ROWS.mute), run: f.bool(OPTION_ROWS.run),
     shake: f.bool(OPTION_ROWS.shake, true), ambient: f.bool(OPTION_ROWS.ambient, true), fps: f.int(OPTION_ROWS.fps, 0, { min: 0, max: 240 }), fpsCounter: f.bool(OPTION_ROWS.fpsCounter),
   } satisfies FieldsOf<OptionsData['defaults']>, { advanced: true }),
-  fpsChoices: f.numbers(l('Límites de fps que se ofrecen', 'FPS limits offered'), { init: [0, 30, 60, 120], advanced: true }), brushStep: f.num(l('Cuánto cuenta un paso en la maleza', 'How much a step in the brush counts'), 2, { min: 1, step: 0.5, advanced: true }),
+  fpsChoices: f.numbers(l('Límites de fps disponibles', 'Available FPS limits'), { init: [0, 30, 60, 120], advanced: true }), brushStep: f.num(l('Valor de cada paso en la maleza', 'Value of each step in tall grass'), 2, { min: 1, step: 0.5, advanced: true }),
   keys: f.internal({}), debug: f.bool(l('Menú de depuración (F9) al jugar desde el editor', 'Debug menu (F9) when playing from the editor'), true, { advanced: true }),
   plugins: f.internal(),
 } as const satisfies FieldsOf<OptionsData>;
@@ -264,6 +264,6 @@ export const DOCS = {
   tutorials: { shape: 'many', ref: 'tutorial', fields: TUTORIAL_FIELDS }, cutaways: { shape: 'many', ref: 'cutaway', fields: CUTAWAY_FIELDS }, common: { shape: 'many', ref: 'common', fields: COMMON_FIELDS },
   rules: { shape: 'one', fields: RULE_FIELDS }, progression: { shape: 'one', fields: PROGRESSION_FIELDS }, battle: { shape: 'one', fields: BATTLE_FIELDS }, graphics: { shape: 'one', fields: GRAPHICS_FIELDS }, audio: { shape: 'one', fields: AUDIO_FIELDS },
   interface: { shape: 'one', fields: INTERFACE_FIELDS }, title: { shape: 'one', fields: TITLE_FIELDS }, credits: { shape: 'one', fields: CREDITS_FIELDS }, options: { shape: 'one', fields: OPTIONS_FIELDS },
-  texts: { shape: 'one', fields: { ui: f.internal({}) } }, world: { shape: 'one', fields: { map: f.ref(l('Mapa mundi', 'World map'), 'map') } },
+  texts: { shape: 'one', fields: { ui: f.internal({}) } }, world: { shape: 'one', fields: { map: f.ref(l('Mapamundi', 'World map'), 'map') } },
 } as const satisfies Record<DocName, { shape: 'one'; fields: Fields } | { shape: 'many'; ref: RefKind; fields: Fields }>;
 export const DOC_NAMES = Object.keys(DOCS) as DocName[];

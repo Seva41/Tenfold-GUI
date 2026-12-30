@@ -89,7 +89,7 @@ export function reveal(path: Path, cell?: { x: number; y: number }) {
 
 const L = {
   newMap: l('Crear un mapa', 'Create a map'), copyMap: l('Duplicar un mapa', 'Duplicate a map'), dropMap: l('Borrar un mapa', 'Delete a map'), newEvent: l('Crear un evento', 'Create an event'), paste: l('Pegar un evento', 'Paste an event'), drop: l('Borrar un evento', 'Delete an event'),
-  move: l('Mover un evento', 'Move an event'), start: l('Dónde empieza la partida', 'Where the game starts'),
+  move: l('Mover un evento', 'Move an event'), start: l('Cambiar el punto de inicio', 'Change the starting point'),
 };
 export function addMap(o: NewMap) { let id = 0; change(L.newMap, p => { id = createMap(p, o); }); openMap(id); }
 export function duplicateMap(id: number, name: string) { const from = now().maps[id]; let to = 0; change(L.copyMap, p => { to = copyMap(p, from, name); }); openMap(to); }

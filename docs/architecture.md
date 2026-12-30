@@ -9,23 +9,23 @@
 | `apps/editor` | The Electron app: main process (`electron/`) and interface (`src/`). |
 | `templates/village` | The example village, generated from the engine's example by `tools/make-templates.ts`. |
 
-## One player for everything
+## The player
 
-Play, previews and exported games all run the same build of `packages/player`, so what you
-see in the editor is the engine itself.
+Play, previews and exported games all run the same build of `packages/player`, which uses the engine's scenes.
 
-## Descriptors, not hand-written forms
+## Descriptors
 
-Every command, condition, effect and field of the engine is described once in
-`packages/core/src/descriptors`. Forms, validation, search, "where is it used" and renaming come from there. The
-descriptors are checked against the engine's types: if a new engine version adds something, the editor doesn't compile
-until it has a place, and `tests/coverage.test.ts` fails if a whole module has none.
+Every command, condition, effect and field of the engine is described once in `packages/core/src/descriptors`. The editor uses
+those descriptors for its forms, validation, search, lists of uses and renaming.
+
+The descriptors are checked against the engine's types. If a new engine version adds something, the editor won't compile until
+it is described. `tests/coverage.test.ts` also fails if a whole module is missing.
 
 ## Security
 
-Games run in their own window and session, sandboxed, without Node and without any bridge to the editor. The interface asks
-the main process for files, and the main process only reads and writes inside the open project folder and the export folder you
-choose. Project code never runs in the editor's process: plugins are only compiled there, and run inside the game window.
+Games run in a sandbox, in their own window and session, without Node or any bridge to the editor. The interface asks the main
+process for files, and the main process only reads and writes inside the open project folder and the export folder you choose.
+Project code never runs in the editor's process. Plugins are compiled there, but they run inside the game window.
 
 ## Checks
 
@@ -33,9 +33,9 @@ choose. Project code never runs in the editor's process: plugins are only compil
 | --- | --- |
 | `npm run check` | Types and unit tests. |
 | `npm run check:player` | Plays the example village from start to finish in Chromium, at several resolutions, and compares a seeded battle with the engine's own example. |
-| `npm run check:export` | Exports the village from the real app for every target this system can make, then plays the web build in Chromium and the desktop app in its window. The first run downloads Electron for each system. Also takes a packaged editor: see [Building the installers](releasing.md). |
-| `npm run check:editor` | Drives the real app: builds a small game from scratch and plays it, edits, simulates and plays battle data, composes a song, builds a cinematic, writes a plugin and plays the result, plus undo, save, outside changes, crash recovery and isolation. Run `npm run build` first. |
+| `npm run check:export` | Exports the village from the editor for every target this system can make, then plays the web build in Chromium and the desktop app in its window. The first run downloads Electron for each system. It can also check a packaged editor, as explained in [Building the installers](releasing.md). |
+| `npm run check:editor` | Uses the app to build a small game from scratch and play it. It covers battle data, the simulator, the composer, cinematics, plugins, undo, saving, outside changes, crash recovery and isolation. Run `npm run build` first. |
 
 The two browser checks leave screenshots in `player-shots/` and `editor-shots/`. They need `npx playwright install chromium`.
 
-The pictures in the README and in this guide are taken from the real app: `npx tsx tools/readme-shots.ts`.
+To update the screenshots in the README and this guide, run `npx tsx tools/readme-shots.ts`.

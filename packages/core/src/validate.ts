@@ -21,14 +21,14 @@ const SOFT: ReadonlySet<RefKind> = new Set<RefKind>(['music', 'sfx', 'flag', 'va
 
 /** Qué le pasa a una fórmula, en palabras. */
 export const FORMULA_ERRORS: Record<FormulaError['code'], L> = {
-  unknownVar: l('no existe la variable', 'unknown variable'), unknownFunction: l('no existe la función', 'unknown function'), args: l('faltan o sobran valores en', 'wrong number of values in'),
-  end: l('está incompleta', 'it is incomplete'), unexpected: l('sobra', 'unexpected'), deep: l('tiene demasiados niveles', 'too many levels'),
+  unknownVar: l('no existe la variable', 'unknown variable'), unknownFunction: l('no existe la función', 'unknown function'), args: l('cantidad incorrecta de valores en', 'wrong number of values in'),
+  end: l('está incompleta', 'it is incomplete'), unexpected: l('elemento inesperado', 'unexpected'), deep: l('tiene demasiados niveles de paréntesis', 'too many nested levels'),
 };
 
 const LINT: Record<string, L> = {
-  'transferencia que no se puede pisar': l('Nadie puede pisar esta transferencia', 'Nobody can step on this transfer'), 'evento de contacto que no se puede pisar': l('Nadie puede pisar este evento', 'Nobody can step on this event'),
-  'transferencia inalcanzable': l('No se puede llegar a esta transferencia', 'This transfer can’t be reached'), 'evento de acción inalcanzable': l('No se puede llegar a este evento', 'This event can’t be reached'),
-  'borde abierto sin transferencia': l('Se puede llegar al borde del mapa y no lleva a ninguna parte', 'The edge of the map can be reached and leads nowhere'),
+  'transferencia que no se puede pisar': l('El jugador no puede pisar esta transferencia', 'The player can’t step on this transfer'), 'evento de contacto que no se puede pisar': l('El jugador no puede pisar este evento', 'The player can’t step on this event'),
+  'transferencia inalcanzable': l('El jugador no puede llegar a esta transferencia', 'The player can’t reach this transfer'), 'evento de acción inalcanzable': l('El jugador no puede llegar a este evento', 'The player can’t reach this event'),
+  'borde abierto sin transferencia': l('El jugador puede llegar al borde del mapa, pero no hay una transferencia', 'The player can reach the edge of the map, but there’s no transfer there'),
 };
 
 /** `assets`: los archivos de la carpeta `assets/` (sin esa parte); sin la lista, no se revisan. */
@@ -62,7 +62,7 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   // Fórmulas y comandos
   const commands = commandsOf(p), off = new Set(Object.keys(p.plugins).filter(id => !p.manifest.plugins.includes(id)));
   const asleep = (v: unknown, path: Path) => {
-    if (off.size && Array.isArray(v)) v.forEach((c: { t?: string } | null, i) => { const id = String(c?.t ?? '').split(':')[0]; if (off.has(id)) add('warn', 'plugin-off', `Este comando es de «${p.plugins[id].name}», que está apagado`, `This command belongs to “${p.plugins[id].name}”, which is turned off`, [...path, i], cell(path)); });
+    if (off.size && Array.isArray(v)) v.forEach((c: { t?: string } | null, i) => { const id = String(c?.t ?? '').split(':')[0]; if (off.has(id)) add('warn', 'plugin-off', `Este comando es de «${p.plugins[id].name}», que está desactivado`, `This command belongs to “${p.plugins[id].name}”, which is turned off`, [...path, i], cell(path)); });
   };
   const unknown = (v: unknown, path: Path) => {
     if (Array.isArray(v)) v.forEach((c: { t?: string } | null, i) => { if (!c?.t || !commands[c.t]) add('error', 'command', `Comando desconocido: ${c?.t ?? '?'}`, `Unknown command: ${c?.t ?? '?'}`, [...path, i], cell(path)); });
@@ -75,15 +75,15 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
     else if (field.kind === 'branches' && Array.isArray(value)) value.forEach((b, i) => { unknown(b, [...path, i]); asleep(b, [...path, i]); });
     else if (field.kind === 'ref' && field.ref === 'map' && path[0] !== 'manifest' && typeof owner.x === 'number' && typeof owner.y === 'number') {
       const m = p.maps[Number(value)]?.meta;
-      if (m && (owner.x >= m.width || owner.y >= m.height)) add('error', 'place', `El destino queda fuera de «${m.name}»`, `The destination is outside “${m.name}”`, path, cell(path));
-    } else if (field.kind === 'ref' && !field.optional && value === '' && !SOFT.has(field.ref)) add('warn', 'empty', `Sin elegir: ${field.label.es}`, `Not chosen: ${field.label.en}`, path, cell(path));
+      if (m && (owner.x >= m.width || owner.y >= m.height)) add('error', 'place', `El destino está fuera de «${m.name}»`, `The destination is outside “${m.name}”`, path, cell(path));
+    } else if (field.kind === 'ref' && !field.optional && value === '' && !SOFT.has(field.ref)) add('warn', 'empty', `Falta elegir: ${field.label.es}`, `Nothing selected: ${field.label.en}`, path, cell(path));
   });
 
   // Plugins y canciones
   p.manifest.plugins.forEach(id => { if (!Object.hasOwn(p.plugins, id)) add('error', 'plugin', `Falta el plugin «${id}»`, `The plugin “${id}” is missing`, ['plugins', id]); });
-  for (const id of Object.keys(p.plugins)) if (!PLUGIN_ID.test(id)) add('error', 'plugin-id', `La carpeta del plugin «${id}» solo puede llevar minúsculas, números y guiones`, `The folder of the plugin “${id}” can only have lowercase letters, numbers and dashes`, ['plugins', id]);
+  for (const id of Object.keys(p.plugins)) if (!PLUGIN_ID.test(id)) add('error', 'plugin-id', `La carpeta del plugin «${id}» solo puede usar minúsculas, números y guiones`, `The plugin folder “${id}” can only use lowercase letters, numbers and hyphens`, ['plugins', id]);
   for (const [id, s] of Object.entries(p.data.audio.songs)) for (const e of songErrors(s)) {
-    const n = e.section + 1, [es, en] = e.what === 'chord' ? [`acorde desconocido «${e.text}»`, `unknown chord “${e.text}”`] : e.what === 'bar' ? ['un compás de la melodía está mal escrito', 'a melody bar is malformed'] : ['no tiene compases', 'it has no bars'];
+    const n = e.section + 1, [es, en] = e.what === 'chord' ? [`acorde desconocido «${e.text}»`, `unknown chord “${e.text}”`] : e.what === 'bar' ? ['un compás de la melodía tiene un error', 'a melody bar has an error'] : ['no tiene compases', 'it has no bars'];
     add('error', 'song', `Canción «${id}», sección ${n}: ${es}`, `Song “${id}”, section ${n}: ${en}`, ['data', 'audio', 'songs', id, e.part, e.section]);
   }
 
@@ -92,7 +92,7 @@ export function validate(p: Project, assets?: ReadonlySet<string>): Problem[] {
   if (!mapIds(p).length) add('error', 'maps', 'El juego no tiene mapas', 'The game has no maps', ['maps']);
   else if (map && (start.x >= map.meta.width || start.y >= map.meta.height)) add('error', 'start', 'La partida empieza fuera del mapa', 'The game starts outside the map', ['manifest', 'start']);
   else if (map && map.meta.collision[start.y * map.meta.width + start.x] === 15) add('error', 'start', 'La partida empieza en una casilla bloqueada', 'The game starts on a blocked tile', ['manifest', 'start'], { map: start.map, x: start.x, y: start.y });
-  if (!start.party.length) add('error', 'party', 'La partida empieza sin nadie en el equipo', 'The game starts with nobody in the party', ['manifest', 'start', 'party']);
+  if (!start.party.length) add('error', 'party', 'El equipo inicial está vacío', 'The starting party is empty', ['manifest', 'start', 'party']);
   // El motor usa siempre esta habilidad para el ataque común.
   if (!p.data.skills.attack) add('error', 'attack', 'Falta la habilidad «attack», la del ataque común', 'The “attack” skill, the basic attack, is missing', ['data', 'skills']);
   for (const [id, t] of Object.entries(p.data.troops)) if (!t.members.length) add('warn', 'troop', `El grupo «${t.name || id}» no tiene enemigos`, `The troop “${t.name || id}” has no enemies`, ['data', 'troops', id]);

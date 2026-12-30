@@ -14,4 +14,4 @@
 - [ ] New fields, commands and effects are described in `packages/core/src/descriptors`, not in a hand-written form.
 - [ ] Every visible text is in Spanish and English.
 - [ ] Opening and saving a project without changes leaves its files identical.
-- [ ] README, `docs/` and `CHANGELOG.md` updated if something changed for whoever uses the editor.
+- [ ] README, `docs/` and `CHANGELOG.md` are updated if the change affects people who use the editor.
