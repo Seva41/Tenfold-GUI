@@ -31,7 +31,7 @@
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "tenfold-example": "https://codeload.github.com/Seva41/tenfold/tar.gz/16cb368bec6b1880df7fc61e7f059c0433206f01",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
