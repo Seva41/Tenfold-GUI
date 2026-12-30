@@ -40,8 +40,8 @@ Tenfold Studio is the editor for Tenfold Engine. Every engine feature can be set
 come first and the rest are under *Advanced*. Previews run on the engine, so they look the same as the finished game.
 
 > [!NOTE]
-> Tenfold Studio is still in development (0.x) and has no public release yet. For now, you can run it from source or
-> [build an installer](docs/releasing.md). Changes are listed in the [CHANGELOG](CHANGELOG.md).
+> Tenfold Studio is still in development (0.x), and minor versions may change how something works. Changes are listed in the
+> [CHANGELOG](CHANGELOG.md).
 >
 > The editor is in English and Spanish. Source comments are in Spanish.
 
@@ -95,6 +95,19 @@ come first and the rest are under *Advanced*. Previews run on the engine, so the
 - Games can be [exported](docs/exporting.md) to web (including itch.io), Windows and macOS.
 
 ## Getting started
+
+Download the installer for your system from [Releases](https://github.com/Seva41/Tenfold-Studio/releases):
+
+| System | File |
+| --- | --- |
+| macOS, Apple silicon | `Tenfold-Studio-<version>-mac-arm64.dmg` |
+| macOS, Intel | `Tenfold-Studio-<version>-mac-x64.dmg` |
+| Windows | `Tenfold-Studio-<version>-win-x64.exe` |
+
+The installers aren't signed yet, so the system shows a warning the first time you open the app. On Windows, choose *More info*
+and then *Run anyway*. On macOS, open *System Settings, Privacy & Security* and choose *Open Anyway*.
+
+### From source
 
 You need [Node](https://nodejs.org) 22 or later.
 

@@ -5,7 +5,7 @@ when you open them.
 
 ## 0.1.0
 
-Not released yet. This is the first version, and it supports all of Tenfold Engine 0.16.0.
+The first version. It supports all of Tenfold Engine 0.16.0.
 
 - **Projects**: start from scratch or from the example village. Projects are saved as readable JSON, with undo, crash recovery and
   a warning when a file changes outside the editor.
