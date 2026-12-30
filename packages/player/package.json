@@ -1,7 +1,7 @@
 {
   "name": "@tenfold-studio/player",
   "version": "0.2.0",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
   "exports": { "./*": "./src/*.ts" },

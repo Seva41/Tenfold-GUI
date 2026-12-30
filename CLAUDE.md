@@ -58,6 +58,12 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
   lo que deje errores nuevos (`validate` y `core/fieldcheck.ts`). Ninguna herramienta evalúa código ni sale de la carpeta. A la
   ventana de juego de un agente solo se le piden `state` y `act` (`packages/player/src/agent.ts`).
 - Un ícono nuevo de un descriptor se agrega en `ui/icons.ts` (`tests/icons.test.ts` avisa si falta).
+- La presentación de Tenfold Engine es obligatoria (`LICENSE`): va primero, siempre igual y no se salta. Solo `core/license.ts` decide si
+  va; no se agrega un ajuste, un comando ni una función de plugins que la cambie. `player/src/scenes/engine-splash.ts` la muestra en un juego
+  propio que termina antes de cargar los plugins. Un juego exportado ignora `from`, `trial` y `preview` (`player/src/release.ts`).
+- Sello: `stageGame` escribe `seal.json` (`core/seal.ts`) y el juego exportado no parte si algo cambió. Lo que se escriba en la carpeta
+  después del sello lo rompe. Los archivos sueltos de la app instalada los cuida `electron/own-files.ts`, con huellas que `build.ts` deja
+  en `main.cjs`: por eso el reproductor se compila antes que la app.
 - Exportar: `electron/export.ts` arma el juego en un proceso aparte (`export-worker.ts`, que `exporter.ts` lanza y corta) con
   `@electron/packager` y la plantilla de escritorio del motor. Ese proceso y sus módulos van fuera del `.asar` (`asarUnpack`), porque
   apaga la lectura de `.asar`. Lo puro (nombres, versiones, página) está en `core/release.ts`. «Jugar» usa la misma política de

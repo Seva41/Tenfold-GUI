@@ -3,6 +3,26 @@
 While Tenfold Studio is at 0.x, minor versions may change how something works. Projects made with an older version are updated
 when you open them.
 
+## 0.3.0
+
+**Tenfold Engine splash screen**
+
+- Every game now starts with the Tenfold Engine logo, before your own splash screens. It can't be hidden, changed or skipped, so
+  the *Engine logo* setting is gone. Previews, test battles and *Play from here* don't show it.
+- An exported game checks its files when it opens, and doesn't start if they were edited by hand. Make changes in the editor and
+  export again. See [Exporting a game](docs/exporting.md#changing-an-exported-game).
+- The app checks its own player before playing or exporting.
+
+**License**
+
+- Tenfold Studio now has [its own license](LICENSE) instead of MIT. It's still free, also for commercial games, and your games are
+  yours. The main condition is that they keep the splash screen. Versions up to 0.2.0 are still available under MIT.
+
+**Projects**
+
+- The project format is now version 2. Projects from older versions are updated when you open them. Once saved, they can't be
+  opened in 0.2.0 or earlier.
+
 ## 0.2.0
 
 **AI agents**

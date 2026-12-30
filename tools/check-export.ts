@@ -3,7 +3,9 @@
 // Uso: npx tsx tools/check-export.ts [carpeta de capturas] [ejecutable del editor instalado]
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import { createRequire } from 'node:module';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
@@ -46,6 +48,21 @@ async function playGame(page: Page, shot: string): Promise<string> {
   return after > before ? '' : `x ${before} → ${after}`;
 }
 
+/** Una copia de la web exportada con algo cambiado a mano, abierta como la vería quien juega. Devuelve lo que dice, o '' si partió. */
+async function edited(web: string, name: string, edit: (dir: string) => void): Promise<string> {
+  const dir = path.join(tmp, `web-${name}`); fs.cpSync(web, dir, { recursive: true }); edit(dir);
+  const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
+  const server = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(new URL(q.url!, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }).end(fs.readFileSync(f)); });
+  await new Promise<void>(ok => { server.listen(0, '127.0.0.1', ok); });
+  const chrome = await chromium.launch(), page = await chrome.newPage({ viewport: { width: 1152, height: 648 } });
+  try {
+    await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    await page.waitForFunction(() => (window as any).tenfold?.ui()?.kit || document.querySelector('.problem'), null, { timeout: 30000 * SLOW });
+    await page.screenshot({ path: path.join(out, `web-${name}.png`) });
+    return await page.locator('.problem').count() ? await page.locator('.problem').textContent() ?? '?' : '';
+  } finally { await chrome.close(); server.close(); server.closeAllConnections(); }
+}
+
 /** `quick`: solo que el editor abre y compila, sin exportar. */
 const quick = process.argv.includes('--quick');
 async function main() {
@@ -56,7 +73,7 @@ async function main() {
   await page.locator('.choice').nth(1).click(); await page.fill('#new-name', 'Isla: Ñandú'); await page.click('dialog button.primary'); await page.waitForSelector('.studio');
   const project = path.join(pick, 'isla-nandu');
   // Un plugin, para que esbuild y los módulos compartidos pasen también por la exportación.
-  await page.evaluate(() => (window as any).editor.createPlugin('hola', { 'plugin.json': JSON.stringify({ id: 'hola', name: 'Hola', version: '1.0.0', main: 'main.ts', commands: {} }), 'main.ts': "import Phaser from 'phaser';\nimport { rand } from 'tenfold-engine/render/pixels';\nexport default (api: { id: string }) => { Object.assign(window, { hola: [api.id, Phaser.VERSION, typeof rand].join(' ') }); };\n" }));
+  await page.evaluate(() => (window as any).editor.createPlugin('hola', { 'plugin.json': JSON.stringify({ id: 'hola', name: 'Hola', version: '1.0.0', main: 'main.ts', commands: {} }), 'main.ts': "import Phaser from 'phaser';\nimport { rand } from 'tenfold-engine/render/pixels';\nexport default (api: { id: string }) => { Object.assign(window, { hola: [api.id, Phaser.VERSION, typeof rand].join(' '), holaAt: performance.now() }); };\n" }));
   await page.waitForTimeout(500);
   const broken = await page.evaluate(() => (window as any).editor.checkPlugin('hola').catch((e: unknown) => [String(e)])) as string[]; check(!broken.length, `the editor compiles a plugin ${broken.join(' | ').slice(0, 300)}`);
   if (quick) return;
@@ -84,12 +101,21 @@ async function main() {
   // La web, servida como lo hace «Probar en el navegador».
   const url = await page.evaluate(() => (window as any).editor.tryWeb()) as string, chrome = await chromium.launch(), web = await chrome.newPage({ viewport: { width: 1152, height: 648 } }), bad: string[] = [];
   web.on('pageerror', e => bad.push(String(e))); web.on('console', x => { if (x.type() === 'error') bad.push(x.text()); }); web.on('response', r => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
-  await web.goto(url); const wrong = await playGame(web, 'web');
+  await web.goto(url); await web.waitForSelector('canvas'); await sleep(1000); const seen = { splash: await web.evaluate(() => !(window as any).tenfold) }; await web.screenshot({ path: path.join(out, 'web-splash.png') }); const wrong = await playGame(web, 'web');
   check(await web.title() === 'Isla: Ñandú' && !wrong, `the web build plays ${wrong}`);
-  const facts = await web.evaluate(() => ({ hola: (window as any).hola, dev: !!(window as any).tenfold.session().bundle.dev }));
+  const facts = await web.evaluate(() => ({ hola: (window as any).hola, at: (window as any).holaAt as number, dev: !!(window as any).tenfold.session().bundle.dev }));
   check(/^hola 4\.\d.* function$/.test(facts.hola) && !facts.dev, `its plugin runs and the debug menu is off (${facts.hola})`);
   check(!bad.length, `the web build has no errors ${bad.join(' | ')}`); await chrome.close();
-  const licenses = fs.readFileSync(path.join(folder, 'web/licenses.txt'), 'utf8'); check(/Tenfold Engine/.test(licenses) && /Phaser/.test(licenses), 'the licenses go along');
+  // La presentación del motor sale entera antes de que corra nada del proyecto, y lo exportado no se edita a mano.
+  check(seen.splash && facts.at > 2000, `the engine's splash comes before any plugin (${Math.round(facts.at)} ms)`);
+  const site = path.join(folder, 'web'), js = (d: string) => path.join(d, 'assets', fs.readdirSync(path.join(d, 'assets')).find(f => /^index-.*\.js$/.test(f))!), json = (d: string, change: (b: any) => void) => { const f = path.join(d, 'project/bundle.json'), b = JSON.parse(fs.readFileSync(f, 'utf8')); change(b); fs.writeFileSync(f, JSON.stringify(b)); };
+  const said = await Promise.all([
+    edited(site, 'untouched', d => { fs.appendFileSync(path.join(d, 'index.html'), '<!-- a site added this -->'); }), edited(site, 'code', d => { fs.appendFileSync(js(d), '\n'); }), edited(site, 'logo', d => { fs.appendFileSync(path.join(d, 'assets', fs.readdirSync(path.join(d, 'assets')).find(f => f.startsWith('logo-'))!), 'x'); }),
+    edited(site, 'project', d => { json(d, b => { b.from = { map: 1, x: 4, y: 9, dir: 'down' }; }); }), edited(site, 'plugin', d => { fs.appendFileSync(path.join(d, 'project/plugins/hola.js'), '\n'); }), edited(site, 'no-seal', d => { fs.rmSync(path.join(d, 'seal.json')); }),
+  ]);
+  check(!said[0], `a page with something added by the site still plays ${said[0]}`);
+  for (const [i, what] of ['code', 'logo', 'project', 'plugin', 'seal'].entries()) check(/Tenfold Studio/.test(said[i + 1]), `with its ${what} edited, the game doesn't start (${said[i + 1].slice(0, 70)})`);
+  const licenses = fs.readFileSync(path.join(folder, 'web/licenses.txt'), 'utf8'); check(/Tenfold Studio License/.test(licenses) && /Tenfold Engine/.test(licenses) && /Phaser/.test(licenses), 'the licenses go along');
   // El `tar` de Windows, no el de Git: ese toma `C:` por el nombre de otra máquina.
   if (WIN) execFileSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe'), ['-tf', path.join(folder, zips.find(f => /web/.test(f))!)]); else for (const f of zips) execFileSync('unzip', ['-tqq', path.join(folder, f)]);
   check(true, 'the zips open with the system’s own tool');
@@ -113,6 +139,15 @@ async function main() {
     await game.page.evaluate(() => { (window as any).desktop.quit(); }).catch(() => undefined);
     check(await Promise.race([gone.then(() => true), sleep(8000 * SLOW).then(() => false)]), 'the game quits from its own menu');
     await game.browser.close().catch(() => undefined);
+  }
+  // Con la app instalada, un reproductor cambiado en el disco no juega ni exporta. Se deja como estaba.
+  if (installed) {
+    const own = path.join(MAC ? path.join(path.dirname(installed), '../Resources') : path.join(path.dirname(installed), 'resources'), 'player/assets'), target = path.join(own, fs.readdirSync(own).find(f => /^index-.*\.js$/.test(f))!), was = fs.readFileSync(target);
+    try {
+      fs.appendFileSync(target, '\n');
+      const [played, made] = await page.evaluate(async () => { const e = (window as any).editor, b = JSON.stringify({ project: { manifest: { plugins: [], screen: { width: 960, height: 540 }, name: 'x' }, plugins: {} } }), icons = Object.fromEntries([16, 32, 48, 64, 128, 256, 512, 1024].map(n => [n, new Uint8Array(1)])); return (await Promise.allSettled([e.play(b), e.exportGame({ targets: ['web'], zip: false, bundle: b, icons })])).map(r => (r.status === 'rejected' ? String(r.reason) : '')); });
+      check(/Tenfold Studio.s files|archivos de Tenfold Studio/.test(played) && /Tenfold Studio.s files|archivos de Tenfold Studio/.test(made), `with its player edited, the app neither plays nor exports (${played.slice(-90)} | ${made.slice(-90)})`);
+    } finally { fs.writeFileSync(target, was); }
   }
   await page.locator('dialog .actions .primary').click(); check(!errors.length, `no errors in the editor ${errors.join(' | ')}`);
   await browser.close().catch(() => undefined);

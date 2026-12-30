@@ -20,5 +20,6 @@ Add `"multiline": true` to a text field to give it a larger box. The full API is
 [`plugin-api.d.ts`](../packages/player/src/plugin-api.d.ts), which is copied into the project as `plugins/plugin.d.ts`.
 
 You can write plugins in the app or in your own code editor. The app compiles them and shows the line of any error. A plugin can
-only import its own files, `phaser` and `tenfold-engine/…`. Previews don't load plugins. The editor doesn't look inside
+only import its own files, `phaser` and `tenfold-engine/…`. Previews don't load plugins, and a
+game loads them after the Tenfold Engine splash screen. The editor doesn't look inside
 `node_modules`, so you can install type definitions or tools there.

@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6feb"></a>
+  <a href="LICENSE"><img alt="Tenfold Studio License" src="https://img.shields.io/badge/license-Tenfold_Studio-2f6feb"></a>
   <a href="https://github.com/Seva41/Tenfold-Studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Seva41/Tenfold-Studio/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/tenfold-engine"><img alt="Tenfold Engine 0.16" src="https://img.shields.io/badge/Tenfold_Engine-0.16-e8803a"></a>
   <img alt="macOS and Windows" src="https://img.shields.io/badge/macOS_%C2%B7_Windows-555555">
@@ -178,4 +178,9 @@ and the ground rules, and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a
 
 ## License
 
-[MIT](LICENSE) © 2026 Sebastian Dinator
+[Tenfold Studio License](LICENSE) © 2026 Sebastian Dinator
+
+You can use the editor for free, change it, and sell the games you make with it. Your games are yours. The condition is that every
+game starts with the Tenfold Engine splash screen, and it can't be removed without written permission.
+
+Versions up to 0.2.0 were released under the MIT License. [Tenfold Engine](https://github.com/Seva41/tenfold) is still MIT.

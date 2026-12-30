@@ -1,8 +1,9 @@
 // Exportar un juego: la misma compilación del reproductor que usa «Jugar», con el proyecto adentro. La web es una carpeta que se
 // sube tal cual; las apps de escritorio llevan esa carpeta en la plantilla de escritorio del motor. Corre en un proceso aparte
 // (`export-worker.ts`) y no importa Electron: también se prueba en Node. No escribe nada en el proyecto.
-import { activePlugins, bundleId, dataFolder, desktopText, fileName, gamePage, numericVersion, usedAssets, windowSize, type ExportTarget, type Lang, type Project } from '@tenfold-studio/core';
+import { activePlugins, bundleId, dataFolder, desktopText, fileName, gamePage, isSealed, makeSeal, numericVersion, SEAL_FILE, usedAssets, windowSize, type ExportTarget, type Lang, type Project } from '@tenfold-studio/core';
 import { execFile } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -58,6 +59,9 @@ export async function stageGame(job: ExportJob, to: string): Promise<void> {
   for (const rel of plugins.length ? folder.assets() : usedAssets(folder.assets(), project)) { const from = folder.resolve(`assets/${rel}`); if (from) { const f = path.join(to, 'project/assets', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.copyFileSync(from, f); } }
   put('icon.png', job.icons[256]);
   fs.copyFileSync(job.licenses, path.join(to, 'licenses.txt'));
+  // Al final: la huella de lo que no se toca a mano. El juego la comprueba al abrir (packages/player/src/release.ts).
+  const files = fs.readdirSync(to, { recursive: true, encoding: 'utf8' }).map(f => f.split(path.sep).join('/')).filter(f => isSealed(f) && fs.statSync(path.join(to, f)).isFile()).sort();
+  put(SEAL_FILE, makeSeal(Object.fromEntries(files.map(f => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(to, f))).digest('hex')]))));
 }
 
 const MAIN = `// Abre el juego con la plantilla de escritorio de Tenfold Engine.

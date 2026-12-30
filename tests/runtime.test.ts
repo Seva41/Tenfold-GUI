@@ -34,6 +34,7 @@ it('un texto del motor se puede cambiar, también los que llevan huecos', () => 
   expect(made('Ana')).toBe('<Ana>');
   expect(({} as Record<string, unknown>).mal).toBeUndefined();
 });
+it('el sello del motor no está entre los textos que se cambian', () => { expect(Object.keys(engineTexts('es')).filter(k => k.startsWith('splash'))).toEqual([]); });
 it('una partida vuelve igual, y una dañada no rompe el juego', () => {
   const p = village(), s = Save.fresh(p);
   s.flags.Bridge = true; s.addItem('potion', 2); s.x = 7; s.names.ana = 'Eva';

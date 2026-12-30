@@ -19,7 +19,7 @@ import type { SongEntry } from './song';
 import type { Expr } from './formula';
 
 /** Versión del formato que escribe este editor (migrate.ts sube los proyectos viejos). */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 /** Todo lo de `T` puede faltar, también adentro. */
 export type Patch<T> = { [K in keyof T]?: T[K] extends readonly unknown[] | ((...a: never[]) => unknown) ? T[K] : T[K] extends object ? Patch<T[K]> : T[K] };
@@ -181,9 +181,8 @@ export interface TitleData {
   nameY?: number;
   showName: boolean;
   menu?: { width?: number; bottom?: number };
-  /** Presentaciones propias, antes de la del motor. */
+  /** Presentaciones propias, después de la del motor: esa va siempre y no se configura (license.ts). */
   splashes: { image: string; ms: number; background: string }[];
-  engine: { style: 'logo' | 'seal' | 'none'; ms: number };
 }
 
 export interface CreditsData {

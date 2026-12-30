@@ -37,6 +37,20 @@ an export, the editor leaves it alone and uses another name.
 
 The debug menu (F9) isn't included in exported games.
 
+## The Tenfold Engine splash screen
+
+Every game starts with the Tenfold Engine logo. It takes about two seconds, comes before your own splash screens, and players can't
+skip it. Previews, test battles and *Play from here* go straight to what you're testing.
+
+## Changing an exported game
+
+Make every change in the editor and export again. An exported game checks its own files when it opens. If its code, its plugins or
+`project/bundle.json` were edited by hand, or one is missing, it shows a message and doesn't start. When you publish a new version,
+upload the whole folder, because files from two exports don't work together.
+
+`index.html` and the files in `project/assets` aren't checked, so a site can add its own code to the page. Avoid hosting options
+that rewrite JavaScript files, such as automatic minification.
+
 ## Web
 
 The game won't run if you double-click `index.html`, because browsers don't load modules from local files. Use **Try in browser**
@@ -69,5 +83,7 @@ whether a plugin depends on any of them before you publish.
 
 ## Licenses
 
-Each export includes a `licenses.txt` file with the licenses of Tenfold Engine and Phaser. Keep it with the game. Desktop apps
+Each export includes a `licenses.txt` file with the licenses of Tenfold Studio, Tenfold Engine and Phaser. Keep it with the game.
+Your game is yours, and you can sell it. The [Tenfold Studio License](../LICENSE) only requires it to keep the Tenfold Engine splash
+screen. Desktop apps
 also include Electron's own licenses.
