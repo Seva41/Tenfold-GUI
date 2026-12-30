@@ -1,7 +1,7 @@
 {
   "name": "@tenfold-studio/editor",
   "productName": "Tenfold Studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "description": "Visual editor for Tenfold Engine games",
   "author": "Sebastian Dinator",

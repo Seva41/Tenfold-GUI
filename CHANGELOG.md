@@ -3,7 +3,10 @@
 While Tenfold Studio is at 0.x, minor versions may change how something works. Projects made with an older version are updated
 when you open them.
 
-## Unreleased
+## 0.1.1
+
+The first release with installers. It has everything in [0.1.0](https://github.com/Seva41/Tenfold-Studio/blob/main/CHANGELOG.md#010),
+which was never published, plus these changes.
 
 **Your work**
 
@@ -44,7 +47,7 @@ when you open them.
 
 ## 0.1.0
 
-The first version. It supports all of Tenfold Engine 0.16.0.
+The first version, not published on its own. It supports all of Tenfold Engine 0.16.0.
 
 - **Projects**: start from scratch or from the example village. Projects are saved as readable JSON, with undo, crash recovery and
   a warning when a file changes outside the editor.

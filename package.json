@@ -1,6 +1,6 @@
 {
   "name": "tenfold-studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "private": true,
   "description": "Visual editor for Tenfold Engine games, for macOS and Windows",
