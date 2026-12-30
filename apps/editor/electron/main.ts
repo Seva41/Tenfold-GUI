@@ -14,6 +14,7 @@ import { AUDIO, IMAGES, importFiles, importTiledFiles } from './imports';
 import { compilePlugin, createPlugin, importPlugin, pluginFiles, words, writePlugin, writeTypes } from './plugins';
 import { createFolder, ProjectFolder, readJson, writeAtomic } from './project-fs';
 import { Recovery } from './recovery';
+import { skipped } from './walk-files';
 import { EDITOR, editorHandler, GAME, gameHandler, previewHandler } from './protocol';
 
 const DEV = app.isPackaged ? undefined : process.env.TENFOLD_DEV_URL;
@@ -76,7 +77,7 @@ function watch(f: ProjectFolder) {
       if (files.length || now !== before) { before = now; win?.webContents.send('outside', { files, assets }); }
     } catch { /* la carpeta desapareció a mitad de camino: el próximo guardado lo dirá */ }
   };
-  try { watcher = fs.watch(f.root, { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(look, 300); }); watcher.on('error', () => { watcher?.close(); }); } catch { /* sin aviso de cambios, pero se puede trabajar */ }
+  try { watcher = fs.watch(f.root, { recursive: true }, (_, name) => { if (name && skipped(name)) return; clearTimeout(timer); timer = setTimeout(look, 300); }); watcher.on('error', () => { watcher?.close(); }); } catch { /* sin aviso de cambios, pero se puede trabajar */ }
 }
 
 async function pickFolder(title: string, button: string, at?: string): Promise<string | null> {

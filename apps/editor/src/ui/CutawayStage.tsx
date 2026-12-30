@@ -4,14 +4,16 @@ import { cutawayArt, l, type CutawayCue, type CutawayEntry, type GameEvent } fro
 import { createPixels, type Pixels } from 'tenfold-engine/render/pixels';
 import type { Dir } from 'tenfold-engine/events/dsl';
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from 'react';
-import { drawGraphic, drawMap, imageNow, sheetsOf } from '../lib/draw';
+import { drawGraphic, drawMap, imageNow, sheetsOf, type Box } from '../lib/draw';
 import { useStore } from '../lib/store';
 import { useProject, useT } from './bits';
 
 const T = { scene: l('La escena', 'The scene') };
 /** Lo mismo que `DEFAULT_CUTAWAY_CONFIG` del motor (importarlo traería Phaser). */
 const MARGIN = 16, GLOOM = '12,14,34', BALLOON_MS = 650, HOP_MS = 220;
-interface Scene { ground: HTMLCanvasElement; events: HTMLCanvasElement; above: HTMLCanvasElement }
+/** De a cuántas casillas crece la parte del mapa que se dibuja: mover un poco la vista no la rehace. */
+const STEP = 8;
+interface Scene { box: Box; ground: HTMLCanvasElement; events: HTMLCanvasElement; above: HTMLCanvasElement }
 
 /** Dónde está y hacia dónde mira un personaje en el segundo `t`, según los sucesos que ya pasaron. */
 function pose(cues: readonly CutawayCue[], e: GameEvent, t: number, still: boolean): { dx: number; dy: number; dir?: Dir; says?: string } {
@@ -31,14 +33,18 @@ export function CutawayStage({ entry: e, t: second, playing, mark, onSpot }: { e
   /** Los que se mueven, o salen volando, se dibujan aparte. */
   const loose = useMemo(() => { const blocks = new Set(e.blocks), cells = new Set(e.cues.flatMap(c => ('who' in c ? [c.who.join()] : []))); return { blocks, movers: new Set((map?.events ?? []).filter(x => !blocks.has(x.id) && cells.has(`${x.x},${x.y}`)).map(x => x.id)) }; }, [e.blocks, e.cues, map]);
   const hidden = [...loose.blocks, ...loose.movers].join();
+  /** Solo se dibuja lo que se alcanza a ver, con lo que se corre al temblar: un mapa enorme no cabe en un lienzo. */
+  const shake = Math.min(1, Math.max(0, ...e.cues.map(c => (c.do === 'jolt' ? c.strength : 0)))) * w, cols = map?.tiled.width ?? 0, rows = map?.tiled.height ?? 0;
+  const span = (mid: number, half: number, n: number) => { const a = Math.max(0, Math.floor((mid - half - shake) / tile / STEP) * STEP), b = Math.min(n, Math.ceil((mid + half + shake) / tile / STEP) * STEP); return a < b ? [a, b] : [0, 0]; };
+  const [left, right] = span(e.view[0], w / 2, cols), [top, bottom] = span(e.view[1], h / 2, rows);
   useEffect(() => {
     let live = true;
-    const hide = new Set(hidden ? hidden.split(',').map(Number) : []);
-    void Promise.all((['ground', 'events', 'above'] as const).map(only => drawMap(p, e.map, assetsAt, { only, hide }))).then(([ground, events, above]) => { if (live) setScene(ground && events && above ? { ground, events, above } : null); });
+    const box: Box = [left, top, right, bottom], hide = new Set(hidden ? hidden.split(',').map(Number) : []);
+    void Promise.all((['ground', 'events', 'above'] as const).map(only => drawMap(p, e.map, assetsAt, { only, hide, box }))).then(([ground, events, above]) => { if (live) setScene(ground && events && above ? { box, ground, events, above } : null); });
     return () => { live = false; };
     // Solo lo que cambia el dibujo del mapa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, e.map, p.data.tilesets, p.data.graphics, assetsAt, hidden]);
+  }, [map, e.map, p.data.tilesets, p.data.graphics, assetsAt, hidden, left, top, right, bottom]);
 
   const art = useMemo(() => cutawayArt(e), [e]), [bw, bh] = e.size ?? [w + MARGIN * 2, h + MARGIN * 2];
   const sheets = useMemo(() => { const make = () => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.min(4096, bw)); c.height = Math.max(1, Math.min(4096, bh)); return { c, b: createPixels(c.width, c.height) }; }; return { floor: make(), air: make() }; }, [bw, bh]);
@@ -52,11 +58,12 @@ export function CutawayStage({ entry: e, t: second, playing, mark, onSpot }: { e
     const x0 = Math.round(e.view[0] - w / 2 + (Math.random() * 2 - 1) * force), y0 = Math.round(e.view[1] - h / 2 + (Math.random() * 2 - 1) * force);
     ctx.setTransform(1, 0, 0, 1, -x0, -y0);
     const pixels = (s: { c: HTMLCanvasElement; b: Pixels }, fn: (b: Pixels, t: number) => void) => { fn(s.b, second); s.c.getContext('2d')!.putImageData(new ImageData(s.b.data as Uint8ClampedArray<ArrayBuffer>, s.b.w, s.b.h), 0, 0); ctx.drawImage(s.c, Math.round(e.view[0] - s.b.w / 2), Math.round(e.view[1] - s.b.h / 2)); };
-    if (scene) ctx.drawImage(scene.ground, 0, 0);
+    const put = (part: 'ground' | 'events' | 'above') => { if (!scene) return; const [a, b, c, d] = scene.box; ctx.drawImage(scene[part], a * tile, b * tile, (c - a) * tile, (d - b) * tile); };
+    put('ground');
     const gloom = art.gloom?.(second) ?? 0;
     if (gloom > 0) { ctx.fillStyle = `rgba(${GLOOM},${gloom})`; ctx.fillRect(x0, y0, w, h); }
     pixels(sheets.floor, art.floor);
-    if (scene) ctx.drawImage(scene.events, 0, 0);
+    put('events');
     const image = (path: string) => imageNow(path, assetsAt, again), tiles = map ? sheetsOf(p, map.tiled, image) : [], says: [string, number, number][] = [];
     for (const ev of map?.events ?? []) {
       const g = ev.pages[0]?.graphic;
@@ -65,7 +72,7 @@ export function CutawayStage({ entry: e, t: second, playing, mark, onSpot }: { e
       drawGraphic(ctx, p, g.kind === 'char' && q.dir ? { ...g, dir: q.dir } : g, ev.x + q.dx / tile, ev.y + q.dy / tile, tile, tiles, image);
       if (q.says) says.push([q.says, (ev.x + 0.5) * tile + q.dx, ev.y * tile + q.dy - tile * 0.6]);
     }
-    if (scene) ctx.drawImage(scene.above, 0, 0);
+    put('above');
     // Los bloques vuelan como en el motor (`CutawayScene`): cada uno hacia su lado.
     const blocks = (map?.events ?? []).filter(x => loose.blocks.has(x.id)), mid = blocks.reduce((n, x) => n + x.x, 0) / Math.max(1, blocks.length), u = second - (e.breakAt ?? Infinity);
     blocks.forEach((ev, i) => {

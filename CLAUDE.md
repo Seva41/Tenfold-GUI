@@ -23,6 +23,10 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
 - Guardar, revisar y la copia de recuperación recuerdan lo de cada mapa mientras no cambie (`WeakMap` en `core/files.ts` y
   `core/validate.ts`), y solo si está congelado: un proyecto que entra al estado se congela entero. El lienzo del mapa hace lo mismo
   con sus capas (`lib/mapcache.ts`): lo que cambie cómo se ve un mapa va en su firma.
+- Lo leído de `assets/` se guarda en un `Shelf` (`lib/shelf.ts`), con tope de peso: no hacer otro `Map` de imágenes o sonidos. Un
+  lienzo de un mapa se mide con `cellSize` (`lib/draw.ts`), nunca con sus casillas por el tile.
+- Cada parte de la ventana (`App.tsx`) se suscribe a lo suyo: `useStore()` sin selector la redibuja entera.
+- Para recorrer carpetas de un proyecto, `walkFiles` (`electron/walk-files.ts`): no entra a `node_modules`.
 - `core/shape.ts` revisa al abrir que cada archivo tenga la forma que el editor da por hecha; `electron/recovery.ts` guarda una copia
   por apertura y no toca las que esperan respuesta.
 - Mapas: lo que cambia un mapa está en `core/mapedit.ts` y los eventos y plantillas en `core/eventedit.ts`, sin interfaz y con

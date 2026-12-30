@@ -48,10 +48,20 @@ export function artOf(p: Project, doc: string, id: string): ImageArt | null {
 /** Un mapa del proyecto, dibujado con sus casillas. `pin`: marca una casilla. `onCell`: se puede elegir otra. */
 export function MapPicture({ id, pin, onCell, label }: { id: number; pin?: { x: number; y: number }; onCell?: (x: number, y: number) => void; label: string }) {
   const project = useProject(), at = useStore(s => s.assetsAt), ref = useRef<HTMLCanvasElement>(null), [hover, setHover] = useState<[number, number] | null>(null);
-  const map = project.maps[id], w = map?.meta.width ?? 1, h = map?.meta.height ?? 1, { tilesets, graphics } = project.data;
+  // Basta con el doble de lo que ocupa: en el resumen hay una de estas por mapa.
+  const [side, setSide] = useState(0), map = project.maps[id], w = map?.meta.width ?? 1, h = map?.meta.height ?? 1, { tilesets, graphics } = project.data;
   useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    // De a tramos: agrandar la ventana no lo dibuja en cada paso.
+    const see = new ResizeObserver(() => { setSide(Math.ceil(Math.max(c.clientWidth, c.clientHeight) * 2 / 256) * 256); });
+    see.observe(c);
+    return () => { see.disconnect(); };
+  }, []);
+  useEffect(() => {
+    if (!side) return;
     let live = true;
-    void drawMap(project, id, at).then(pic => {
+    void drawMap(project, id, at, { side }).then(pic => {
       const c = ref.current;
       if (!live || !pic || !c) return;
       c.width = pic.width; c.height = pic.height;
@@ -60,7 +70,7 @@ export function MapPicture({ id, pin, onCell, label }: { id: number; pin?: { x: 
     return () => { live = false; };
     // Solo lo que cambia el dibujo: escribir un nombre no lo vuelve a hacer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, tilesets, graphics, id, at]);
+  }, [map, tilesets, graphics, id, at, side]);
   const cell = (e: MouseEvent<HTMLElement>): [number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [Math.min(w - 1, Math.floor((e.clientX - r.left) / r.width * w)), Math.min(h - 1, Math.floor((e.clientY - r.top) / r.height * h))]; };
   const box = ([x, y]: [number, number]) => ({ left: `${x / w * 100}%`, top: `${y / h * 100}%`, width: `${100 / w}%`, height: `${100 / h}%` });
   return (

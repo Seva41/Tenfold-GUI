@@ -3,24 +3,19 @@
 import { BLOB_COLS, BLOB_ROWS, cleanGid, isAbove, tileXY, type Blob as Autotile, type GameEvent, type ImageArt, type Project, type TiledLayer, type TiledMap, type TilesetEntry } from '@tenfold-studio/core';
 import { readTemplate } from 'tenfold-engine/dev/autotile';
 import type { Graphic } from 'tenfold-engine/events/dsl';
+import { Shelf } from './shelf';
 
 export const assetUrl = (path: string, at: number) => `/assets-of-project/${path.split('/').map(encodeURIComponent).join('/')}?${at}`;
 
-const images = new Map<string, Promise<HTMLImageElement | null>>(), loaded = new Map<string, HTMLImageElement | null>();
+const images = new Shelf<HTMLImageElement>({
+  load: url => new Promise(done => { const img = new Image(); img.onload = () => { done(img); }; img.onerror = () => { done(null); }; img.src = url; }),
+  weigh: img => img.width * img.height * 4, max: 256e6, idle: 30_000,
+});
 /** Una imagen del proyecto (una vez por versión de `assets/`). `null` si falta o está rota. */
-export function loadImage(path: string, at: number): Promise<HTMLImageElement | null> {
-  const url = assetUrl(path, at);
-  let p = images.get(url);
-  if (!p) {
-    if (images.size > 400) { images.clear(); loaded.clear(); }
-    p = new Promise(done => { const end = (img: HTMLImageElement | null) => { loaded.set(url, img); done(img); }, img = new Image(); img.onload = () => { end(img); }; img.onerror = () => { end(null); }; img.src = url; });
-    images.set(url, p);
-  }
-  return p;
-}
+export const loadImage = (path: string, at: number): Promise<HTMLImageElement | null> => images.get(assetUrl(path, at), at);
 /** La imagen si ya está; si no, la pide y avisa cuando llega. */
 export function imageNow(path: string, at: number, ready: () => void): HTMLImageElement | null {
-  const got = loaded.get(assetUrl(path, at));
+  const got = images.peek(assetUrl(path, at));
   if (got === undefined) void loadImage(path, at).then(ready);
   return got ?? null;
 }
@@ -74,29 +69,42 @@ export function drawGraphic(ctx: Ctx, p: Project, g: Graphic | undefined, x: num
 }
 export const byRow = (events: readonly GameEvent[]) => [...events].sort((a, b) => a.y - b.y);
 
-/** Una parte del mapa: el suelo, los eventos o lo que va encima. `hide`: eventos que no se dibujan. */
-export interface DrawPart { only?: 'ground' | 'events' | 'above'; hide?: ReadonlySet<number> }
-/** El mapa entero a tamaño real, con los personajes de sus eventos. */
-export async function drawMap(p: Project, id: number, at: number, { only, hide }: DrawPart = {}): Promise<HTMLCanvasElement | null> {
+/** Columnas y filas, sin incluir las últimas. */
+export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
+/** Lo que se dibuja de un mapa: el suelo, los eventos o lo que va encima. `hide`: eventos que no se dibujan. `box`: solo esas casillas. `side`: cuántos píxeles basta que tenga su lado más largo. */
+export interface DrawPart { only?: 'ground' | 'events' | 'above'; hide?: ReadonlySet<number>; box?: Box; side?: number }
+/** Un lienzo más grande que esto gasta demasiada memoria (64 MB), y con un lado más largo el navegador lo deja en blanco. */
+const MAX_AREA = 4096 * 4096, MAX_SIDE = 16_384;
+/** Cuántos píxeles ocupa cada casilla para que el dibujo quepa. Enteros mientras se pueda: con fracciones se ven las uniones. */
+export function cellSize(cols: number, rows: number, tile: number, side = Infinity): number {
+  const long = Math.max(cols, rows, 1), fit = Math.min(tile, Math.sqrt(MAX_AREA / Math.max(1, cols * rows)), MAX_SIDE / long), n = Math.min(fit, Math.ceil(side / long));
+  return n >= 1 ? Math.floor(n) : n;
+}
+/** El mapa, o una parte, con los personajes de sus eventos. A tamaño real si cabe; si no, más chico: `cellSize` dice cuánto. */
+export async function drawMap(p: Project, id: number, at: number, { only, hide, box, side }: DrawPart = {}): Promise<HTMLCanvasElement | null> {
   const m = p.maps[id];
   if (!m) return null;
-  const tile = p.data.graphics.tile, { width, height } = m.tiled, canvas = document.createElement('canvas');
-  canvas.width = width * tile; canvas.height = height * tile;
+  const tile = p.data.graphics.tile, { width, height } = m.tiled, area = box ?? [0, 0, width, height] as const, cols = area[2] - area[0], rows = area[3] - area[1], size = cellSize(cols, rows, tile, side), scale = size / tile, canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.ceil(cols * size)); canvas.height = Math.max(1, Math.ceil(rows * size));
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  ctx.imageSmoothingEnabled = false;
+  // A tamaño real los píxeles van tal cual; achicado, saltarse píxeles deja manchas.
+  ctx.imageSmoothingEnabled = scale < 1; ctx.imageSmoothingQuality = 'high';
+  ctx.setTransform(scale, 0, 0, scale, -area[0] * size, -area[1] * size);
   const g = p.data.graphics.characters, wanted = [...m.tiled.tilesets.map(t => p.data.tilesets[t.name]?.image), ...m.events.map(e => { const q = e.pages[0]?.graphic; return q?.kind === 'char' ? g[q.key]?.image : undefined; })];
   const got = new Map(await Promise.all([...new Set(wanted.filter(w => !!w) as string[])].map(async w => [w, await loadImage(w, at)] as const))), image = (path: string) => got.get(path) ?? null;
   const sheets = sheetsOf(p, m.tiled, image), layers = m.tiled.layers.filter(l => l.type === 'tilelayer' && l.visible);
-  if (!only || only === 'ground') for (const l of layers) if (!isAbove(l)) drawLayer(ctx, l, tile, sheets);
+  if (!only || only === 'ground') for (const l of layers) if (!isAbove(l)) drawLayer(ctx, l, tile, sheets, area);
   if (!only || only === 'events') for (const e of byRow(m.events)) if (!hide?.has(e.id)) drawGraphic(ctx, p, e.pages[0]?.graphic, e.x, e.y, tile, sheets, image);
-  if (!only || only === 'above') for (const l of layers) if (isAbove(l)) drawLayer(ctx, l, tile, sheets);
+  if (!only || only === 'above') for (const l of layers) if (isAbove(l)) drawLayer(ctx, l, tile, sheets, area);
   return canvas;
 }
 
 // ---------- Autotiles ----------
 
 const blobs = new Map<string, Autotile>();
+/** Suelta las imágenes de un proyecto que se cerró. */
+export function forgetImages() { images.clear(); blobs.clear(); }
 /** Lee de la imagen las piezas de un autotile. El motor las mide en casillas de 16: otros tamaños se llevan a esa medida. */
 export function readBlob(id: string, t: TilesetEntry, index: number, img: HTMLImageElement, url: string): Autotile {
   const a = t.autotiles![index], key = [id, index, url, t.tile, t.columns, t.margin, t.spacing, a.col, a.row, a.background].join('|');
@@ -108,6 +116,8 @@ export function readBlob(id: string, t: TilesetEntry, index: number, img: HTMLIm
     ctx.imageSmoothingEnabled = false;
     for (let r = 0; r < BLOB_ROWS; r++) for (let q = 0; q < BLOB_COLS; q++) if (a.col + q < t.columns && a.row + r < rows) ctx.drawImage(img, ...tileXY(t, (a.row + r) * t.columns + a.col + q), t.tile, t.tile, q * 16, r * 16, 16, 16);
     b = { set: id, index, col: a.col, row: a.row, columns: t.columns, template: readTemplate(ctx.getImageData(0, 0, c.width, c.height), 0, 0, a.background ?? null) };
+    // Cada imagen o margen que cambia deja una medida que no se vuelve a usar: salen las más viejas.
+    if (blobs.size >= 128) blobs.delete(blobs.keys().next().value!);
     blobs.set(key, b);
   }
   return b;

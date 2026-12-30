@@ -4,8 +4,8 @@ import { isProjectFile, MANIFEST_FILE, type Files } from '@tenfold-studio/core';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { walkFiles } from './walk-files';
 
-const posix = (p: string) => p.split(path.sep).join('/');
 const missing = (e: unknown) => (e as NodeJS.ErrnoException).code === 'ENOENT';
 const readText = (file: string): string | undefined => { try { return fs.readFileSync(file, 'utf8'); } catch (e) { if (missing(e)) return undefined; throw e; } };
 
@@ -40,7 +40,7 @@ export class ProjectFolder {
   list(dir: string): string[] {
     const base = this.resolve(dir);
     if (!base || !fs.existsSync(base)) return [];
-    return fs.readdirSync(base, { recursive: true, withFileTypes: true }).filter(e => e.isFile() && !e.name.startsWith('.')).map(e => `${dir}/${posix(path.relative(base, path.join(e.parentPath, e.name)))}`);
+    return walkFiles(base).filter(f => !path.posix.basename(f).startsWith('.')).map(f => `${dir}/${f}`);
   }
 
   private scan(): Files {

@@ -27,6 +27,11 @@ when you open them.
 - Saving, checking for problems and keeping a copy only look at the maps that changed, so big projects no longer pause.
 - The map isn't drawn again when the pointer moves, and painting only draws the tiles that changed.
 - Previews no longer use more memory each time you visit a screen, and very long strokes stay fast.
+- Map pictures in *Overview* and cinematics are drawn at the size they're shown, so they use much less memory and huge maps aren't
+  left blank.
+- Images and sounds that haven't been used for a while are released, and all of them are when you close the project.
+- Opening the problems, saving or searching no longer redraws the whole window.
+- Packages installed inside a plugin's folder (`node_modules`) no longer slow the editor down.
 
 **Other changes**
 

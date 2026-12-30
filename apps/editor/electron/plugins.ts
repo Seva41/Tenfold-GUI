@@ -6,6 +6,7 @@ import { build, type BuildFailure, type Plugin } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ProjectFolder } from './project-fs';
+import { walkFiles } from './walk-files';
 
 /** El idioma de los mensajes: lo pone el proceso principal. */
 export const words = { t: (es: string, _en: string): string => es };
@@ -25,7 +26,7 @@ function at(folder: ProjectFolder, id: string, file: string): string {
 export function pluginFiles(folder: ProjectFolder, id: string): Record<string, string> {
   const base = `${rootOf(id)}/`, out: Record<string, string> = {};
   for (const rel of folder.list(rootOf(id))) {
-    const file = TEXT.test(rel) && !rel.includes('/node_modules/') ? folder.resolve(rel) : null;
+    const file = TEXT.test(rel) ? folder.resolve(rel) : null;
     if (file && fs.statSync(file).size <= MAX) out[rel.slice(base.length)] = fs.readFileSync(file, 'utf8');
   }
   return out;
@@ -45,9 +46,9 @@ export function importPlugin(folder: ProjectFolder, from: string): string {
   const json = path.join(from, 'plugin.json');
   if (!fs.existsSync(json)) throw new Error(words.t('Esa carpeta no tiene un plugin.json', 'That folder has no plugin.json'));
   const id = path.basename(from).toLowerCase(), files: Record<string, string> = {};
-  for (const e of fs.readdirSync(from, { recursive: true, withFileTypes: true })) {
-    const file = path.join(e.parentPath, e.name), rel = path.relative(from, file).split(path.sep).join('/');
-    if (e.isFile() && TEXT.test(e.name) && !/(^|\/)(node_modules|\.[^/]*)\//.test(rel) && fs.statSync(file).size <= MAX) files[rel] = fs.readFileSync(file, 'utf8');
+  for (const rel of walkFiles(from)) {
+    const file = path.join(from, rel);
+    if (TEXT.test(rel) && !/(^|\/)\.[^/]*\//.test(rel) && fs.statSync(file).size <= MAX) files[rel] = fs.readFileSync(file, 'utf8');
   }
   createPlugin(folder, id, files);
   return id;
