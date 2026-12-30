@@ -16,20 +16,24 @@ export class Boundary extends Component<{ children: ReactNode; whole?: boolean }
   override state = { error: null as Error | null };
   static getDerivedStateFromError(e: unknown) { return { error: e instanceof Error ? e : new Error(String(e)) }; }
   override render() {
-    const { error } = this.state, { whole, children } = this.props, { lang, past } = useStore.getState(), again = () => { this.setState({ error: null }); };
-    if (!error) return children;
-    return (
-      <div className="broken" role="alert">
-        <h1>{T.title[lang]}</h1>
-        <p>{T[whole ? 'whole' : 'part'][lang]}</p>
-        <p className="help">{error.message}</p>
-        <div className="actions">
-          {whole ? <button type="button" className="primary" onClick={() => { void keepCopy().finally(() => { location.reload(); }); }}>{T.reload[lang]}</button> : <>
-            {past.length > 0 && <button type="button" onClick={() => { undo(); again(); }}>{S.undo[lang]}</button>}
-            <button type="button" className="primary" onClick={again}>{T.retry[lang]}</button>
-          </>}
-        </div>
-      </div>
-    );
+    const { error } = this.state, { whole, children } = this.props;
+    return error ? <Broken error={error} whole={whole} again={() => { this.setState({ error: null }); }} /> : children;
   }
+}
+
+function Broken({ error, whole, again }: { error: Error; whole?: boolean; again: () => void }) {
+  const lang = useStore(s => s.lang), undoable = useStore(s => s.past.length > 0);
+  return (
+    <div className="broken" role="alert">
+      <h1>{T.title[lang]}</h1>
+      <p>{T[whole ? 'whole' : 'part'][lang]}</p>
+      <p className="help">{error.message}</p>
+      <div className="actions">
+        {whole ? <button type="button" className="primary" onClick={() => { void keepCopy().finally(() => { location.reload(); }); }}>{T.reload[lang]}</button> : <>
+          {undoable && <button type="button" onClick={() => { undo(); again(); }}>{S.undo[lang]}</button>}
+          <button type="button" className="primary" onClick={again}>{T.retry[lang]}</button>
+        </>}
+      </div>
+    </div>
+  );
 }

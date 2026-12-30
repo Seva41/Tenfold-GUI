@@ -1,7 +1,7 @@
 // La ventana: barra de arriba, secciones a la izquierda, la hoja de trabajo y los problemas abajo.
 import { l, type DocName, type L, type Problem } from '@tenfold-studio/core';
 import { ChevronDown, ChevronUp, Package, Play, Redo2, Save, Search, Undo2 } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { api } from './lib/api';
 import { S, SECTIONS } from './lib/strings';
 import { closeProject, connect, discardRecovery, go, isDirty, openProject, play, recover, redo, reload, save, undo, useStore, type SectionId } from './lib/store';
@@ -69,38 +69,79 @@ function ProjectMenu() {
   );
 }
 
+// Cada parte de la ventana se suscribe solo a lo que muestra: abrir los problemas o guardar no redibuja la pantalla de trabajo.
+
+function Tools() {
+  const t = useT(), dirty = useStore(isDirty), undoes = useStore(s => s.past.at(-1)?.label), redoes = useStore(s => s.future[0]?.label);
+  return (
+    <div className="tools">
+      <button type="button" className="icon" title={undoes ? `${t(S.undo)}: ${t(undoes)}` : t(S.undo)} aria-label={t(S.undo)} disabled={!undoes} onClick={undo}><Undo2 size={16} strokeWidth={1.6} /></button>
+      <button type="button" className="icon" title={redoes ? `${t(S.redo)}: ${t(redoes)}` : t(S.redo)} aria-label={t(S.redo)} disabled={!redoes} onClick={redo}><Redo2 size={16} strokeWidth={1.6} /></button>
+      <button type="button" disabled={!dirty} title={`${CMD}S`} onClick={() => { void save(); }}><Save size={16} strokeWidth={1.6} />{t(S.save)}</button>
+      <button type="button" className="to-export" title={`${t(S.export)} (${CMD}E)`} aria-label={t(S.export)} onClick={() => { useStore.setState({ exporting: true }); }}><Package size={16} strokeWidth={1.6} /><span>{t(S.export)}</span></button>
+      <button type="button" className="primary" title={MAC ? '⌘P' : 'F5'} onClick={() => { void play(); }}><Play size={14} fill="currentColor" />{t(S.play)}</button>
+    </div>
+  );
+}
+
+function Nav({ full }: { full: boolean }) {
+  const t = useT(), section = useStore(s => s.section);
+  return <nav aria-label={t(T.sections)}>{(Object.keys(SECTIONS) as SectionId[]).map(id => <button key={id} type="button" aria-current={section === id ? 'page' : undefined} title={full ? t(SECTIONS[id].name) : undefined} aria-label={t(SECTIONS[id].name)} onClick={() => { go(id); }}><Icon name={SECTIONS[id].icon} /><span>{t(SECTIONS[id].name)}</span></button>)}</nav>;
+}
+
+function Banners() {
+  const t = useT(), lang = useStore(s => s.lang), recovery = useStore(s => s.recovery), outside = useStore(s => s.outside), day = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <>
+      {recovery && <Banner actions={<><button type="button" onClick={() => { void recover(); }}>{t(T.recover)}</button><button type="button" className="quiet" onClick={() => { void discardRecovery(); }}>{t(T.discard)}</button></>}>{t(T.recovery(day.format(recovery.at)))}</Banner>}
+      {outside.length > 0 && <Banner actions={<><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="quiet" onClick={() => { useStore.setState({ outside: [] }); }}>{t(T.mine)}</button></>}>{t(T.outside(outside.length))}</Banner>}
+    </>
+  );
+}
+
+function Footer() {
+  const t = useT(), lang = useStore(s => s.lang), open = useStore(s => s.problemsOpen), baking = useStore(s => s.baking), savedAt = useStore(s => s.savedAt), dirty = useStore(isDirty);
+  const errors = useStore(s => s.problems.filter(x => x.level === 'error').length + s.playErrors.length), warns = useStore(s => s.problems.filter(x => x.level === 'warn').length), hour = new Intl.DateTimeFormat(lang, { timeStyle: 'short' });
+  return (
+    <>
+      <footer>
+        <button type="button" className="quiet" aria-expanded={open} aria-controls="problems" onClick={() => { useStore.setState({ problemsOpen: !open }); }}>{open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}<span className="state" data-level={errors ? 'bad' : warns ? 'warn' : 'good'} />{t(T.problems(errors, warns))}</button>
+        <span className="muted">{baking ? t(S.baking) : dirty ? t(S.unsaved) : savedAt ? `${t(S.saved)} ${hour.format(savedAt)}` : ''}</span>
+      </footer>
+      {open && <Problems />}
+    </>
+  );
+}
+
+function Conflict() {
+  const t = useT(), conflict = useStore(s => s.conflict);
+  return conflict.length > 0 && <Dialog title={t(T.conflict)} onClose={() => { useStore.setState({ conflict: [] }); }}><p>{t(T.conflictText)}</p><ul className="files">{conflict.map(f => <li key={f}>{f}</li>)}</ul><div className="actions"><button type="button" onClick={() => { useStore.setState({ conflict: [] }); }}>{t(S.cancel)}</button><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="primary" onClick={() => { void save(true); }}>{t(T.over)}</button></div></Dialog>;
+}
+
+/** Las pantallas que usan toda la hoja. */
+const WIDE: Partial<Record<SectionId, () => ReactNode>> = { maps: Maps, actors: Characters, battle: BattleData, items: Items, interface: Interface, sound: Sound, cutaways: Cutaways, plugins: Plugins };
+
 function Studio() {
-  const t = useT(), s = useStore(), dirty = isDirty(s), errors = s.problems.filter(x => x.level === 'error').length + s.playErrors.length, warns = s.problems.filter(x => x.level === 'warn').length;
-  const hour = new Intl.DateTimeFormat(s.lang, { timeStyle: 'short' }), day = new Intl.DateTimeFormat(s.lang, { dateStyle: 'medium', timeStyle: 'short' });
+  const t = useT(), section = useStore(s => s.section), palette = useStore(s => s.palette), exporting = useStore(s => s.exporting), Wide = WIDE[section], full = !!Wide;
+  // Lo que muestra la hoja se guarda: abrir la paleta o la exportación tampoco la redibuja.
+  const sheet = useMemo(() => <Boundary>{section === 'project' ? <Overview /> : Wide ? <Wide /> : section === 'story' ? <Story /> : <Settings />}</Boundary>, [section, Wide]);
   // Sobre un mapa cada píxel cuenta: en ventanas angostas las secciones quedan como íconos.
-  const wide: Partial<Record<SectionId, () => ReactNode>> = { maps: Maps, actors: Characters, battle: BattleData, items: Items, interface: Interface, sound: Sound, cutaways: Cutaways, plugins: Plugins }, Wide = wide[s.section], full = !!Wide;
   return (
     <div className="studio" data-full={full || undefined}>
       <header className="bar">
         <div className="brand"><Mark size={22} /><ProjectMenu /></div>
         <button type="button" className="search" onClick={() => { useStore.setState({ palette: true }); }}><Search size={14} />{t(S.search)}<kbd>{CMD}K</kbd></button>
-        <div className="tools">
-          <button type="button" className="icon" title={s.past.length ? `${t(S.undo)}: ${t(s.past.at(-1)!.label)}` : t(S.undo)} aria-label={t(S.undo)} disabled={!s.past.length} onClick={undo}><Undo2 size={16} strokeWidth={1.6} /></button>
-          <button type="button" className="icon" title={s.future.length ? `${t(S.redo)}: ${t(s.future[0].label)}` : t(S.redo)} aria-label={t(S.redo)} disabled={!s.future.length} onClick={redo}><Redo2 size={16} strokeWidth={1.6} /></button>
-          <button type="button" disabled={!dirty} title={`${CMD}S`} onClick={() => { void save(); }}><Save size={16} strokeWidth={1.6} />{t(S.save)}</button>
-          <button type="button" className="to-export" title={`${t(S.export)} (${CMD}E)`} aria-label={t(S.export)} onClick={() => { useStore.setState({ exporting: true }); }}><Package size={16} strokeWidth={1.6} /><span>{t(S.export)}</span></button>
-          <button type="button" className="primary" title={MAC ? '⌘P' : 'F5'} onClick={() => { void play(); }}><Play size={14} fill="currentColor" />{t(S.play)}</button>
-        </div>
+        <Tools />
       </header>
-      <nav aria-label={t(T.sections)}>{(Object.keys(SECTIONS) as SectionId[]).map(id => <button key={id} type="button" aria-current={s.section === id ? 'page' : undefined} title={full ? t(SECTIONS[id].name) : undefined} aria-label={t(SECTIONS[id].name)} onClick={() => { go(id); }}><Icon name={SECTIONS[id].icon} /><span>{t(SECTIONS[id].name)}</span></button>)}</nav>
+      <Nav full={full} />
       <div className="sheet">
-        {s.recovery && <Banner actions={<><button type="button" onClick={() => { void recover(); }}>{t(T.recover)}</button><button type="button" className="quiet" onClick={() => { void discardRecovery(); }}>{t(T.discard)}</button></>}>{t(T.recovery(day.format(s.recovery.at)))}</Banner>}
-        {s.outside.length > 0 && <Banner actions={<><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="quiet" onClick={() => { useStore.setState({ outside: [] }); }}>{t(T.mine)}</button></>}>{t(T.outside(s.outside.length))}</Banner>}
-        <main key={s.section} data-full={full || undefined}><Boundary>{s.section === 'project' ? <Overview /> : Wide ? <Wide /> : s.section === 'story' ? <Story /> : <Settings />}</Boundary></main>
-        <footer>
-          <button type="button" className="quiet" aria-expanded={s.problemsOpen} aria-controls="problems" onClick={() => { useStore.setState({ problemsOpen: !s.problemsOpen }); }}>{s.problemsOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}<span className="state" data-level={errors ? 'bad' : warns ? 'warn' : 'good'} />{t(T.problems(errors, warns))}</button>
-          <span className="muted">{s.baking ? t(S.baking) : dirty ? t(S.unsaved) : s.savedAt ? `${t(S.saved)} ${hour.format(s.savedAt)}` : ''}</span>
-        </footer>
-        {s.problemsOpen && <Problems />}
+        <Banners />
+        <main key={section} data-full={full || undefined}>{sheet}</main>
+        <Footer />
       </div>
-      {s.palette && <Palette />}
-      {s.exporting && <ExportGame />}
-      {s.conflict.length > 0 && <Dialog title={t(T.conflict)} onClose={() => { useStore.setState({ conflict: [] }); }}><p>{t(T.conflictText)}</p><ul className="files">{s.conflict.map(f => <li key={f}>{f}</li>)}</ul><div className="actions"><button type="button" onClick={() => { useStore.setState({ conflict: [] }); }}>{t(S.cancel)}</button><button type="button" onClick={() => { void reload(); }}>{t(T.theirs)}</button><button type="button" className="primary" onClick={() => { void save(true); }}>{t(T.over)}</button></div></Dialog>}
+      {palette && <Palette />}
+      {exporting && <ExportGame />}
+      <Conflict />
     </div>
   );
 }

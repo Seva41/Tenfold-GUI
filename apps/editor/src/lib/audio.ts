@@ -2,6 +2,7 @@
 import { OPUS_RATE } from '@tenfold-studio/core';
 import { create } from 'zustand';
 import { assetUrl } from './draw';
+import { Shelf } from './shelf';
 import type { SongMade } from './song.worker';
 
 /** Qué está sonando (el id que le puso quien lo pidió). */
@@ -34,18 +35,12 @@ export function soundAt(): number {
   return loop && s > loop[1] ? loop[0] + (s - loop[0]) % (loop[1] - loop[0]) : s;
 }
 
-const files = new Map<string, Promise<AudioBuffer | null>>();
+/** Una canción de tres minutos ya decodificada pesa cerca de 70 MB: solo se guardan las últimas. El que suena no depende de esto. */
+const files = new Shelf<AudioBuffer>({ load: async url => { const r = await fetch(url); return r.ok ? context().decodeAudioData(await r.arrayBuffer()) : null; }, weigh: b => b.length * b.numberOfChannels * 4, max: 160e6, idle: 0 });
+/** Suelta los sonidos de un proyecto que se cerró. */
+export function forgetSounds() { stopSound(); files.clear(); }
 /** Un archivo de audio del proyecto, ya decodificado. `null`: falta o no se entiende. */
-export function loadSound(path: string, at: number): Promise<AudioBuffer | null> {
-  const url = assetUrl(path, at);
-  let p = files.get(url);
-  if (!p) {
-    if (files.size > 24) files.clear();
-    p = fetch(url).then(async r => (r.ok ? context().decodeAudioData(await r.arrayBuffer()) : null)).catch(() => null);
-    files.set(url, p);
-  }
-  return p;
-}
+export const loadSound = (path: string, at: number): Promise<AudioBuffer | null> => files.get(assetUrl(path, at), at);
 export async function playFile(path: string, at: number, o: PlayOptions) {
   stopSound();
   const mine = turn;

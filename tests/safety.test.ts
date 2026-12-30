@@ -6,8 +6,12 @@ import { freeze, produce } from 'immer';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { aliasPattern, changes, foeLabel, gamePage, laterVersion, ownFile, parse, renameId, resizeMap, serialize, shiftExpr, songHash, SONG_TEMPLATES, stringify, usedAssets, validate, type CutawayEntry, type Files, type Project } from '@tenfold-studio/core';
 import { importTiledFiles } from '../apps/editor/electron/imports';
+import { importPlugin, pluginFiles } from '../apps/editor/electron/plugins';
 import { ProjectFolder, writeAtomic } from '../apps/editor/electron/project-fs';
 import { Recovery } from '../apps/editor/electron/recovery';
+import { skipped } from '../apps/editor/electron/walk-files';
+import { cellSize } from '../apps/editor/src/lib/draw';
+import { Shelf } from '../apps/editor/src/lib/shelf';
 import { readFiles, TEMPLATE, village } from './util';
 
 const files = readFiles(TEMPLATE);
@@ -141,6 +145,38 @@ describe('mapas de otros', () => {
     expect(asked.length).toBe(2);
     if (process.platform !== 'win32') { fs.symlinkSync(path.join(tmp, 'privado.png'), path.join(home, 'enlace.png')); expect(() => bring('enlace.png', false)).toThrow(/outside its folder/); }
     expect(bring('../privado.png', true)[0].sets[0].entry.image).toBe('tiles/privado.png');
+  });
+});
+
+describe('memoria y disco', () => {
+  it('lo leído se guarda hasta un tope, sin soltar lo que se está usando ni guardar versiones viejas', async () => {
+    let now = 0; const asked: string[] = [], s = new Shelf<number>({ load: url => { asked.push(url); return url === 'roto' ? Promise.reject(new Error('x')) : Promise.resolve(10); }, weigh: n => n, max: 30, idle: 100, clock: () => now });
+    for (const u of ['a', 'b', 'c']) await s.get(u, 1);
+    expect(await s.get('a', 1)).toBe(10); expect(asked).toEqual(['a', 'b', 'c']);
+    // Se pasa del tope, pero todo se acaba de usar.
+    await s.get('d', 1); expect([s.size, s.weight]).toEqual([4, 40]);
+    now = 200; expect(s.peek('b')).toBe(10);
+    await s.get('e', 1); expect(['a', 'b', 'c', 'd', 'e'].map(u => s.peek(u))).toEqual([undefined, 10, undefined, 10, 10]);
+    expect(await s.get('roto', 1)).toBeNull(); expect(s.peek('roto')).toBeNull();
+    // Otra versión de `assets/`: las anteriores salen, también una que llega tarde.
+    const late = s.get('tarde', 1), fresh = s.get('a', 2); await Promise.all([late, fresh]);
+    expect([s.size, s.weight, s.peek('tarde')]).toEqual([1, 10, undefined]);
+    s.clear(); expect(s.size).toBe(0);
+  });
+  it('el dibujo de un mapa cabe siempre en un lienzo', () => {
+    expect([cellSize(24, 16, 16), cellSize(100, 100, 48), cellSize(100, 100, 16, 768)]).toEqual([16, 40, 8]);
+    for (const [w, h] of [[2000, 2000], [4_000_000, 1], [1, 60_000], [1, 1], [500, 500]]) for (const tile of [8, 16, 48]) { const n = cellSize(w, h, tile), W = Math.ceil(w * n), H = Math.ceil(h * n); expect(n).toBeGreaterThan(0); expect(n).toBeLessThanOrEqual(tile); expect(W * H).toBeLessThanOrEqual(4096 * 4096 + W + H); expect(Math.max(W, H)).toBeLessThanOrEqual(16_384); }
+  });
+  it('las dependencias instaladas de un plugin no se recorren ni se importan', () => {
+    const root = path.join(tmp, 'juego'), put = (rel: string) => { const f = path.join(tmp, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, '{}'); };
+    for (const f of ['plugin.json', 'main.ts', 'lib/a.ts', 'node_modules/x/plugin.json', 'node_modules/x/index.js', 'lib/node_modules/y/b.js', '.git/config.json']) { put(`juego/plugins/uno/${f}`); put(`Dos/${f}`); }
+    const f = new ProjectFolder(root), read: string[] = [], real = fs.readdirSync;
+    fs.readdirSync = ((d: string, o: object) => { read.push(d); return real(d, o as never); }) as never;
+    try { expect(Object.keys(pluginFiles(f, 'uno')).sort()).toEqual(['lib/a.ts', 'main.ts', 'plugin.json']); f.changedOutside(); } finally { fs.readdirSync = real; }
+    expect(read.length).toBeGreaterThan(0); expect(read.filter(d => skipped(path.relative(root, d)))).toEqual([]);
+    expect(importPlugin(f, path.join(tmp, 'Dos'))).toBe('dos');
+    expect(Object.keys(pluginFiles(f, 'dos')).sort()).toEqual(['lib/a.ts', 'main.ts', 'plugin.json']);
+    expect(['plugins/uno/node_modules/x', 'plugins\\uno\\node_modules', 'plugins/uno/main.ts', 'node_modules2/a'].map(skipped)).toEqual([true, true, false, false]);
   });
 });
 

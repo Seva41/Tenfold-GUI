@@ -5,6 +5,8 @@ import { applyPatches, enablePatches, freeze, produce, produceWithPatches, setAu
 import { create } from 'zustand';
 import type { Opened, Recent, Template } from '../../electron/api';
 import { api } from './api';
+import { forgetSounds } from './audio';
+import { forgetImages } from './draw';
 import { songFile, staleSongs } from './songs';
 import { S } from './strings';
 
@@ -246,6 +248,7 @@ function check(project: Project, assets: ReadonlySet<string>): Problem[] {
   try { return validate(project, assets); } catch (e) { console.error(e); const why = e instanceof Error ? e.message : String(e); return [{ level: 'error', code: 'check', text: S.uncheckable(why), path: ['manifest'] }]; }
 }
 useStore.subscribe((s, before) => {
+  if (before.project && (!s.project || s.dir !== before.dir)) { forgetImages(); forgetSounds(); }
   if (s.project !== before.project || s.assets !== before.assets) {
     clearTimeout(checking);
     checking = setTimeout(() => { const { project, assets } = get(); set({ problems: project ? check(project, assets) : [] }); }, before.project ? 250 : 0);
