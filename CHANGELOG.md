@@ -3,6 +3,40 @@
 While Tenfold Studio is at 0.x, minor versions may change how something works. Projects made with an older version are updated
 when you open them.
 
+## Unreleased
+
+**Your work**
+
+- A copy of unsaved work is kept until you decide what to do with it. Opening the project, saving or a change made outside no
+  longer replaces it, and if there's more than one, they're offered one at a time.
+- Rendering a song never overwrites imported music, or the file of a song that was renamed.
+- If a screen fails, the rest of the editor stays open. If the whole window fails, it reloads and offers your unsaved work.
+- A project with a damaged file isn't opened. The message says which file and which part of it is wrong.
+- Changing the size of a map also moves its cinematics when tiles are added on the left or at the top.
+- On macOS, Cmd+Q quits the app after asking about unsaved changes.
+
+**Safety**
+
+- A game can't open web pages, download files or read the clipboard.
+- When a Tiled map uses files from another folder, the editor asks before copying them. It never loads them from the network.
+- The *Try in browser* server only answers to its own address.
+- Electron 45.8.3.
+
+**Speed**
+
+- Saving, checking for problems and keeping a copy only look at the maps that changed, so big projects no longer pause.
+- The map isn't drawn again when the pointer moves, and painting only draws the tiles that changed.
+- Previews no longer use more memory each time you visit a screen, and very long strokes stay fast.
+
+**Other changes**
+
+- Exports only include the images and sounds the game uses. With plugins on, they include everything in `assets/`.
+- *Check for updates* in the menu and in *Settings*. The editor never checks by itself.
+- *Play* says when it's waiting for a song.
+- The player can't walk around while the opening text is on screen.
+- More than eight enemies of the same kind get a letter each.
+- An invalid pattern in the sound aliases shows up as a problem, and no longer stops the game.
+
 ## 0.1.0
 
 The first version. It supports all of Tenfold Engine 0.16.0.

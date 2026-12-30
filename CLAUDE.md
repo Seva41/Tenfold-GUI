@@ -20,6 +20,11 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
 - Todo cambio al proyecto en la interfaz pasa por `change` (o `put`) de `lib/store.ts` y `lib/values.ts`: deshacer, revisión y
   recuperación dependen de eso.
   Una clave de trazo que empieza con `!` junta todo lo que se pinta de una vez en un solo paso de deshacer.
+- Guardar, revisar y la copia de recuperación recuerdan lo de cada mapa mientras no cambie (`WeakMap` en `core/files.ts` y
+  `core/validate.ts`), y solo si está congelado: un proyecto que entra al estado se congela entero. El lienzo del mapa hace lo mismo
+  con sus capas (`lib/mapcache.ts`): lo que cambie cómo se ve un mapa va en su firma.
+- `core/shape.ts` revisa al abrir que cada archivo tenga la forma que el editor da por hecha; `electron/recovery.ts` guarda una copia
+  por apertura y no toca las que esperan respuesta.
 - Mapas: lo que cambia un mapa está en `core/mapedit.ts` y los eventos y plantillas en `core/eventedit.ts`, sin interfaz y con
   pruebas. Una casilla hereda paso, región y maleza del tile de más arriba que diga algo; lo marcado a mano se respeta.
 - En qué se está trabajando (mapa, modo, herramienta, evento abierto) vive en `lib/work.ts` y no se deshace. `reveal(ruta)` lleva

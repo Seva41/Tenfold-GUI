@@ -27,7 +27,7 @@ check that one before a release.
 
 ## GitHub Actions
 
-Every push runs the type check, the unit tests and the player's check on Linux. Windows and macOS runners use more minutes, so the
+Every push runs the type check, the unit tests, the player's check and the editor's check on Linux. Windows and macOS runners use more minutes, so the
 apps are only built and tested when you push a tag or start the workflow by hand (Actions, CI, *Run workflow*).
 
 To make a release:
