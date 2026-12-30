@@ -1,6 +1,6 @@
 // Usa el editor de verdad (Electron con Playwright): crea un proyecto, lo cambia, deshace, guarda, lo juega, nota los
 // cambios de afuera, recupera lo que quedó sin guardar y revisa que el juego esté aislado. Antes: `npm run build`.
-// Uso: [SIZE=1024x720] [CPU=6] npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|finishing|looking]
+// Uso: [SIZE=1024x720] [CPU=6] npx tsx tools/check-editor.ts [carpeta de capturas] [working|making|data|finishing|looking|surviving]
 import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -564,5 +564,55 @@ async function finishing() {
   await kill(app);
 }
 
-try { await Promise.all(Object.entries({ working, making, data, finishing, looking }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { await Promise.all(procs.map(endTree)); removeTemp(tmp); }
+/** Lo que sale mal: se corta la luz dos veces, falla una pantalla, el proyecto viene dañado o un juego ajeno prueba suerte. */
+async function surviving() {
+  const nav = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first().click(), named = (p: Page) => p.locator('[data-field="name"] input').first();
+  const copies = () => { const d = path.join(tmp, 'survive-data/recovery'); return fs.existsSync(d) ? fs.readdirSync(d).map(f => fs.readFileSync(path.join(d, f), 'utf8')) : []; };
+  const has = async (p: Page, text: string) => { for (let i = 0; i < 100 * SLOW && !copies().some(c => c.includes(text)); i++) await p.waitForTimeout(100); return copies().some(c => c.includes(text)); };
+  let { app, page, errors, pick } = await launch('survive');
+  await create(page, 'Aguanta');
+  const dir = path.join(pick, fs.readdirSync(pick)[0]), manifest = () => JSON.parse(fs.readFileSync(path.join(dir, 'tenfold.json'), 'utf8')) as Record<string, unknown>;
+  await nav(page, 'Ajustes'); await named(page).fill('Primera caída');
+  check(await has(page, 'Primera caída'), 'unsaved work is copied');
+  await kill(app);
+
+  // Se sigue trabajando sin decidir qué hacer con esa copia, cambia algo por fuera y se cae otra vez.
+  const open = async () => { ({ app, page, errors } = await launch('survive')); await page.locator('.recent').first().click(); await page.waitForSelector('.banner'); };
+  await open(); await nav(page, 'Ajustes'); await named(page).fill('Segunda caída');
+  check(await has(page, 'Segunda caída') && copies().some(c => c.includes('Primera caída')), 'new work doesn’t replace the copy still waiting for an answer');
+  await kill(app);
+  await open(); await page.locator('.banner button').last().click();
+  await page.waitForFunction(() => !!document.querySelector('.banner')); await page.locator('.banner button').first().click();
+  check(await page.locator('.scope').textContent() === 'Primera caída', `after turning down one copy, the one before it is offered (${await page.locator('.scope').textContent()})`);
+  await page.locator('.tools button').nth(2).click(); await page.waitForFunction(() => /Guardado/.test(document.querySelector('footer')!.textContent!));
+  check(manifest().name === 'Primera caída', 'the restored work can be saved');
+
+  // Una pantalla que falla no se lleva el resto.
+  const seen = errors.length;
+  await page.evaluate(() => { const p = CanvasRenderingContext2D.prototype; (window as any).keep = p.clearRect; p.clearRect = () => { throw new Error('de prueba'); }; });
+  await nav(page, 'Mapas'); await page.waitForSelector('.broken'); await shot(page, 'broken');
+  check(await page.locator('.tools button').count() > 2, 'when a screen fails, the rest of the editor stays');
+  await page.evaluate(() => { CanvasRenderingContext2D.prototype.clearRect = (window as any).keep; }); await page.locator('.broken button.primary').click(); await page.waitForSelector('.map-canvas');
+  errors.splice(seen);
+
+  // El juego no abre páginas ni lee el portapapeles.
+  await app.evaluate(({ shell }) => { (globalThis as any).opened = []; shell.openExternal = (u: string) => { (globalThis as any).opened.push(u); return Promise.resolve(); }; });
+  const [game] = await Promise.all([app.waitForEvent('window'), page.locator('.tools button.primary').click()]);
+  await reaches(game, 'la primera pantalla', 't?.ui()?.kit');
+  const got = await game.evaluate(async () => { window.open('https://example.invalid/'); return navigator.permissions.query({ name: 'clipboard-read' as PermissionName }).then(r => r.state); }); await sleep(300);
+  check(got === 'denied' && await app.evaluate(() => (globalThis as any).opened.length === 0), `the game can’t open pages or read the clipboard (${got})`);
+  await game.close();
+  check(!errors.length, `no errors in the editor ${errors.join(' | ')}`);
+  await kill(app);
+
+  // Un archivo dañado: se dice cuál es y no se toca.
+  const file = path.join(dir, 'maps', fs.readdirSync(path.join(dir, 'maps')).find(f => /^map\d+\.json$/.test(f))!), bad = JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')) as object, layers: undefined });
+  fs.writeFileSync(file, bad);
+  ({ app, page, errors } = await launch('survive')); await page.locator('.recent').first().click();
+  await page.waitForFunction(f => document.body.innerText.includes(f), `maps/${path.basename(file)}`); await shot(page, 'damaged');
+  check(await page.locator('.studio').count() === 0 && fs.readFileSync(file, 'utf8') === bad, 'a damaged project isn’t opened or changed, and the message names the file');
+  await kill(app);
+}
+
+try { await Promise.all(Object.entries({ working, making, data, finishing, looking, surviving }).filter(([k]) => !process.argv[3] || process.argv[3] === k).map(([, run]) => run())); } catch (e) { console.error(e); failures.push('error'); } finally { await Promise.all(procs.map(endTree)); removeTemp(tmp); }
 process.exit(failures.length ? 1 : 0);
