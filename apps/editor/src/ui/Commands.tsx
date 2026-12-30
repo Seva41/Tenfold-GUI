@@ -14,8 +14,8 @@ import { Picker, type Choice } from './Picker';
 
 type Bag = Record<string, unknown>;
 const T = {
-  add: l('Agregar un comando', 'Add a command'), addShort: l('Agregar', 'Add'), empty: l('No hace nada todavía', 'Does nothing yet'), conds: l('Agregar una condición', 'Add a condition'), always: l('Siempre', 'Always'), edit: l('Cambiar los comandos', 'Edit the commands'), cond: l('Tipo de condición', 'Type of condition'),
-  steps: l('Agregar un paso', 'Add a step'), draw: l('Dibujar en el mapa', 'Draw on the map'), drawing: l('Dibujando…', 'Drawing…'), noSteps: l('Sin pasos: usa las flechas o dibújala en el mapa.', 'No steps: use the arrows or draw it on the map.'), clear: l('Vaciar', 'Clear'), option: l('Opción', 'Option'), addOption: l('Agregar una opción', 'Add a choice'), when: (s: string): L => l(`Si elige «${s}»`, `If they pick “${s}”`),
+  add: l('Agregar un comando', 'Add a command'), addShort: l('Agregar', 'Add'), empty: l('Sin comandos', 'No commands'), conds: l('Agregar una condición', 'Add a condition'), always: l('Siempre', 'Always'), edit: l('Cambiar los comandos', 'Edit the commands'), cond: l('Tipo de condición', 'Type of condition'),
+  steps: l('Agregar un paso', 'Add a step'), draw: l('Dibujar en el mapa', 'Draw on the map'), drawing: l('Dibujando…', 'Drawing…'), noSteps: l('Sin pasos. Usa las flechas o dibuja la ruta en el mapa.', 'No steps. Use the arrows or draw the route on the map.'), clear: l('Vaciar', 'Clear'), option: l('Opción', 'Option'), addOption: l('Agregar una opción', 'Add an option'), when: (s: string): L => l(`Si elige «${s}»`, `If “${s}” is chosen`),
   player: l('El jugador', 'The player'), self: l('Este evento', 'This event'), other: (n: string | number): L => l(`Evento ${n}`, `Event ${n}`),
 } satisfies Record<string, L | ((s: never) => L)>;
 

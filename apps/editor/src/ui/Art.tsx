@@ -10,9 +10,9 @@ import { at, choicesOf, put } from '../lib/values';
 import { Dialog, Sprite, useProject, useT } from './bits';
 
 const T = {
-  title: l('Elegir un dibujo', 'Choose art'), none: l('Sin dibujo', 'No art'), pick: l('Elegir…', 'Choose…'), image: l('Imagen', 'Image'), bring: l('Traer una imagen…', 'Import an image…'), whole: l('Usar la imagen entera', 'Use the whole image'),
-  grid: l('Cuadrícula', 'Grid'), frames: l('Cuadros', 'Frames'), fps: l('Por segundo', 'Per second'), help: l('Arrastra sobre la hoja para elegir la parte que se usa. Con más de un cuadro, los siguientes van a la derecha.', 'Drag on the sheet to choose the part to use. With more than one frame, the next ones go to the right.'),
-  scale: l('Ampliación', 'Scale'), auto: l('Automática', 'Automatic'), remove: l('Quitar el dibujo', 'Remove the art'), noImages: l('El proyecto todavía no tiene imágenes.', 'The project has no images yet.'),
+  title: l('Elegir un dibujo', 'Choose artwork'), none: l('Sin dibujo', 'No artwork'), pick: l('Elegir…', 'Choose…'), image: l('Imagen', 'Image'), bring: l('Importar una imagen…', 'Import an image…'), whole: l('Usar la imagen entera', 'Use the whole image'),
+  grid: l('Cuadrícula', 'Grid'), frames: l('Cuadros', 'Frames'), fps: l('Por segundo', 'Per second'), help: l('Arrastra sobre la hoja para elegir un área. Si hay más de un cuadro, los siguientes se toman hacia la derecha.', 'Drag on the sheet to select an area. If there’s more than one frame, the next ones are taken to the right.'),
+  scale: l('Ampliación', 'Scale'), auto: l('Automática', 'Automatic'), remove: l('Quitar el dibujo', 'Remove the artwork'), noImages: l('El proyecto todavía no tiene imágenes.', 'The project has no images yet.'),
 };
 /** Carga una imagen y dice cuánto mide. */
 export function useImage(path: string | undefined): HTMLImageElement | null {

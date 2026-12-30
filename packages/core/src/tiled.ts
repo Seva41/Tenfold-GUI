@@ -85,7 +85,7 @@ function decode(raw: unknown, how: Bag, src: TiledSource): number[] {
   if (how.encoding !== 'base64') return text ? text.split(',').map(Number) : [];
   let bytes: Uint8Array = Uint8Array.from(atob(text.replace(/\s/g, '')), c => c.charCodeAt(0));
   if (how.compression === 'zlib' || how.compression === 'gzip') bytes = src.inflate(bytes, how.compression);
-  else if (how.compression) fail(`No se puede leer la compresión «${String(how.compression)}»: en Tiled, elige CSV en las propiedades del mapa`, `Can’t read “${String(how.compression)}” compression: in Tiled, choose CSV in the map properties`);
+  else if (how.compression) fail(`La compresión «${String(how.compression)}» no es compatible. En Tiled, elige CSV en las propiedades del mapa`, `“${String(how.compression)}” compression isn’t supported. In Tiled, choose CSV in the map properties`);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return Array.from({ length: Math.floor(bytes.length / 4) }, (_, i) => view.getUint32(i * 4, true));
 }
@@ -103,13 +103,13 @@ function tileProps(t: Bag): TileProps {
 
 const MAX_CELLS = 1_000_000;
 export function importTiled(raw: Bag, name: string, src: TiledSource, extra: { meta?: unknown; events?: unknown } = {}): ImportedMap {
-  if (raw.orientation !== 'orthogonal') fail('Solo se pueden traer mapas ortogonales', 'Only orthogonal maps can be imported');
+  if (raw.orientation !== 'orthogonal') fail('Solo se pueden importar mapas ortogonales', 'Only orthogonal maps can be imported');
   const tile = num(raw.tilewidth), notes: L[] = [];
   if (!tile || tile !== num(raw.tileheight)) fail('Las casillas del mapa tienen que ser cuadradas', 'The map’s tiles must be square');
 
   const sets = list(raw.tilesets).filter(isBag).map(t => {
     const source = typeof t.source === 'string' ? t.source : undefined, s = source ? src.tileset(source) : t;
-    if (typeof s.image !== 'string') return fail(`El tileset «${String(s.name ?? source)}» es una colección de imágenes: junta los tiles en una sola`, `The tileset “${String(s.name ?? source)}” is a collection of images: put the tiles in a single one`);
+    if (typeof s.image !== 'string') return fail(`El tileset «${String(s.name ?? source)}» es una colección de imágenes. Junta los tiles en una sola imagen`, `The tileset “${String(s.name ?? source)}” is a collection of images. Put the tiles in a single image`);
     const size = num(s.tilewidth), margin = num(s.margin), spacing = num(s.spacing), cut = sliceSheet(num(s.imagewidth), num(s.imageheight), size || 1, margin, spacing);
     if (!size || size !== num(s.tileheight)) fail(`Los tiles de «${String(s.name)}» tienen que ser cuadrados`, `The tiles of “${String(s.name)}” must be square`);
     const entry: TilesetEntry = { name: String(s.name ?? 'Tileset'), image: src.image(s.image, source), tile: size, columns: num(s.columns) || cut.columns, count: num(s.tilecount) || cut.count, ...(margin ? { margin } : {}), ...(spacing ? { spacing } : {}), props: {} };
@@ -121,7 +121,7 @@ export function importTiled(raw: Bag, name: string, src: TiledSource, extra: { m
     const visible = shown && y.visible !== false, o = opacity * num(y.opacity, 1), title = prefix + String(y.name ?? '');
     if (y.type === 'group') return flat(list(y.layers), `${title}/`, visible, o);
     if (y.type === 'tilelayer') return [{ ...y, name: title, visible, opacity: o }];
-    notes.push(y.type === 'objectgroup' ? l(`La capa de objetos «${title}» no se trajo: aquí los objetos son eventos`, `The object layer “${title}” was left out: here objects are events`) : l(`La capa de imagen «${title}» no se trajo`, `The image layer “${title}” was left out`));
+    notes.push(y.type === 'objectgroup' ? l(`La capa de objetos «${title}» no se importó. Puedes crear eventos en su lugar`, `The object layer “${title}” wasn’t imported. You can create events instead`) : l(`La capa de imagen «${title}» no se importó`, `The image layer “${title}” wasn’t imported`));
     return [];
   });
   const layers = flat(list(raw.layers)), chunks = layers.flatMap(y => list(y.chunks).filter(isBag));
@@ -149,7 +149,7 @@ export function importTiled(raw: Bag, name: string, src: TiledSource, extra: { m
   const meta = readMeta(extra.meta, width * height, notes), events: GameEvent[] = [], seen = new Set<number>();
   for (const e of list(extra.events)) {
     const v = readEvent(e);
-    if (!v || v.x >= width || v.y >= height) { notes.push(l('Un evento no se pudo leer y quedó afuera', 'One event couldn’t be read and was left out')); continue; }
+    if (!v || v.x >= width || v.y >= height) { notes.push(l('No se pudo leer un evento y no se importó', 'One event couldn’t be read and wasn’t imported')); continue; }
     if (!v.id || seen.has(v.id)) v.id = Math.max(0, ...seen) + 1;
     seen.add(v.id);
     events.push(v);
@@ -166,7 +166,7 @@ function readMeta(v: unknown, cells: number, notes: L[]): Partial<MetaDoc> {
   if (Array.isArray(v.encounters)) out.encounters = v.encounters.filter(isBag).filter(e => typeof e.troop === 'string').map(e => ({ troop: e.troop, weight: num(e.weight, 1), regions: list(e.regions).map(Number) }));
   for (const k of ['collision', 'counter', 'regions', 'brush']) {
     if (v[k] === undefined) continue;
-    if (list(v[k]).length === cells) out[k] = list(v[k]).map(Number); else notes.push(l(`«${k}» no tiene las medidas del mapa y quedó afuera`, `“${k}” doesn’t match the map’s size and was left out`));
+    if (list(v[k]).length === cells) out[k] = list(v[k]).map(Number); else notes.push(l(`«${k}» no coincide con el tamaño del mapa y no se importó`, `“${k}” doesn’t match the map’s size and wasn’t imported`));
   }
   if (isBag(v.ambient)) out.ambient = v.ambient;
   return out as Partial<MetaDoc>;

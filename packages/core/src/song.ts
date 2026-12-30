@@ -91,7 +91,7 @@ export const barOk = (bar: string): boolean => { const s = bar.trim().split(/\s+
 const mix = (pan: number, rev: number, dly: number, gain = 1) => ({ pan, rev, dly, gain });
 export const KITS: Readonly<Record<KitId, { label: L; help: L; kit: Kit }>> = {
   chip: {
-    label: l('8 bits', '8-bit'), help: l('Pulsos y triángulo, como una consola antigua.', 'Pulse and triangle waves, like an old console.'),
+    label: l('8 bits', '8-bit'), help: l('Ondas de pulso y triángulo, como las de una consola antigua.', 'Pulse and triangle waves, like those of an old console.'),
     kit: {
       voices: {
         lead: { wave: 'pulse', duty: 0.25, a: 0.002, d: 0.12, s: 0.6, r: 0.04, gain: 0.2, vib: { rate: 5.5, depth: 0.2, delay: 0.18 } }, lead2: { wave: 'pulse', duty: 0.125, a: 0.002, d: 0.1, s: 0.5, r: 0.04, gain: 0.1 },
@@ -103,7 +103,7 @@ export const KITS: Readonly<Record<KitId, { label: L; help: L; kit: Kit }>> = {
     },
   },
   soft: {
-    label: l('Suave', 'Soft'), help: l('Campanas, colchones cálidos y poca batería. Pueblos y descansos.', 'Bells, warm pads and light drums. Towns and rests.'),
+    label: l('Suave', 'Soft'), help: l('Campanas, pads cálidos y batería suave. Para pueblos y momentos tranquilos.', 'Bells, warm pads and light drums. For towns and quiet moments.'),
     kit: {
       voices: {
         lead: { wave: 'fm', ratio: 2, index: 1.4, idecay: 0.35, a: 0.004, d: 0.5, s: 0.35, r: 0.3, gain: 0.2 }, lead2: { wave: 'sine', a: 0.02, d: 0.2, s: 0.6, r: 0.2, gain: 0.08 }, alt: { wave: 'tri', a: 0.03, d: 0.2, s: 0.8, r: 0.18, gain: 0.2, vib: { rate: 5, depth: 0.15, delay: 0.25 } },
@@ -115,7 +115,7 @@ export const KITS: Readonly<Record<KitId, { label: L; help: L; kit: Kit }>> = {
     },
   },
   epic: {
-    label: l('Orquesta', 'Orchestral'), help: l('Cuerdas anchas, coro y timbales. Jefes y momentos grandes.', 'Wide strings, choir and timpani. Bosses and big moments.'),
+    label: l('Orquesta', 'Orchestral'), help: l('Cuerdas, coro y timbales. Para jefes y momentos importantes.', 'Strings, choir and timpani. For bosses and important moments.'),
     kit: {
       voices: {
         lead: { wave: 'supersaw', a: 0.02, d: 0.2, s: 0.8, r: 0.15, gain: 0.17, cutoff: 3200, fenv: 1800, fdecay: 0.2, detune: 12, vib: { rate: 5.5, depth: 0.18, delay: 0.2 } }, lead2: { wave: 'saw', a: 0.03, d: 0.2, s: 0.7, r: 0.15, gain: 0.07, cutoff: 2200 },
@@ -127,7 +127,7 @@ export const KITS: Readonly<Record<KitId, { label: L; help: L; kit: Kit }>> = {
     },
   },
   rock: {
-    label: l('Rock', 'Rock'), help: l('Bajo con cuerpo y batería al frente. Combates.', 'A full bass and drums up front. Battles.'),
+    label: l('Rock', 'Rock'), help: l('Bajo potente y batería marcada. Para combates.', 'Strong bass and prominent drums. For battles.'),
     kit: {
       voices: {
         lead: { wave: 'saw', a: 0.004, d: 0.1, s: 0.8, r: 0.08, gain: 0.17, cutoff: 4200, fenv: 2500, fdecay: 0.12, q: 1.2, vib: { rate: 6, depth: 0.25, delay: 0.16 } }, lead2: { wave: 'saw', a: 0.004, d: 0.1, s: 0.7, r: 0.08, gain: 0.08, cutoff: 3000 },
@@ -139,7 +139,7 @@ export const KITS: Readonly<Record<KitId, { label: L; help: L; kit: Kit }>> = {
     },
   },
   lofi: {
-    label: l('Lo-fi', 'Lo-fi'), help: l('Piano eléctrico apagado y cinta gastada. Noches e interiores.', 'Muffled electric piano and worn tape. Nights and interiors.'),
+    label: l('Lo-fi', 'Lo-fi'), help: l('Piano eléctrico suave con sonido de cinta gastada. Para noches e interiores.', 'Soft electric piano with a worn tape sound. For nights and interiors.'),
     kit: {
       voices: {
         lead: { wave: 'fm', ratio: 1, index: 1.1, idecay: 0.2, a: 0.004, d: 0.4, s: 0.35, r: 0.2, gain: 0.19, cutoff: 1900, vib: { rate: 4, depth: 0.1, delay: 0.05 } }, lead2: { wave: 'sine', a: 0.01, d: 0.2, s: 0.5, r: 0.15, gain: 0.07 }, alt: { wave: 'tri', a: 0.02, d: 0.2, s: 0.7, r: 0.15, gain: 0.18, cutoff: 1600 },
@@ -154,7 +154,7 @@ export const KITS: Readonly<Record<KitId, { label: L; help: L; kit: Kit }>> = {
 export const KIT_OPTIONS: readonly Option[] = Object.entries(KITS).map(([value, k]) => ({ value, label: k.label }));
 
 export const PARTS = {
-  lead: l('Melodía', 'Melody'), lead2: l('Segunda voz', 'Second voice'), alt: l('Melodía, otra voz', 'Melody, other voice'), bell: l('Campana', 'Bell'), bass: l('Bajo', 'Bass'), arp: l('Arpegio', 'Arpeggio'), pad: l('Colchón', 'Pad'),
+  lead: l('Melodía', 'Melody'), lead2: l('Segunda voz', 'Second voice'), alt: l('Melodía, otra voz', 'Melody, other voice'), bell: l('Campana', 'Bell'), bass: l('Bajo', 'Bass'), arp: l('Arpegio', 'Arpeggio'), pad: l('Pad', 'Pad'),
   choir: l('Coro', 'Choir'), stab: l('Golpes de acorde', 'Chord stabs'), drums: l('Batería', 'Drums'),
 } as const satisfies Record<Bus, L>;
 export const BUSES = Object.keys(PARTS) as Bus[];
@@ -186,9 +186,9 @@ export const SECTION_FIELDS = {
   bars: f.int(l('Compases', 'Bars'), 4, { min: 1, max: 32 }),
   bass: f.choice(l('Bajo', 'Bass'), BASS_STYLES), drums: f.choice(l('Batería', 'Drums'), DRUM_STYLES),
   chords: f.internal(['C']), lead: f.internal(), stabs: f.internal(),
-  arp: f.bool(l('Arpegio', 'Arpeggio'), false, { optional: true }), pad: f.bool(l('Colchón', 'Pad'), false, { optional: true }), choir: f.bool(l('Coro', 'Choir'), false, { optional: true }),
+  arp: f.bool(l('Arpegio', 'Arpeggio'), false, { optional: true }), pad: f.bool(l('Pad', 'Pad'), false, { optional: true }), choir: f.bool(l('Coro', 'Choir'), false, { optional: true }),
   lead2: f.choice(l('Segunda voz', 'Second voice'), [opt('third', 'Una tercera abajo', 'A third below'), opt('octave', 'Una octava abajo', 'An octave below')], { optional: true, placeholder: l('Ninguna', 'None') }),
-  transpose: f.int(l('Subir o bajar', 'Transpose'), 0, { optional: true, advanced: true, min: -12, max: 12, help: l('En semitonos. Subir 2 al final de un tema le da un cierre.', 'In semitones. Going up 2 near the end lifts the song.') }),
+  transpose: f.int(l('Transponer', 'Transpose'), 0, { optional: true, advanced: true, min: -12, max: 12, help: l('En semitonos. Por ejemplo, puedes subir 2 en la última sección para darle más energía.', 'In semitones. For example, you can go up 2 in the last section to give it more energy.') }),
   leadBus: f.choice(l('Voz de la melodía', 'Melody voice'), [opt('alt', 'La otra voz', 'The other voice')], { optional: true, advanced: true, placeholder: l('La principal', 'The main one') }),
   fill: f.bool(l('Redoble al final', 'Fill at the end'), true, { optional: true, advanced: true }),
 } as const satisfies FieldsOf<Section>;
@@ -206,7 +206,7 @@ export const VOICE_FIELDS = {
   ratio: f.num(l('Razón', 'Ratio'), 3.5, { optional: true, min: 0.25, max: 12, step: 0.25, when: has('fm') }), index: f.num(l('Brillo', 'Brightness'), 3, { optional: true, min: 0, max: 12, step: 0.1, when: has('fm') }), idecay: { ...sec('Caída del brillo', 'Brightness decay', 0.25, 2), when: has('fm') },
   cutoff: f.num(l('Filtro', 'Filter'), 2000, { optional: true, advanced: true, min: 40, max: 16000, step: 50 }), q: f.num(l('Resonancia', 'Resonance'), 0.8, { optional: true, advanced: true, min: 0.3, max: 12, step: 0.1 }),
   fenv: f.num(l('Barrido del filtro', 'Filter sweep'), 0, { optional: true, advanced: true, min: 0, max: 12000, step: 50 }), fdecay: { ...sec('Caída del barrido', 'Sweep decay', 0.1, 2), advanced: true },
-  vib: f.object(l('Vibrato', 'Vibrato'), { rate: f.num(l('Velocidad', 'Rate'), 5.5, { min: 0, max: 12, step: 0.5 }), depth: f.num(l('Cuánto', 'Depth'), 0.2, { min: 0, max: 2, step: 0.05 }), delay: f.num(l('Empieza a los', 'Starts after'), 0.2, { unit: 's', min: 0, max: 2, step: 0.05 }) }, { optional: true, advanced: true }),
+  vib: f.object(l('Vibrato', 'Vibrato'), { rate: f.num(l('Velocidad', 'Rate'), 5.5, { min: 0, max: 12, step: 0.5 }), depth: f.num(l('Profundidad', 'Depth'), 0.2, { min: 0, max: 2, step: 0.05 }), delay: f.num(l('Retraso', 'Delay'), 0.2, { unit: 's', min: 0, max: 2, step: 0.05 }) }, { optional: true, advanced: true }),
   sub: f.num(l('Octava abajo', 'Octave below'), 0, { optional: true, advanced: true, min: 0, max: 1, step: 0.05 }),
   slide: f.num(l('Caída del tono', 'Pitch drop'), 0, { optional: true, advanced: true, min: 0, max: 48, step: 1 }), slideTime: { ...sec('Duración de la caída', 'Drop time', 0.05, 1), advanced: true },
 } as const satisfies FieldsOf<Voice>;

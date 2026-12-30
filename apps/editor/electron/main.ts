@@ -86,7 +86,7 @@ async function pickFolder(title: string, button: string, at?: string): Promise<s
 
 async function pickFiles(title: string, name: string, extensions: string[], many: boolean): Promise<string[] | null> {
   if (TESTING && process.env.TENFOLD_PICK_FILES) return process.env.TENFOLD_PICK_FILES.split(path.delimiter).filter(f => extensions.includes(path.extname(f).slice(1).toLowerCase()));
-  const r = await dialog.showOpenDialog(win!, { title, buttonLabel: t('Traer', 'Import'), properties: ['openFile', ...(many ? ['multiSelections' as const] : [])], filters: [{ name, extensions }] });
+  const r = await dialog.showOpenDialog(win!, { title, buttonLabel: t('Importar', 'Import'), properties: ['openFile', ...(many ? ['multiSelections' as const] : [])], filters: [{ name, extensions }] });
   return r.canceled || !r.filePaths.length ? null : r.filePaths;
 }
 
@@ -130,7 +130,7 @@ const overlay = () => ({ color: GROUND(), symbolColor: nativeTheme.shouldUseDark
 
 async function askClose() {
   const r = await dialog.showMessageBox(win!, {
-    type: 'warning', message: t(`¿Guardar los cambios de «${state.name ?? ''}»?`, `Save the changes to “${state.name ?? ''}”?`), detail: t('Si no los guardas, se pierden.', 'If you don’t save them, they’ll be lost.'),
+    type: 'warning', message: t(`¿Guardar los cambios de «${state.name ?? ''}»?`, `Save the changes to “${state.name ?? ''}”?`), detail: t('Si no los guardas, se perderán.', 'If you don’t save them, they’ll be lost.'),
     buttons: [t('Guardar', 'Save'), t('No guardar', 'Don’t save'), t('Cancelar', 'Cancel')], defaultId: 0, cancelId: 2,
   });
   if (r.response === 0) command('save-and-close');
@@ -223,7 +223,7 @@ function channels() {
   const check = async (id: string) => (await compilePlugin(need(), { id, main: manifestOf(id).main ?? 'main.ts' })).errors;
   handle('pluginFiles', (id: string) => pluginFiles(need(), id));
   handle('createPlugin', (id: string, files: Record<string, string>) => { createPlugin(need(), id, files); });
-  handle('importPlugin', async () => { const from = await pickFolder(t('Traer un plugin', 'Import a plugin'), t('Traer', 'Import')); return from && importPlugin(need(), from); });
+  handle('importPlugin', async () => { const from = await pickFolder(t('Importar un plugin', 'Import a plugin'), t('Importar', 'Import')); return from && importPlugin(need(), from); });
   handle('writePlugin', (id: string, file: string, text: string) => { writePlugin(need(), id, String(file), String(text)); return check(id); });
   handle('checkPlugin', check);
   handle('removePlugin', async (id: string) => { const f = need(), dir = PLUGIN_ID.test(id) ? f.resolve(`plugins/${id}`) : null; if (dir && fs.existsSync(dir)) await shell.trashItem(dir); f.forget(`plugins/${id}`); });
@@ -231,11 +231,11 @@ function channels() {
   handle('importFiles', async (o: Parameters<EditorApi['importFiles']>[0]) => {
     const f = need(), image = o.kind === 'image';
     if (!/^[a-z]+$/.test(o.to)) throw new Error('Carpeta no válida');
-    const files = await pickFiles(image ? t('Traer una imagen', 'Import an image') : t('Traer un sonido', 'Import a sound'), image ? t('Imágenes', 'Images') : t('Sonidos', 'Sounds'), image ? IMAGES : AUDIO, !!o.many);
+    const files = await pickFiles(image ? t('Importar una imagen', 'Import an image') : t('Importar un sonido', 'Import a sound'), image ? t('Imágenes', 'Images') : t('Sonidos', 'Sounds'), image ? IMAGES : AUDIO, !!o.many);
     return files && { added: importFiles(f, files, o.kind, o.to), assets: f.assets() };
   });
   handle('importTiled', async () => {
-    const f = need(), files = await pickFiles(t('Traer mapas de Tiled', 'Import Tiled maps'), t('Mapas de Tiled', 'Tiled maps'), ['tmx', 'json', 'tmj'], true);
+    const f = need(), files = await pickFiles(t('Importar mapas de Tiled', 'Import Tiled maps'), t('Mapas de Tiled', 'Tiled maps'), ['tmx', 'json', 'tmj'], true);
     try { return files && { maps: importTiledFiles(f, files), assets: f.assets() }; } catch (e) { throw e instanceof TiledError ? new Error(e.text[state.lang]) : e; }
   });
   handle('exportGame', async (o: Parameters<EditorApi['exportGame']>[0]) => {

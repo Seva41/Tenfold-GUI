@@ -9,9 +9,9 @@ export const AMBIENTS = {
   deep: { label: l('Agua profunda', 'Deep water'), help: l('Ondas oscuras y destellos', 'Dark ripples and glints'), color: '#2f5fc4' },
   lava: { label: l('Lava', 'Lava'), help: l('Ondas y burbujas', 'Ripples and bubbles'), color: '#f0702a' },
   poison: { label: l('Veneno', 'Poison'), help: l('Ondas y burbujas', 'Ripples and bubbles'), color: '#a050c8' },
-  glint: { label: l('Destello', 'Glint'), help: l('Algo que brilla', 'Something shiny'), color: '#f2d64a' },
-  canopy: { label: l('Copa de árbol', 'Tree canopy'), help: l('Caen hojas', 'Leaves fall'), color: '#4c9a46' },
-  flowers: { label: l('Flores', 'Flowers'), help: l('Vuelan mariposas', 'Butterflies fly around'), color: '#e07ab0' },
+  glint: { label: l('Destello', 'Glint'), help: l('Brillo intermitente', 'Sparkles'), color: '#f2d64a' },
+  canopy: { label: l('Copa de árbol', 'Tree canopy'), help: l('Hojas que caen', 'Falling leaves'), color: '#4c9a46' },
+  flowers: { label: l('Flores', 'Flowers'), help: l('Mariposas', 'Butterflies'), color: '#e07ab0' },
 } as const satisfies Record<string, { label: L; help: L; color: string }>;
 export type AmbientKind = keyof typeof AMBIENTS;
 export const AMBIENT_KINDS = Object.keys(AMBIENTS) as AmbientKind[];

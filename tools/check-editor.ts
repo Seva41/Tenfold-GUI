@@ -306,7 +306,7 @@ async function data() {
   // Habilidad nueva: su id sigue a su nombre, y los efectos se eligen de una lista.
   await nav(3); await fresh('Golpe de Trueno');
   check(await page.locator('.entry-id input').inputValue() === 'golpe-de-trueno', 'a new entry takes its id from its name');
-  await page.locator('.effects .add').click(); await page.keyboard.type('poner un estado'); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
+  await page.locator('.effects .add').click(); await page.keyboard.type('aplicar un estado'); await page.keyboard.press('Enter'); await page.waitForTimeout(60);
   await field('id').locator('select').selectOption({ index: 1 });
   check(await page.locator('.effects .cond-row').count() === 2, 'effects are added to a skill');
   await field('mp').locator('input').fill('7');
@@ -524,7 +524,7 @@ async function finishing() {
   const code = page.locator('.code textarea'); await code.fill("import Phaser from 'phaser';\nimport { nada } from 'node:fs';\nexport default () => nada;"); await page.waitForSelector('.code-errors');
   check(/main\.ts:2.*node:fs/.test((await page.locator('.code-errors').textContent())!), 'code that reaches for the disk doesn’t compile, and the message says where'); await shot(page, '60-plugin-error');
   await code.fill("import Phaser from 'phaser';\nimport { rand } from 'tenfold-engine/render/pixels';\n\nexport default function setup(api) {\n  api.command('greet', async c => { window.greeted = api.settings.shout ? c.who.toUpperCase() : c.who; await api.say(window.greeted); });\n  api.extendMap(Base => class extends Base { create() { super.create(); window.own = `${Phaser.VERSION} ${rand(1) > 0}`; } });\n  let times = 0;\n  api.addMenuEntry(() => `Marea ${times}`, () => { window.tide = ++times; });\n}\n");
-  await page.waitForFunction(() => !document.querySelector('.code-errors') && /Compila/.test(document.querySelector('.entry-form [role="status"]')?.textContent ?? '')); await page.locator('.side-panel input[role="switch"]').first().click(); await shot(page, '61-plugin');
+  await page.waitForFunction(() => !document.querySelector('.code-errors') && /Sin errores/.test(document.querySelector('.entry-form [role="status"]')?.textContent ?? '')); await page.locator('.side-panel input[role="switch"]').first().click(); await shot(page, '61-plugin');
   await nav(1); await page.waitForTimeout(250); await page.locator('.map-canvas').focus(); await page.keyboard.press('1'); await page.mouse.click(...spot(sx + 1, sy)); await page.locator('[data-template="sign"]').click(); await page.waitForTimeout(80);
   await page.locator('.event-cmds .add').last().click(); await page.keyboard.type('saludar'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); await page.locator('.cmd-form [data-field="who"] input').fill('marea'); await page.locator('.cmd-form [data-field="who"] input').blur(); await shot(page, '62-plugin-command');
 

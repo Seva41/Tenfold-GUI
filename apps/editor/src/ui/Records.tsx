@@ -13,9 +13,9 @@ import { Side } from './Side';
 import { Uses, usesText } from './Uses';
 
 const T = {
-  filter: l('Buscar', 'Search'), more: l('Más', 'More'), where: l('Dónde se usa', 'Where it’s used'), name: l('Nombre', 'Name'), id: l('Identificador', 'Identifier'), idHelp: l('Con este nombre la guardan los archivos y las partidas. Al cambiarlo se actualiza todo lo que la usa.', 'The files and saves know it by this name. Changing it updates everything that uses it.'),
-  fixed: l('El motor la busca por este nombre: no se puede cambiar ni borrar.', 'The engine looks for it by this name: it can’t be changed or deleted.'), badId: l('Usa solo letras, números y guiones, sin repetir otro identificador.', 'Use only letters, numbers and hyphens, and don’t repeat another identifier.'),
-  drop: (n: string): L => l(`Borrar «${n}»`, `Delete “${n}”`), ask: (n: string, uses: number): L => l(`«${n}» se usa en ${uses} ${uses === 1 ? 'lugar' : 'lugares'}, que ${uses === 1 ? 'quedará' : 'quedarán'} sin destino. ¿Borrar igual?`, `“${n}” is used in ${uses} ${uses === 1 ? 'place' : 'places'}, which will point to nothing. Delete it anyway?`),
+  filter: l('Buscar', 'Search'), more: l('Más', 'More'), where: l('Dónde se usa', 'Where it’s used'), name: l('Nombre', 'Name'), id: l('Identificador', 'Identifier'), idHelp: l('Nombre interno que usan los archivos y las partidas guardadas. Si lo cambias, se actualiza en todo el proyecto.', 'The internal name used in files and saved games. If you change it, it’s updated across the whole project.'),
+  fixed: l('El motor necesita este identificador, así que no se puede cambiar ni borrar.', 'The engine needs this identifier, so it can’t be changed or deleted.'), badId: l('Usa solo letras, números y guiones. El identificador no puede estar repetido.', 'Use only letters, numbers and hyphens. The identifier must be unique.'),
+  drop: (n: string): L => l(`Borrar «${n}»`, `Delete “${n}”`), ask: (n: string, uses: number): L => l(`«${n}» se usa en ${uses} ${uses === 1 ? 'lugar' : 'lugares'} y ${uses === 1 ? 'esa referencia dejará' : 'esas referencias dejarán'} de funcionar. ¿Borrar de todos modos?`, `“${n}” is used in ${uses} ${uses === 1 ? 'place, which' : 'places, which'} will stop working. Delete it anyway?`),
   copyOf: (n: string): L => l(`${n} (copia)`, `${n} (copy)`), rename: l('Cambiar el identificador', 'Change the identifier'),
 };
 export interface Words { /** «Enemigo nuevo» */ fresh: L; /** Lo que se dice cuando no hay ninguno. */ none: L }

@@ -10,7 +10,7 @@ import { FieldSet } from '../ui/Form';
 
 const T = {
   name: l('Nombre del evento', 'Event name'), page: (n: number): L => l(`Página ${n}`, `Page ${n}`), pages: l('Páginas', 'Pages'), addPage: l('Agregar una página', 'Add a page'), dropPage: l('Borrar la página', 'Delete the page'), copyPage: l('Duplicar la página', 'Duplicate the page'), drop: l('Borrar el evento', 'Delete the event'),
-  last: l('Vale la última página cuyas condiciones se cumplen.', 'The last page whose conditions are met is the one that counts.'), here: l('Jugar desde al lado', 'Play from next to it'), left: l('Mover la página a la izquierda', 'Move the page left'), right: l('Mover la página a la derecha', 'Move the page right'), spot: (id: number, x: number, y: number): L => l(`Evento n.º ${id}, en la casilla ${x}, ${y}`, `Event no. ${id}, at tile ${x}, ${y}`),
+  last: l('Se usa la última página que cumpla sus condiciones.', 'The last page whose conditions are met is used.'), here: l('Jugar cerca del evento', 'Play near this event'), left: l('Mover la página a la izquierda', 'Move the page left'), right: l('Mover la página a la derecha', 'Move the page right'), spot: (id: number, x: number, y: number): L => l(`Evento n.º ${id}, en la casilla ${x}, ${y}`, `Event no. ${id}, at tile ${x}, ${y}`),
 };
 export function EventPanel({ index }: { index: number }) {
   const t = useT(), p = useProject(), { map, page } = useWork(), m = p.maps[map], e = m.events[index], at = Math.min(page, e.pages.length - 1), path = ['maps', map, 'events', index] as const, many = e.pages.length > 1;

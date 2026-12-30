@@ -6,8 +6,8 @@
 
 <p align="center">
   <strong>A visual editor for 2D turn-based RPGs, for macOS and Windows.</strong><br>
-  Maps, events, characters, battles, menus, music and cinematics without writing code,<br>
-  played on the real <a href="https://github.com/Seva41/tenfold">Tenfold Engine</a> and exported to web, Windows and macOS.
+  Make maps, events, characters, battles, menus, music and cinematics without writing code.<br>
+  Games run on <a href="https://github.com/Seva41/tenfold">Tenfold Engine</a> and can be exported to web, Windows and macOS.
 </p>
 
 <p align="center">
@@ -36,27 +36,27 @@
 
 ---
 
-Tenfold Studio covers everything the engine offers and keeps it approachable: common fields first, the rest under *Advanced*,
-and a search that reaches anything. What you see while you edit is the engine itself, not an imitation.
+Tenfold Studio is the editor for Tenfold Engine. Every engine feature can be set from the interface. The most common fields
+come first and the rest are under *Advanced*. Previews run on the engine, so they look the same as the finished game.
 
 > [!NOTE]
-> Tenfold Studio is under active development (0.x) and has no public release yet: for now you run it from source, or
-> [build an installer](docs/releasing.md). Changes are in the [CHANGELOG](CHANGELOG.md).
+> Tenfold Studio is still in development (0.x) and has no public release yet. For now, you can run it from source or
+> [build an installer](docs/releasing.md). Changes are listed in the [CHANGELOG](CHANGELOG.md).
 >
 > The editor is in English and Spanish. Source comments are in Spanish.
 
 ## Features
 
 **Maps and events**
-- Layers, automatic brushes, passage by tile side, regions for random battles, ice, ambience and weather.
-- Events from templates (chest, door, shopkeeper, companion, boss…) with pages, conditions and the engine's whole command
-  language. Routes are drawn on the map.
-- Play from any tile. Import maps from Tiled.
+- Layers, automatic brushes, passage for each side of a tile, regions for random battles, ice, ambience and weather.
+- Event templates (chest, door, shopkeeper, companion, boss and more), with pages, conditions and all of the engine's
+  commands. You can draw movement routes on the map.
+- Start playing from any tile, and import maps made in Tiled.
 
 **Characters and battles**
 - Characters, items, equipment slots, skills, enemies with phases, troops, statuses and elements.
-- Formulas instead of code (`20 + level * 15`), with their curve drawn beside them.
-- A simulator that fights thousands of battles in the background, and a button to play any of them for real.
+- Formulas for stats, experience and damage (`20 + level * 15`), each with a chart of its curve.
+- A simulator that runs thousands of battles in the background. You can also play any battle yourself.
 
 <table>
   <tr>
@@ -65,15 +65,15 @@ and a search that reaches anything. What you see while you edit is the engine it
   </tr>
   <tr>
     <td align="center"><em>A thousand battles against a boss</em></td>
-    <td align="center"><em>The same fight, played</em></td>
+    <td align="center"><em>The same battle in the game</em></td>
   </tr>
 </table>
 
 **Interface, sound and cinematics**
-- Five starting looks, menus, title, splash screens, tutorials, credits and every text the engine shows, edited beside the
-  running game.
-- Music by zone, effects, and a composer with chords, piano roll, bass, drums and a mixer.
-- Cinematics on a timeline: smoke, rocks, shockwaves, your own pixel drawings, jumps, shakes and sounds.
+- Five starting looks, plus settings for menus, title, splash screens, tutorials, credits and the engine's texts. The game
+  runs next to the form as you edit.
+- Music by zone, sound effects, and a composer with chords, piano roll, bass, drums and a mixer.
+- A timeline for cinematics, with smoke, rocks, shockwaves, pixel drawings, jumps, shakes and sounds.
 
 <table>
   <tr>
@@ -81,22 +81,22 @@ and a search that reaches anything. What you see while you edit is the engine it
     <td width="50%"><img alt="A cinematic of a rock breaking, on its timeline" src="docs/images/cinematics.png"></td>
   </tr>
   <tr>
-    <td align="center"><em>The game's look, beside the game</em></td>
+    <td align="center"><em>Choosing a look for the game</em></td>
     <td align="center"><em>A cinematic on its timeline</em></td>
   </tr>
 </table>
 
-**Room to grow**
-- Undo for everything, and renaming an id updates every place that uses it.
-- A problems panel that takes you to each broken reference, and a check that plays the story on its own to find what can't
-  be reached.
-- Projects are folders of readable JSON that work well with git.
-- [Plugins](docs/plugins.md) in TypeScript for what no form covers: your own commands, menu entries and scenes.
-- [Export](docs/exporting.md) to web (ready for itch.io), Windows and macOS.
+**Projects**
+- Changes can be undone, and renaming an id updates every place that uses it.
+- A problems panel lists broken references and takes you to each one. A story test plays through the game automatically and
+  reports the maps and events it couldn't reach.
+- Each project is a folder of readable JSON files, which makes it easy to use with git.
+- [Plugins](docs/plugins.md) in TypeScript can add commands, menu entries and scenes.
+- Games can be [exported](docs/exporting.md) to web (including itch.io), Windows and macOS.
 
 ## Getting started
 
-Needs [Node](https://nodejs.org) 22 or later.
+You need [Node](https://nodejs.org) 22 or later.
 
 ```bash
 git clone https://github.com/Seva41/Tenfold-Studio.git
@@ -106,17 +106,20 @@ npm run build   # the player and the app
 npm start       # opens the editor
 ```
 
-`npm run dist` makes the installer for your system: see [Building the installers](docs/releasing.md).
+`npm run dist` makes the installer for your system. See [Building the installers](docs/releasing.md).
 
 ## Your first game
 
-1. Open **Example village** and press **Play** (Cmd + P, or F5 on Windows). It is a short, complete game to take apart.
-2. In **Maps**, click an empty tile and choose a template, such as a person or a chest. Change what it says or gives.
-3. Press `P` and click a tile to start the game right there.
-4. In **Battle**, open *Troops*, pick **Slime King** and press **Simulate**. Change its health in *Enemies* and compare.
-5. Press **Export** (Cmd/Ctrl + E) and choose *Web*. Your game is ready to share.
+1. Open **Example village** and press **Play** (Cmd + P, or F5 on Windows). It's a short, complete game that you can change
+   as you like.
+2. In **Maps**, click an empty tile and choose a template, such as a person or a chest. Edit its text or the item it gives.
+3. Press `P` and click a tile to start the game from there.
+4. In **Battle**, open *Troops*, select **Slime King** and press **Simulate**. Then change its HP in *Enemies*, run the
+   simulation again and compare the results.
+5. Press **Export** (Cmd/Ctrl + E) and choose *Web* to get a version you can share.
 
-Lost something? Cmd/Ctrl + K finds any map, event, character or setting. The rest is in the [guide](docs/README.md).
+Press Cmd/Ctrl + K to search for any map, event, character or setting. The [guide](docs/README.md) covers each part of the
+editor.
 
 ## How it works
 
@@ -127,14 +130,15 @@ Lost something? Cmd/Ctrl + K finds any map, event, character or setting. The res
 | `apps/editor` | The Electron app: main process and interface. |
 | `templates/village` | The example village. |
 
-- **One player for everything.** Play, previews and exported games run the same code, so there are no surprises after
-  exporting.
-- **Descriptors, not hand-written forms.** Each thing the engine offers is described once, and its form, validation and
-  search come from there. If a new engine version adds something, the editor doesn't compile until it has a place.
-- **Games stay in their box.** They run sandboxed, without Node and without access to the editor. A project's code never
-  runs in the editor's process.
+Play, previews and exported games all run the same player, so an exported game behaves as it did in the editor.
 
-More in [How the editor works](docs/architecture.md) and [The project folder](docs/project-format.md).
+The engine's commands, effects and settings are described once in `packages/core`. The editor builds its forms, validation
+and search from those descriptions. They are checked against the engine's types, so the editor won't compile if a new engine
+version adds something that isn't described yet.
+
+Games run in a sandbox, without Node or access to the editor, and a project's code never runs in the editor's process.
+
+[How the editor works](docs/architecture.md) and [The project folder](docs/project-format.md) explain this in more detail.
 
 ## Development
 

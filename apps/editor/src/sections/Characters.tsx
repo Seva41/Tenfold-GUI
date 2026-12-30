@@ -14,11 +14,11 @@ import { Art } from './Drawings';
 
 const TABS = SECTION_TABS.actors;
 const T = {
-  fresh: l('Personaje nuevo', 'New character'), none: l('Todavía no hay personajes.', 'No characters yet.'), stats: l('Estadísticas', 'Stats'), stat: l('Estadística', 'Stat'), one: l('Nivel 1', 'Level 1'), growth: l('Por nivel', 'Per level'), atLevel: l('Al nivel', 'At level'), curve: l('Cómo crece', 'Growth'),
-  worn: l('Con su equipo inicial. El gráfico, sin equipo.', 'With starting equipment. The chart is without it.'),
-  levels: l('Subir de nivel', 'Levelling up'), levelsHelp: l('Las fórmulas aceptan números, variables y funciones como max, min, round y floor. El gráfico se dibuja mientras escribes.', 'Formulas take numbers, variables and functions such as max, min, round and floor. The chart is drawn as you type.'),
-  slots: l('Equipo y nombres', 'Equipment and names'), slotsHelp: l('Qué puede llevar puesto cada personaje y cómo se llaman las estadísticas en los menús.', 'What each character can wear, and what the stats are called in the menus.'),
-  foes: l('Enemigos', 'Enemies'), foesHelp: l('Lo que tiene un enemigo común de cada nivel. Cada enemigo lo multiplica en su ficha.', 'What a common enemy has at each level. Each enemy multiplies it in its own entry.'), pays: l('Lo que dan', 'What they give'), paysHelp: l('«rank» va de 0, un enemigo común, a 3, un jefe final.', '“rank” goes from 0, a common enemy, to 3, a final boss.'), other: l('Otros', 'Other'),
+  fresh: l('Personaje nuevo', 'New character'), none: l('Todavía no hay personajes.', 'No characters yet.'), stats: l('Estadísticas', 'Stats'), stat: l('Estadística', 'Stat'), one: l('Nivel 1', 'Level 1'), growth: l('Por nivel', 'Per level'), atLevel: l('Al nivel', 'At level'), curve: l('Crecimiento', 'Growth'),
+  worn: l('Incluye el equipo inicial. El gráfico no lo considera.', 'Includes starting equipment. The chart doesn’t.'),
+  levels: l('Subida de nivel', 'Leveling up'), levelsHelp: l('Las fórmulas aceptan números, variables y funciones como max, min, round y floor. El gráfico se actualiza mientras escribes.', 'Formulas accept numbers, variables and functions such as max, min, round and floor. The chart updates as you type.'),
+  slots: l('Equipo y nombres', 'Equipment and names'), slotsHelp: l('Los espacios de equipo de los personajes y los nombres de las estadísticas en los menús.', 'The characters’ equipment slots and the stat names shown in menus.'),
+  foes: l('Enemigos', 'Enemies'), foesHelp: l('Estadísticas base de un enemigo común en cada nivel. Los multiplicadores de cada enemigo se definen en su ficha.', 'Base stats for a common enemy at each level. Multipliers are set in each enemy’s own entry.'), pays: l('Recompensas', 'Rewards'), paysHelp: l('«rank» va de 0 (enemigo común) a 3 (jefe final).', '“rank” goes from 0 (common enemy) to 3 (final boss).'), other: l('Otros', 'Other'),
 };
 const STATS = Object.keys(STAT_LABELS) as (keyof Stats)[];
 const statName = (names: Readonly<Record<string, string | undefined>>, k: keyof Stats, t: (x: L) => string) => names[k] || t(STAT_LABELS[k]);

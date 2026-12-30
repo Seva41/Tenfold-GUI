@@ -12,8 +12,8 @@ import { useProject, useT } from './bits';
 
 type XY = [number, number];
 const T = {
-  paint: l('Pintar', 'Paint'), erase: l('Borrar tiles', 'Erase tiles'), solid: l('Cambiar por dónde se pasa', 'Change passage'), zone: l('Marcar una zona', 'Mark a zone'), route: l('Dibujar una ruta', 'Draw a route'), map: l('Mapa', 'Map'),
-  playHint: l('Haz clic donde quieres empezar a jugar. Esc para salir.', 'Click where you want to start playing. Esc to leave.'), routeHint: l('Haz clic hasta dónde camina. Esc para terminar.', 'Click how far they walk. Esc to finish.'),
+  paint: l('Pintar', 'Paint'), erase: l('Borrar tiles', 'Erase tiles'), solid: l('Cambiar el paso', 'Change passage'), zone: l('Marcar una zona', 'Mark a zone'), route: l('Dibujar una ruta', 'Draw a route'), map: l('Mapa', 'Map'),
+  playHint: l('Haz clic donde quieras empezar a jugar. Presiona Esc para cancelar.', 'Click where you want to start playing. Press Esc to cancel.'), routeHint: l('Haz clic en el mapa para trazar la ruta. Presiona Esc para terminar.', 'Click the map to draw the route. Press Esc to finish.'),
 } satisfies Record<string, L>;
 const views = new Map<string, { x: number; y: number; zoom: number; /** Para qué medidas se ajustó al mapa entero; se suelta al mover la vista. */ fit?: string }>();
 const BITS: readonly [number, Dir][] = [[1, 'down'], [2, 'left'], [4, 'right'], [8, 'up']];

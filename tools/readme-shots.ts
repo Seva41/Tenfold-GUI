@@ -35,7 +35,7 @@ try {
 
   // El juego: el combate de verdad, sin el aviso de las teclas.
   await nav(3); await page.getByRole('tab', { name: 'Troops' }).click(); await page.locator('.list-body li button', { hasText: 'Slime King' }).click();
-  const [game] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'Try the battle' }).click()]);
+  const [game] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'Test battle' }).click()]);
   await game.waitForFunction(() => (window as any).tenfold?.battling(), null, { timeout: 20000 }); await game.waitForTimeout(5500); await game.screenshot({ path: path.join(out, 'battle.png'), scale: 'css' });
 } finally { await endTree(app.process()); }
 

@@ -4,20 +4,24 @@
 
 ![Choosing a look beside the real game](images/interface.png)
 
-Change how the game looks and speaks, with the real game beside the form: five starting looks, colors and panels, the main menu and its entries, title and splash screens, tutorials, credits, and all of the engine's own texts.
+Start from one of the five looks, then adjust the colors, panels and fonts. This section also covers the main menu, title, splash
+screens, tutorials, credits and the texts shown by the engine. A live preview of the game shows your changes as you make them.
 
 ## Sound
 
-Bring in music and effects, set what plays at each moment, and group tracks into zones. Music can also be composed here: sections with chords, a piano roll for the melody, bass, drums and a mixer. The song is saved as an `.ogg`
-file with its exact loop.
+You can import music and sound effects, choose what plays in each situation and group tracks into zones.
+
+The composer lets you write your own songs. Each song is made of sections with chords, a melody on a piano roll, bass, drums and
+a mixer. It's saved as an `.ogg` file with its loop points.
 
 ## Cinematics
 
 ![A cinematic on its timeline](images/cinematics.png)
 
-Cinematics are short scenes over a map. Shapes (smoke, rocks, shockwaves, your own pixel drawings) and cues (jump, slide,
-shake, sound) sit on a timeline; drag them in time, or click the scene to place them. Any value can be a formula.
+Cinematics are short scenes over a map. You add shapes (smoke, rocks, shockwaves or your own pixel drawings) and cues (jump, slide,
+shake or sound) to a timeline. Drag them to change when they happen, or click the scene to position them. Shape values can be
+numbers or formulas.
 
 ## Settings
 
-Settings include the keys for each action, movement, autosave and the player's options.
+In *Settings*, you can change the keys, movement speed, autosave and default player options.

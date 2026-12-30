@@ -11,21 +11,21 @@ import { Dialog, useProject, useT } from '../ui/bits';
 import { FieldSet } from '../ui/Form';
 
 const T = {
-  title: (n: string) => l(`Exportar «${n}»`, `Export “${n}”`), to: l('Para', 'For'), start: l('Exportar…', 'Export…'), icon: l('Ícono', 'Icon'),
-  zip: l('Dejar también un .zip de cada uno, listo para subir', 'Also make a .zip of each, ready to upload'),
-  download: l('La primera vez se descarga Electron, la base de las apps de escritorio: unos 120 MB por sistema.', 'The first time, it downloads Electron, the base of desktop apps: about 120 MB per system.'),
-  onlyMac: l('Solo se puede hacer desde un Mac.', 'It can only be made on a Mac.'),
-  errors: (n: number) => l(`Hay ${n} ${n === 1 ? 'error' : 'errores'} sin arreglar: el juego puede fallar.`, `There ${n === 1 ? 'is 1 error' : `are ${n} errors`} to fix: the game may break.`), see: l('Ver los errores', 'See the errors'),
-  done: l('Listo', 'Done'), show: l('Mostrar en la carpeta', 'Show in folder'), web: l('Probar en el navegador', 'Try it in the browser'),
-  unsigned: l('Las apps no llevan firma de desarrollador, así que Windows y macOS avisan la primera vez que alguien las abre.', 'The apps have no developer signature, so Windows and macOS show a warning the first time someone opens them.'),
+  title: (n: string) => l(`Exportar «${n}»`, `Export “${n}”`), to: l('Plataformas', 'Platforms'), start: l('Exportar…', 'Export…'), icon: l('Ícono', 'Icon'),
+  zip: l('Crear también un .zip para cada plataforma', 'Also create a .zip for each platform'),
+  download: l('Las apps de escritorio necesitan Electron. Se descarga la primera vez, unos 120 MB por sistema.', 'Desktop apps need Electron. It’s downloaded the first time, about 120 MB per system.'),
+  onlyMac: l('Solo se puede crear desde un Mac.', 'Can only be created on a Mac.'),
+  errors: (n: number) => l(`Hay ${n} ${n === 1 ? 'error' : 'errores'} sin corregir. Es posible que el juego no funcione bien.`, `There ${n === 1 ? 'is 1 error' : `are ${n} errors`} left to fix. The game may not work properly.`), see: l('Ver los errores', 'View the errors'),
+  done: l('Listo', 'Done'), show: l('Mostrar en la carpeta', 'Show in folder'), web: l('Probar en el navegador', 'Try in browser'),
+  unsigned: l('Las apps no tienen firma de desarrollador, así que Windows y macOS mostrarán una advertencia la primera vez que se abran.', 'The apps aren’t signed, so Windows and macOS will show a warning the first time they’re opened.'),
 };
 const TARGETS: Record<ExportTarget, { name: L; help: L }> = {
-  web: { name: l('Web', 'Web'), help: l('Una carpeta para subir a itch.io o a tu sitio.', 'A folder to upload to itch.io or your own site.') },
+  web: { name: l('Web', 'Web'), help: l('Una carpeta que puedes subir a itch.io o a tu propio sitio.', 'A folder you can upload to itch.io or your own site.') },
   windows: { name: l('Windows', 'Windows'), help: l('Una app para Windows 10 y 11.', 'An app for Windows 10 and 11.') },
   'mac-arm64': { name: l('Mac con Apple Silicon', 'Mac with Apple Silicon'), help: l('M1 o posterior.', 'M1 or later.') },
-  'mac-intel': { name: l('Mac con Intel', 'Mac with Intel'), help: l('La mayoría de los anteriores a 2021.', 'Most Macs from before 2021.') },
+  'mac-intel': { name: l('Mac con Intel', 'Mac with Intel'), help: l('La mayoría de los Mac anteriores a 2021.', 'Most Macs from before 2021.') },
 };
-const STEPS: Record<ExportStep, L> = { files: l('Reuniendo los archivos', 'Gathering files'), download: l('Descargando Electron', 'Downloading Electron'), build: l('Armando la app', 'Building the app'), zip: l('Comprimiendo', 'Compressing'), done: l('Listo', 'Done') };
+const STEPS: Record<ExportStep, L> = { files: l('Preparando los archivos', 'Preparing files'), download: l('Descargando Electron', 'Downloading Electron'), build: l('Creando la app', 'Building the app'), zip: l('Comprimiendo', 'Compressing'), done: l('Listo', 'Done') };
 const WAITING = l('En espera', 'Waiting'), MAC = api.platform === 'darwin';
 const can = (x: ExportTarget) => MAC || !x.startsWith('mac');
 

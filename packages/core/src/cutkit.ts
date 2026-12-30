@@ -28,7 +28,7 @@ const EASE = '(1 - (1 - p) ^ 3)';
 const piece = (kind: ShapeKind, layer: CutawayShape['layer'], from: number, secs: number, values: CutawayShape['values'], more: Partial<CutawayShape> = {}): CutawayShape => ({ kind, layer, from: cents(from), to: cents(from + secs), colors: COLORS[kind].map(c => [...c] as RGB), values, ...more });
 /** Efectos ya armados: quedan como dibujos y sucesos sueltos, editables uno por uno. */
 export const CUTAWAY_KITS = {
-  blast: { label: l('Explosión de piedras', 'Bursting rocks'), icon: 'zap', make: (at, x, y) => ({
+  blast: { label: l('Explosión de piedras', 'Rock explosion'), icon: 'zap', make: (at, x, y) => ({
     shapes: [
       piece('shockwave', 'floor', at, 1, { x, y, r: '90 * u', w: '9 * (1 - u)', alpha: '1 - u' }),
       piece('puff', 'air', at, 1.3, { x: `${x} + cos(rand(k) * tau) * mix(14, 40, rand(k + 30)) * ${EASE}`, y: `${y} + (sin(rand(k) * tau) * mix(14, 40, rand(k + 30)) * 0.6 - 10) * ${EASE}`, r: `6 + 9 * ${EASE}`, alpha: '1 - p' }, { count: 14 }),
@@ -39,7 +39,7 @@ export const CUTAWAY_KITS = {
   glow: { label: l('Luz que crece', 'Growing light'), icon: 'sun-dim', make: (at, x, y) => ({
     shapes: [piece('pool', 'floor', at, 1.5, { x, y, r: '6 + 34 * p', alpha: '0.7 * (1 - ramp(p, 0.8, 1))' }), piece('glint', 'air', at, 1.5, { x: `${x} + (rand(k) - 0.5) * 50`, y: `${y} - 40 * ((p + rand(k + 7)) % 1)`, r: '1 + 3 * rand(k + 3)' }, { count: 8 })], cues: [],
   }) },
-  dust: { label: l('Polvareda', 'Cloud of dust'), icon: 'cloud', make: (at, x, y) => ({ shapes: [piece('puff', 'air', at, 1.2, { x: `${x} + (rand(k) - 0.5) * 60 * ${EASE}`, y: `${y} - 14 * p * rand(k + 9)`, r: '5 + 8 * p', alpha: '0.8 * (1 - p)' }, { count: 10 })], cues: [] }) },
+  dust: { label: l('Nube de polvo', 'Dust cloud'), icon: 'cloud', make: (at, x, y) => ({ shapes: [piece('puff', 'air', at, 1.2, { x: `${x} + (rand(k) - 0.5) * 60 * ${EASE}`, y: `${y} - 14 * p * rand(k + 9)`, r: '5 + 8 * p', alpha: '0.8 * (1 - p)' }, { count: 10 })], cues: [] }) },
 } as const satisfies Record<string, Kit>;
 export type CutawayKitId = keyof typeof CUTAWAY_KITS;
 

@@ -11,8 +11,8 @@ import { Character, Dialog, DIR_ICONS, useProject, useT } from './bits';
 import { SheetView } from './SheetView';
 
 const T = {
-  none: l('Sin gráfico', 'No graphic'), title: l('¿Cómo se ve?', 'What does it look like?'), chars: l('Personajes y objetos', 'Characters and objects'), tiles: l('Un tile del mapa', 'A map tile'), bring: l('Traer una hoja de personajes…', 'Import a character sheet…'), added: l('Agregar personajes', 'Add characters'),
-  sheetHelp: (w: number, h: number, per: number): L => l(`Cada fila es un personaje: ${per} cuadros por dirección (abajo, izquierda, derecha, arriba), de ${w} × ${h} px. Se cambia en los gráficos del proyecto.`, `Each row is a character: ${per} frames per direction (down, left, right, up), ${w} × ${h} px each.`),
+  none: l('Sin gráfico', 'No graphic'), title: l('Elegir un gráfico', 'Choose a graphic'), chars: l('Personajes y objetos', 'Characters and objects'), tiles: l('Un tile del mapa', 'A map tile'), bring: l('Importar una hoja de personajes…', 'Import a character sheet…'), added: l('Agregar personajes', 'Add characters'),
+  sheetHelp: (w: number, h: number, per: number): L => l(`Cada fila es un personaje, con ${per} cuadros por dirección (abajo, izquierda, derecha y arriba) de ${w} × ${h} px.`, `Each row is a character, with ${per} frames per direction (down, left, right and up) of ${w} × ${h} px each.`),
   tile: l('Tile', 'Tile'),
 };
 /** Suma los personajes de una hoja: uno por fila y por bloque a lo ancho. */

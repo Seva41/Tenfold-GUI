@@ -8,10 +8,10 @@ import { createProject, forgetRecent, openProject, openRecent, useStore } from '
 import { Dialog, Mark, useT } from '../ui/bits';
 
 const T = {
-  title: l('Haz tu RPG', 'Make your RPG'), sub: l('Mapas, personajes, combates por turnos e historia, sin escribir código.', 'Maps, characters, turn-based battles and story, without writing code.'),
-  fresh: l('Proyecto nuevo', 'New project'), freshSub: l('Un mapa, un héroe y un enemigo para empezar.', 'One map, one hero and one enemy to start from.'), example: l('Aldea de ejemplo', 'Example village'), exampleSub: l('Un juego corto y completo, para jugarlo y desarmarlo.', 'A short, complete game to play and take apart.'),
-  open: l('Abrir una carpeta', 'Open a folder'), recent: l('Recientes', 'Recent'), noRecent: l('Los proyectos que abras van a quedar aquí.', 'Projects you open will be listed here.'), gone: l('La carpeta ya no está', 'The folder is gone'), forget: l('Quitar de la lista', 'Remove from the list'),
-  name: l('Nombre del juego', 'Game name'), lang: l('Idioma del juego', 'Game language'), langHelp: l('El de los menús y mensajes que pone el motor. Se puede cambiar después.', 'For the menus and messages the engine adds. You can change it later.'), exampleLang: l('Los diálogos del ejemplo están en inglés.', 'The example’s dialogue is in English.'), create: l('Elegir dónde guardarlo…', 'Choose where to save it…'), mine: l('Mi juego', 'My game'),
+  title: l('Tenfold Studio', 'Tenfold Studio'), sub: l('Editor visual de RPG por turnos en 2D.', 'A visual editor for 2D turn-based RPGs.'),
+  fresh: l('Proyecto nuevo', 'New project'), freshSub: l('Incluye un mapa, un héroe y un enemigo.', 'Includes one map, one hero and one enemy.'), example: l('Aldea de ejemplo', 'Example village'), exampleSub: l('Un juego corto y completo que puedes jugar y modificar.', 'A short, complete game you can play and modify.'),
+  open: l('Abrir una carpeta', 'Open a folder'), recent: l('Recientes', 'Recent'), noRecent: l('Aquí aparecerán los proyectos que abras.', 'Projects you open will appear here.'), gone: l('No se encuentra la carpeta', 'Folder not found'), forget: l('Quitar de la lista', 'Remove from the list'),
+  name: l('Nombre del juego', 'Game name'), lang: l('Idioma del juego', 'Game language'), langHelp: l('Se usa en los menús y mensajes del motor. Puedes cambiarlo después.', 'Used for the engine’s menus and messages. You can change it later.'), exampleLang: l('Los diálogos del ejemplo están en inglés.', 'The example’s dialogue is in English.'), create: l('Elegir ubicación…', 'Choose location…'), mine: l('Mi juego', 'My game'),
 };
 
 export function NewProject({ template }: { template: Template }) {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { peaksOf, playBuffer, soundAt, usePlaying } from '../lib/audio';
 import { useT } from './bits';
 
-const T = { wave: l('Onda de la pista: haz clic para escuchar desde ahí', 'Track waveform: click to listen from there'), start: l('Principio del bucle', 'Loop start'), end: l('Fin del bucle', 'Loop end') };
+const T = { wave: l('Onda de la pista. Haz clic para escuchar desde ese punto.', 'Track waveform. Click to play from that point.'), start: l('Principio del bucle', 'Loop start'), end: l('Fin del bucle', 'Loop end') };
 interface Props { id: string; buffer: AudioBuffer; gain: number; loop: [number, number] | null; onLoop?: (loop: [number, number], key: string) => void }
 let drags = 0;
 

@@ -2,35 +2,36 @@
 
 ## Characters
 
-Characters have stats that grow by level, skills to learn and starting equipment. *Levels* holds the experience curve,
-and *Artwork* cuts characters, faces and icons out of your images.
+Each character has stats that grow by level, skills to learn and starting equipment. The experience curve is in *Levels*. In
+*Artwork*, you can cut characters, faces and icons out of your images.
 
 ## Items
 
-Items are consumables, weapons, armor and accessories, plus any equipment slot of your own.
+An item can be a consumable, a weapon, armor, an accessory or a key item. You can also define your own equipment slots.
 
 ## Battle
 
 | Tab | What it holds |
 | --- | --- |
-| Skills | Cost, target and effects, with a chart of what the skill does as its user levels up. |
-| Enemies | Artwork, weaknesses, actions with their odds, phases, rewards, and their stats at any level. |
-| Troops | Who fights together. Drag each enemy to its place on the battle screen. |
-| Statuses, Elements, Rules | Everything the engine lets you tune. A changed value shows a button to restore it. |
+| Skills | Cost, target and effects, with a chart of the skill's effect at each level. |
+| Enemies | Artwork, stats at any level, weaknesses, phases, rewards, and actions with their chances. |
+| Troops | Groups of enemies that fight together. Drag each enemy into position on the battle screen. |
+| Statuses, Elements, Rules | The engine's battle settings. Values you change have a button to reset them. |
 | Screen | Positions, background and effects of the battle screen, with a preview. |
-| Simulator | Fights hundreds or thousands of battles in the background: wins, rounds, health left, wins by level and what each member did. |
+| Simulator | Runs hundreds or thousands of battles in the background and shows wins, rounds, HP left, wins by level and results by character. |
 
-*Try the battle* plays any troop on the real engine, without reaching it in the game. Renaming an id updates every place that
-uses it, and each entry lists those places.
+*Test battle* starts a battle against any troop, so you don't have to reach it in the game. Each entry lists the places that
+use it, and renaming its id updates all of them.
 
 ## Balancing a fight
 
 ![The battle simulator](images/simulator.png)
 
-1. In *Troops*, pick the fight and press **Simulate**.
+1. In *Troops*, select a troop and press **Simulate**.
 2. Set the party's level and equipment, and how many battles to run.
-3. Look at the wins by level: the chart shows when the fight stops being a risk.
-4. Change the enemy and come back. The same setup always gives the same result, so any difference comes from your change.
+3. Check the chart of wins by level to see when the battle becomes too easy or too hard.
+4. Change the enemy and run the simulation again. The same setup always gives the same result, so any difference comes from
+   your change.
 
-The engine's automatic player fights: it hits weaknesses, heals and guards. Take its numbers as a guide, not as what every
-player will get.
+Battles are played by the engine's automatic player, which targets weaknesses, heals and guards. Use the results as a guide,
+since real players will do better or worse.

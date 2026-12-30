@@ -35,8 +35,8 @@ function person(p: Project): Graphic {
 }
 
 export const EVENT_TEMPLATES: Readonly<Record<TemplateId, TemplateDef>> = {
-  person: { label: l('Persona', 'Person'), help: l('Alguien con quien hablar.', 'Someone to talk to.'), icon: 'user', make: (p, lang) => { const name = lang === 'es' ? 'Persona' : 'Person'; return { name, pages: [newPage({ graphic: person(p), move: 'random', cmds: [{ t: 'say', who: name, text: lang === 'es' ? '¡Hola!' : 'Hello!' }] })], focus: ['cmds', 0] }; } },
-  sign: { label: l('Cartel', 'Sign'), help: l('Un texto que se lee.', 'A text to read.'), icon: 'signpost', make: (p, lang) => ({ name: lang === 'es' ? 'Cartel' : 'Sign', pages: [newPage({ graphic: look(p, /sign|cartel|letrero/i, true), cmds: [{ t: 'say', text: lang === 'es' ? 'Escribe aquí lo que dice.' : 'Write here what it says.' }] })], focus: ['cmds', 0] }) },
+  person: { label: l('Persona', 'Person'), help: l('Un personaje con quien hablar.', 'A character to talk to.'), icon: 'user', make: (p, lang) => { const name = lang === 'es' ? 'Persona' : 'Person'; return { name, pages: [newPage({ graphic: person(p), move: 'random', cmds: [{ t: 'say', who: name, text: lang === 'es' ? '¡Hola!' : 'Hello!' }] })], focus: ['cmds', 0] }; } },
+  sign: { label: l('Cartel', 'Sign'), help: l('Muestra un texto cuando el jugador lo lee.', 'Shows some text when the player reads it.'), icon: 'signpost', make: (p, lang) => ({ name: lang === 'es' ? 'Cartel' : 'Sign', pages: [newPage({ graphic: look(p, /sign|cartel|letrero/i, true), cmds: [{ t: 'say', text: lang === 'es' ? 'Escribe aquí lo que dice.' : 'Write here what it says.' }] })], focus: ['cmds', 0] }) },
   chest: {
     label: l('Cofre', 'Chest'), help: l('Da un objeto una sola vez y queda abierto.', 'Gives an item once and stays open.'), icon: 'package-open',
     make: (p, lang) => {
@@ -47,15 +47,15 @@ export const EVENT_TEMPLATES: Readonly<Record<TemplateId, TemplateDef>> = {
     },
   },
   door: {
-    label: l('Puerta o salida', 'Door or exit'), help: l('Al pisarla, lleva a otro lugar.', 'Stepping on it leads somewhere else.'), icon: 'door-open',
+    label: l('Puerta o salida', 'Door or exit'), help: l('Lleva a otro lugar cuando el jugador la pisa.', 'Takes the player somewhere else when stepped on.'), icon: 'door-open',
     make: (p, lang, at) => { const map = mapIds(p).find(id => id !== at.map) ?? at.map, m = p.maps[map].meta; return { name: lang === 'es' ? 'Puerta' : 'Door', pages: [newPage({ trigger: 'touch', priority: 'below', cmds: [{ t: 'transfer', map, x: Math.floor(m.width / 2), y: Math.floor(m.height / 2) }] })], focus: ['cmds', 0] }; },
   },
   shop: {
-    label: l('Vendedor', 'Shopkeeper'), help: l('Saluda y abre una tienda.', 'Greets you and opens a shop.'), icon: 'store',
+    label: l('Vendedor', 'Shopkeeper'), help: l('Saluda y abre una tienda.', 'Greets the player and opens a shop.'), icon: 'store',
     make: (p, lang) => ({ name: lang === 'es' ? 'Vendedor' : 'Shopkeeper', pages: [newPage({ graphic: person(p), cmds: [{ t: 'say', who: lang === 'es' ? 'Vendedor' : 'Shopkeeper', text: lang === 'es' ? 'Mira lo que tengo.' : 'Take a look.' }, { t: 'shop', goods: Object.values(p.data.items).filter(i => i.price > 0).slice(0, 4).map(i => ({ id: i.id })) }] })], focus: ['cmds', 1] }),
   },
   recruit: {
-    label: l('Compañero que se une', 'Companion who joins'), help: l('Pregunta si puede ir y se suma al equipo.', 'Asks to come along and joins the party.'), icon: 'user-plus',
+    label: l('Compañero que se une', 'Companion who joins'), help: l('Ofrece unirse al equipo.', 'Offers to join the party.'), icon: 'user-plus',
     make: (p, lang) => {
       const ids = Object.keys(p.data.actors), actor = ids.find(id => !p.manifest.start.party.includes(id)) ?? ids[0] ?? '', a = p.data.actors[actor], name = a?.name ?? '';
       const graphic: Graphic = a?.character ? { kind: 'char', key: a.character, dir: 'down' } : { kind: 'none' };
@@ -66,7 +66,7 @@ export const EVENT_TEMPLATES: Readonly<Record<TemplateId, TemplateDef>> = {
     },
   },
   boss: {
-    label: l('Jefe', 'Boss'), help: l('Un combate del que no se huye. Al vencerlo, desaparece.', 'A battle you can’t escape. Once beaten, it’s gone.'), icon: 'skull',
+    label: l('Jefe', 'Boss'), help: l('Un combate del que no se puede huir. Desaparece al vencerlo.', 'A battle the player can’t escape. Disappears once defeated.'), icon: 'skull',
     make: (p, lang) => {
       const troops = Object.entries(p.data.troops), troop = (troops.find(([, t]) => t.members.some(m => p.data.enemies[m.enemy]?.boss)) ?? troops[0])?.[0] ?? '';
       return { name: p.data.troops[troop]?.name ?? (lang === 'es' ? 'Jefe' : 'Boss'), focus: ['cmds', 1], pages: [
@@ -76,18 +76,18 @@ export const EVENT_TEMPLATES: Readonly<Record<TemplateId, TemplateDef>> = {
     },
   },
   bed: {
-    label: l('Cama', 'Bed'), help: l('Descansar cura a todos y ofrece guardar.', 'Resting heals everyone and offers to save.'), icon: 'bed',
+    label: l('Cama', 'Bed'), help: l('Cura a todos y ofrece guardar la partida.', 'Heals everyone and offers to save the game.'), icon: 'bed',
     make: (_, lang) => ({ name: lang === 'es' ? 'Cama' : 'Bed', focus: ['cmds', 0], pages: [newPage({ priority: 'below', cmds: [
       { t: 'say', text: lang === 'es' ? '¿Descansar un rato?' : 'Rest for a while?' },
       { t: 'choice', options: lang === 'es' ? ['Sí', 'No'] : ['Yes', 'No'], cancel: 1, branches: [[{ t: 'tint', rgb: [-255, -255, -255], frames: 30 }, { t: 'wait', frames: 60 }, { t: 'healAll' }, { t: 'tint', rgb: [0, 0, 0], frames: 30 }, { t: 'wait', frames: 30 }, { t: 'save' }], []] },
     ] })] }),
   },
-  block: { label: l('Bloque que se empuja', 'Pushable block'), help: l('Avanza una casilla al chocar con él.', 'Moves one tile when bumped into.'), icon: 'box', make: (p, lang) => ({ name: lang === 'es' ? 'Bloque' : 'Block', pages: [newPage({ graphic: look(p, /block|bloque|crate|caja/i, true), push: true })] }) },
+  block: { label: l('Bloque que se empuja', 'Pushable block'), help: l('Se mueve una casilla cuando el jugador lo empuja.', 'Moves one tile when the player pushes it.'), icon: 'box', make: (p, lang) => ({ name: lang === 'es' ? 'Bloque' : 'Block', pages: [newPage({ graphic: look(p, /block|bloque|crate|caja/i, true), push: true })] }) },
   plate: {
-    label: l('Placa de presión', 'Pressure plate'), help: l('Con un bloque encima enciende un interruptor.', 'With a block on it, it turns on a switch.'), icon: 'square-dot',
+    label: l('Placa de presión', 'Pressure plate'), help: l('Enciende un interruptor cuando tiene un bloque encima.', 'Turns on a switch when there’s a block on it.'), icon: 'square-dot',
     make: (p, lang, at) => { const m = p.maps[at.map], set = m.tiled.tilesets.find(t => p.data.tilesets[t.name]?.image === 'tiles/starter.png'), gid = set ? gidOf(m.tiled, set.name, START_TILES.plate) : 0; return { name: lang === 'es' ? 'Placa' : 'Plate', pages: [newPage({ graphic: gid ? { kind: 'tile', gid } : { kind: 'none' }, priority: 'below', plate: lang === 'es' ? 'Placa' : 'Plate' })] }; },
   },
-  blank: { label: l('Evento vacío', 'Blank event'), help: l('Para armarlo desde cero.', 'To build it from scratch.'), icon: 'square-dashed', make: (_, lang) => ({ name: lang === 'es' ? 'Evento' : 'Event', pages: [newPage()] }) },
+  blank: { label: l('Evento vacío', 'Blank event'), help: l('Un evento sin contenido.', 'An event with nothing in it.'), icon: 'square-dashed', make: (_, lang) => ({ name: lang === 'es' ? 'Evento' : 'Event', pages: [newPage()] }) },
 };
 
 /** Pone un evento de plantilla en una casilla. Devuelve su lugar en la lista y la ruta del comando por completar. */
