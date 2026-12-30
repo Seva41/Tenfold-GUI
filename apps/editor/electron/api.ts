@@ -1,4 +1,5 @@
 // Lo que la ventana del editor le puede pedir al proceso principal: el contrato que comparten `main`, `preload` y la interfaz.
+import type { PlayAnswer, PlayAsk, Reply } from '@tenfold-studio/agent';
 import type { ExportTarget, Files, ImportedMap, Lang } from '@tenfold-studio/core';
 import type { ExportDone, ExportProgress } from './export';
 import type { IconSet } from './icons';
@@ -10,6 +11,10 @@ export interface Recent { dir: string; name: string; at: number; exists: boolean
 /** Acciones del menú de la app que resuelve la interfaz. */
 export type MenuCommand = 'new' | 'open' | 'example' | 'save' | 'undo' | 'redo' | 'play' | 'export' | 'search' | 'settings' | 'close-project' | 'save-and-close';
 export type Template = 'starter' | 'village';
+
+/** La conexión con agentes del proyecto abierto. `command`: el programa con que un agente se conecta; `url`: la dirección directa. */
+export interface AgentStatus { on: boolean; plugins: boolean; last: { tool: string; at: number } | null; error: string; command: string[] | null; url: string }
+export interface AgentAsk { id: number; tool: string; args: Record<string, unknown>; client: string }
 
 export interface EditorApi {
   platform: string;
@@ -63,6 +68,20 @@ export interface EditorApi {
   quit(saved: boolean): Promise<void>;
   /** Pregunta en GitHub si hay una versión nueva del editor y muestra la respuesta. Solo cuando alguien lo pide. */
   checkUpdates(): Promise<void>;
+  agent(): Promise<AgentStatus>;
+  /** Enciende o apaga la conexión de este proyecto, o el permiso de escribir plugins. */
+  setAgent(v: { on?: boolean; plugins?: boolean }): Promise<AgentStatus>;
+  newAgentKey(): Promise<AgentStatus>;
+  /** Copia al portapapeles lo que se pega en la configuración del agente: el programa, o la dirección con su clave. */
+  copyAgent(how: 'command' | 'http'): Promise<void>;
+  /** La respuesta a un pedido que llegó por `onAgentAsk`. */
+  agentReply(id: number, r: Reply): Promise<void>;
+  /** Juega en la ventana de los agentes. `bundle`: lo que se juega, al empezar. */
+  agentPlay(ask: PlayAsk, bundle: string | null): Promise<PlayAnswer>;
+  /** Las guías del motor y del editor. */
+  guides(): Promise<Record<string, string>>;
+  onAgent(fn: (s: AgentStatus) => void): () => void;
+  onAgentAsk(fn: (a: AgentAsk) => void): () => void;
   onCommand(fn: (c: MenuCommand) => void): () => void;
   /** Alguien cambió la carpeta por fuera: archivos del proyecto que cambiaron y la lista de `assets/`. */
   onOutside(fn: (e: { files: string[]; assets: string[] }) => void): () => void;

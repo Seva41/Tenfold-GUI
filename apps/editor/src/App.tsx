@@ -2,6 +2,7 @@
 import { l, type DocName, type L, type Problem } from '@tenfold-studio/core';
 import { ChevronDown, ChevronUp, Package, Play, Redo2, Save, Search, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { connectAgent, useAgent } from './lib/agent';
 import { api } from './lib/api';
 import { S, SECTIONS } from './lib/strings';
 import { closeProject, connect, discardRecovery, go, isDirty, openProject, play, recover, redo, reload, save, undo, useStore, type SectionId } from './lib/store';
@@ -26,6 +27,7 @@ import { Palette } from './ui/Palette';
 
 const T = {
   problems: (e: number, w: number) => l([e && `${e} ${e === 1 ? 'error' : 'errores'}`, w && `${w} ${w === 1 ? 'aviso' : 'avisos'}`].filter(Boolean).join(', ') || 'Sin problemas', [e && `${e} ${e === 1 ? 'error' : 'errors'}`, w && `${w} ${w === 1 ? 'warning' : 'warnings'}`].filter(Boolean).join(', ') || 'No problems'),
+  agentReady: l('Agentes: esperando', 'Agents: waiting'), agentLast: (tool: string, at: string) => l(`Agente: ${tool}, ${at}`, `Agent: ${tool}, ${at}`), agentOff: l('Desconectar', 'Disconnect'), agentSettings: l('Ajustes de los agentes', 'Agent settings'),
   none: l('No se encontraron problemas.', 'No problems found.'), error: l('Error', 'Error'), warn: l('Aviso', 'Warning'), playing: l('Al jugar', 'While playing'),
   recovery: (d: string) => l(`Hay cambios sin guardar del ${d}.`, `There are unsaved changes from ${d}.`), recover: l('Recuperar', 'Restore'), discard: l('Descartar', 'Discard'),
   outside: (n: number) => l(n === 1 ? 'Un archivo del proyecto cambió fuera del editor.' : `${n} archivos del proyecto cambiaron fuera del editor.`, n === 1 ? 'A project file changed outside the editor.' : `${n} project files changed outside the editor.`), theirs: l('Cargar los cambios', 'Load the changes'), mine: l('Mantener mi versión', 'Keep my version'),
@@ -99,6 +101,18 @@ function Banners() {
   );
 }
 
+/** Mientras la conexión con agentes está encendida: qué fue lo último que hizo uno, y cómo cortarla. */
+function AgentLight() {
+  const t = useT(), lang = useStore(s => s.lang), on = useAgent(s => s.on), last = useAgent(s => s.last), hour = new Intl.DateTimeFormat(lang, { timeStyle: 'short' });
+  if (!on) return null;
+  return (
+    <span className="agent-light">
+      <button type="button" className="quiet" title={t(T.agentSettings)} onClick={() => { go('settings', { tab: 'editor' }); }}><span className="state" data-level={last ? 'good' : undefined} />{t(last ? T.agentLast(last.tool, hour.format(last.at)) : T.agentReady)}</button>
+      <button type="button" className="quiet" onClick={() => { void api.setAgent({ on: false }); }}>{t(T.agentOff)}</button>
+    </span>
+  );
+}
+
 function Footer() {
   const t = useT(), lang = useStore(s => s.lang), open = useStore(s => s.problemsOpen), baking = useStore(s => s.baking), savedAt = useStore(s => s.savedAt), dirty = useStore(isDirty);
   const errors = useStore(s => s.problems.filter(x => x.level === 'error').length + s.playErrors.length), warns = useStore(s => s.problems.filter(x => x.level === 'warn').length), hour = new Intl.DateTimeFormat(lang, { timeStyle: 'short' });
@@ -106,6 +120,7 @@ function Footer() {
     <>
       <footer>
         <button type="button" className="quiet" aria-expanded={open} aria-controls="problems" onClick={() => { useStore.setState({ problemsOpen: !open }); }}>{open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}<span className="state" data-level={errors ? 'bad' : warns ? 'warn' : 'good'} />{t(T.problems(errors, warns))}</button>
+        <AgentLight />
         <span className="muted">{baking ? t(S.baking) : dirty ? t(S.unsaved) : savedAt ? `${t(S.saved)} ${hour.format(savedAt)}` : ''}</span>
       </footer>
       {open && <Problems />}
@@ -149,6 +164,7 @@ function Studio() {
 export function App() {
   const open = useStore(s => !!s.project), lang = useStore(s => s.lang), creating = useStore(s => s.creating), notices = useStore(s => s.notices);
   useEffect(connect, []);
+  useEffect(connectAgent, []);
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dataset.os = MAC ? 'mac' : 'win'; }, [lang]);
   return <>{open ? <Studio /> : <><div className="drag" /><Welcome /></>}{creating && <NewProject key={creating} template={creating} />}<div className="notices" aria-live="polite">{notices.map(n => <p key={n.id} data-tone={n.tone}>{n.text[lang]}</p>)}</div></>;
 }

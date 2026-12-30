@@ -124,6 +124,7 @@ export async function tryBattle(t: Trial) {
     s.save = Save.fresh(project);
     s.save.map = project.maps[t.map] ? t.map : s.save.map;
     setTrial(s.save, project, t);
+    if (s.bundle.setup) s.save.setUp(s.bundle.setup);
     const troops = t.troops.filter(id => project.data.troops[id]?.members.length);
     if (!troops.length || !s.save.party.length) { console.error('La prueba necesita un grupo con enemigos y alguien en el equipo'); return; }
     const r = troops.length > 1 ? (await gauntlet({ troops }) ? 'win' : 'lose') : await show(troops[0], build(troops[0], true), true);

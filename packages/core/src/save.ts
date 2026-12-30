@@ -1,5 +1,6 @@
 // La partida: interruptores, objetos, dinero y equipo vienen del motor (RpgState); aquí, dónde está el jugador, los nombres
 // elegidos, el bestiario, lo recorrido del mapa mundi y el tiempo de juego.
+import type { Setup } from './bundle';
 import type { Project } from './project';
 import { buildProgression } from './runtime';
 import type { FoeLog } from 'tenfold-engine/battle/bestiary';
@@ -57,6 +58,18 @@ export class Save extends RpgState {
     p.gold = s.gold;
     for (const [id, n] of Object.entries(s.items)) if (n > 0 && own(project.data.items, id)) p.addItem(id, n);
     return p;
+  }
+
+  /** Adelanta una partida nueva para probar algo que pasa más tarde. */
+  setUp(s: Setup) {
+    const { actors, items } = this.project.data;
+    for (const id of s.join ?? []) if (own(actors, id)) this.join(id);
+    if (s.level !== undefined) for (const id of this.everyone) this.actors[id] = { ...this.actor(id), level: Math.max(1, Math.min(this.progression.maxLevel, Math.round(s.level))) };
+    if (s.gold !== undefined) this.gold = Math.max(0, Math.round(s.gold));
+    for (const [id, n] of Object.entries(s.items ?? {})) if (own(items, id) && n > 0) this.addItem(id, Math.round(n));
+    Object.assign(this.flags, s.flags);
+    Object.assign(this.vars, s.vars);
+    this.healAll();
   }
 
   toJSON() {

@@ -1,5 +1,5 @@
 // Combate: habilidades, enemigos, grupos, estados, elementos, reglas, la pantalla y el simulador.
-import { BATTLE_FIELDS, enemyAt, l, learnersOf, MAX_FOES, partySpots, RULE_FIELDS, skillCurve, STAT_LABELS, standing, troopSpots, type L } from '@tenfold-studio/core';
+import { defaultTrial, levelFor, BATTLE_FIELDS, enemyAt, l, learnersOf, MAX_FOES, partySpots, RULE_FIELDS, skillCurve, STAT_LABELS, standing, troopSpots, type L } from '@tenfold-studio/core';
 import type { Stats } from 'tenfold-engine/battle/types';
 import { ChartColumn, RotateCcw, Swords } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -7,7 +7,7 @@ import { change, playTrial, useStore } from '../lib/store';
 import { SECTION_TABS } from '../lib/strings';
 import { nameOf } from '../lib/values';
 import { reveal, setWork } from '../lib/work';
-import { defaultTrial, fightEnemy, levelFor } from '../lib/trial';
+import { fightEnemy } from '../lib/trial';
 import { ArtImage } from '../ui/Art';
 import { BattleStage } from '../ui/BattleStage';
 import { useProject, useT } from '../ui/bits';

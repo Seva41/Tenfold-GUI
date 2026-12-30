@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld('editor', {
   recents: ask('recents'), forgetRecent: ask('forgetRecent'), play: ask('play'), preview: ask('preview'), writeSong: ask('writeSong'),
   pluginFiles: ask('pluginFiles'), createPlugin: ask('createPlugin'), importPlugin: ask('importPlugin'), writePlugin: ask('writePlugin'), checkPlugin: ask('checkPlugin'), removePlugin: ask('removePlugin'), revealPlugin: ask('revealPlugin'),
   importFiles: ask('importFiles'), importTiled: ask('importTiled'), exportGame: ask('exportGame'), cancelExport: ask('cancelExport'), revealExport: ask('revealExport'), tryWeb: ask('tryWeb'), reveal: ask('reveal'), status: ask('status'), quit: ask('quit'), checkUpdates: ask('checkUpdates'),
+  agent: ask('agent'), setAgent: ask('setAgent'), newAgentKey: ask('newAgentKey'), copyAgent: ask('copyAgent'), agentReply: ask('agentReply'), agentPlay: ask('agentPlay'), guides: ask('guides'), onAgent: on('agent-status'), onAgentAsk: on('agent-ask'),
   onCommand: on('command'), onOutside: on('outside'), onPlayError: on('play-error'), onExport: on('export'),
 } as unknown as EditorApi);

@@ -26,6 +26,7 @@ npm run check          # types and unit tests
 npm run build          # needed before the next three
 npm run check:player   # plays the example village in headless Chromium
 npm run check:editor   # builds and plays a game in the app
+npm run check:agent    # does the same as an AI agent would
 npm run check:export   # exports the village and plays the result
 ```
 

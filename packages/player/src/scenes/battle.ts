@@ -18,6 +18,8 @@ type Who = Pick<Combatant, 'id' | 'side'>;
 
 export class Fight extends TurnBattleScene {
   private config: BattleSceneConfig | null = null;
+  /** Espera una orden del jugador. */
+  waiting = false;
   constructor() { super('battle'); }
   private get data1() { return session().project.data; }
 
@@ -82,6 +84,10 @@ export class Fight extends TurnBattleScene {
   }
   protected override iconFrame(name: string) { const f = frameOf(this, this.data1.graphics.icons[name]); return f && { key: f.key, frame: f.frame }; }
   protected override elementName(el: string) { return this.data1.elements[el]?.name ?? super.elementName(el); }
+
+  /** Los que pelean, para contar cómo va (`agent.ts`). */
+  get fighters() { return this.battle; }
+  protected override async key() { this.waiting = true; try { return await super.key(); } finally { this.waiting = false; } }
 
   protected override sfx(id: BattleSound) { session().se(id); }
   protected override victoryMusic() { if (!session().cue('victory')) session().se('victory'); }

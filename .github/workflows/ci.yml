@@ -75,6 +75,8 @@ jobs:
             echo "--- $scenario"
             xvfb-run -a -s "-screen 0 1440x900x24" npx tsx tools/check-editor.ts "editor-shots-$scenario" "$scenario" || ok=1
           done
+          echo "--- agent"
+          xvfb-run -a -s "-screen 0 1440x900x24" npx tsx tools/check-agent.ts editor-shots-agent || ok=1
           exit $ok
       - name: Keep the screenshots
         if: failure()

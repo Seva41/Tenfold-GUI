@@ -24,6 +24,10 @@ export class MapView extends GridMapScene<X, 'debug'> {
   private intro = '';
   constructor() { super('map'); }
 
+  /** El jugador puede caminar. */
+  get free() { return !!this.world && this.ready && !this.busy && !this.player.moving; }
+  /** Los eventos que hay ahora y dónde están, contando a los que se movieron. */
+  get standing() { return (this.world?.events ?? []).filter(e => e.page).map(e => ({ id: e.ev.id, name: e.ev.name, x: e.body.x, y: e.body.y })); }
   /** El mapa ya está dibujado. */
   get shown() { return !!this.world; }
   private get doc() { return session().project.maps[this.mapId]; }

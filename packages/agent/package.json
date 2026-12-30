@@ -1,0 +1,13 @@
+{
+  "name": "@tenfold-studio/agent",
+  "version": "0.2.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@tenfold-studio/core": "*",
+    "immer": "^11.2.26"
+  }
+}

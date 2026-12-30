@@ -3,11 +3,11 @@
 import Phaser from 'phaser';
 import { UiScene } from 'tenfold-engine/scenes/ui';
 import { resolveTheme } from 'tenfold-engine/ui/theme';
-import { UiKit, type UiKitOptions } from 'tenfold-engine/ui/kit';
+import type { UiKit, UiKitOptions } from 'tenfold-engine/ui/kit';
 import { ZoneBanner } from 'tenfold-engine/ui/zone';
-import { MenuInput } from 'tenfold-engine/ui/keys';
 import { menuKeys } from '../keys';
 import { session } from '../session';
+import { WatchedInput, WatchedKit } from '../watch';
 
 const kitOptions = (): UiKitOptions => ({ theme: resolveTheme(session().project.data.interface.theme, { sound: id => { session().se(id); } }), hero: () => session().save.heroName });
 
@@ -15,7 +15,7 @@ export class Ui extends UiScene {
   zone!: ZoneBanner;
   constructor() { super('ui'); }
   override create() {
-    this.kit = new UiKit(this, { ...kitOptions(), input: new MenuInput(this, menuKeys()) });
+    this.kit = new WatchedKit(this, { ...kitOptions(), input: new WatchedInput(this, menuKeys()) });
     this.zone = new ZoneBanner(this.kit);
     this.scene.launch('panels');
   }
@@ -41,7 +41,7 @@ export class Panels extends Phaser.Scene {
     this.zoom = zoom;
     this.cameras.main.setZoom(zoom);
     let kit = this.kits.get(zoom);
-    if (!kit) { kit = new UiKit(this, { ...kitOptions(), input: base.input, width: Math.ceil(this.scale.width / zoom), height: Math.ceil(this.scale.height / zoom) }); this.kits.set(zoom, kit); }
+    if (!kit) { kit = new WatchedKit(this, { ...kitOptions(), input: base.input, width: Math.ceil(this.scale.width / zoom), height: Math.ceil(this.scale.height / zoom) }); this.kits.set(zoom, kit); }
     return kit;
   }
 }

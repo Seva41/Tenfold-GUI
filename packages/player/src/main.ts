@@ -8,6 +8,7 @@ import 'tenfold-engine/input/pointer';
 import { installFrameLimiter } from 'tenfold-engine/render/framerate';
 import { toggleFps } from 'tenfold-engine/render/fps';
 import { confirmQuit, onCloseRequest, quitGame } from 'tenfold-engine/platform/desktop';
+import { act, situation } from './agent';
 import { cutaway, fight, map, ui } from './flow';
 import { extended, loadPlugins, pluginScenes, pluginsReady } from './plugins';
 import { fail } from './problem';
@@ -61,7 +62,7 @@ async function start() {
   (window as unknown as { tenfold: unknown }).tenfold = {
     session, save: () => session().save, map, ui, battling: () => game.scene.isActive('battle'), cutaway: () => (game.scene.getScene('cutaway') as Cinematics).second,
     fight: async (troop: string) => { const m = map(); if (m) m.busy = true; try { return await fight(troop, true, true); } finally { if (m) m.busy = false; } },
-    playCutaway: cutaway,
+    playCutaway: cutaway, state: situation, act,
   };
 }
 

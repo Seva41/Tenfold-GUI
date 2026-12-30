@@ -22,10 +22,10 @@ export default {
   files: ['dist/**', '!dist/licenses.txt', '!node_modules/@esbuild/**', '!**/*.{map,d.ts,md}', `!**/extract-zip/index.${process.platform === 'darwin' ? '{linux,win32}' : '{linux,darwin}'}*`],
   extraResources: [
     { from: '../../packages/player/dist', to: 'player' }, { from: '../../templates', to: 'templates' }, { from: '../../node_modules/tenfold-engine/desktop', to: 'desktop' },
-    { from: 'dist/licenses.txt', to: 'licenses.txt' }, { from: 'build/bin/${os}-${arch}', to: 'esbuild' },
+    { from: 'dist/licenses.txt', to: 'licenses.txt' }, { from: '../../docs', to: 'guides/studio', filter: ['*.md'] }, { from: '../../node_modules/tenfold-engine/docs', to: 'guides/engine', filter: ['*.md'] }, { from: 'build/bin/${os}-${arch}', to: 'esbuild' },
   ],
-  // El proceso que exporta trabaja con otros `.asar`: él y sus módulos van en archivos de verdad.
-  asarUnpack: ['node_modules/**', 'dist/export-worker.cjs'],
+  // El proceso que exporta trabaja con otros `.asar`: él y sus módulos van en archivos de verdad. A la conexión con agentes la corre el Node de cada quien, que no abre un `.asar`.
+  asarUnpack: ['node_modules/**', 'dist/export-worker.cjs', 'dist/agent.cjs'],
   electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, onlyLoadAppFromAsar: true, enableEmbeddedAsarIntegrityValidation: true, grantFileProtocolExtraPrivileges: false, resetAdHocDarwinSignature: !signed },
   artifactName: 'Tenfold-Studio-${version}-${os}-${arch}.${ext}',
   mac: {

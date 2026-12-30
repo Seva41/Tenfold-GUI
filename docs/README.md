@@ -8,6 +8,7 @@
 | [Characters, items and battles](battles-and-data.md) | The database, formulas, troops, and testing and balancing battles. |
 | [Interface, sound and cinematics](interface-sound-cinematics.md) | Looks, menus, title, texts, music, the composer, cinematics and keys. |
 | [Plugins](plugins.md) | Adding commands and scenes in TypeScript. |
+| [AI agents](agents.md) | Connecting Claude Code, Codex, Cursor and others to your project, and what they can do. |
 | [Exporting a game](exporting.md) | Web, Windows and macOS, itch.io, saved games and the warning for unsigned apps. |
 
 **Technical reference**

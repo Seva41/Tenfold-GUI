@@ -3,6 +3,7 @@ dist/
 release/
 shots/
 .DS_Store
+agent-shots/
 player-shots/
 editor-shots/
 editor-shots-*/

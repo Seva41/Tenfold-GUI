@@ -1,6 +1,6 @@
 {
   "name": "tenfold-studio",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "description": "Visual editor for Tenfold Engine games, for macOS and Windows",
@@ -19,6 +19,7 @@
     "build:player": "vite build packages/player",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check:agent": "tsx tools/check-agent.ts",
     "check:editor": "tsx tools/check-editor.ts",
     "check:player": "tsx tools/check-player.ts",
     "check:export": "tsx tools/check-export.ts",
@@ -27,6 +28,7 @@
     "start": "npm start -w @tenfold-studio/editor"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",

@@ -104,13 +104,13 @@ export class ProjectFolder {
   }
 }
 
-/** Escribe en un archivo al lado y lo cambia de nombre: un corte de luz deja el anterior o el nuevo, nunca uno a medias. */
-export function writeAtomic(file: string, text: string | Uint8Array) {
+/** Escribe en un archivo al lado y lo cambia de nombre: un corte de luz deja el anterior o el nuevo, nunca uno a medias. `mode`: quién lo puede leer. */
+export function writeAtomic(file: string, text: string | Uint8Array, mode = 0o666) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // `wx`: si ya hay algo con ese nombre (un enlace puesto ahí a propósito, por ejemplo), falla en vez de seguirlo.
   const tmp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
   try {
-    const fd = fs.openSync(tmp, 'wx');
+    const fd = fs.openSync(tmp, 'wx', mode);
     // Al disco antes del cambio de nombre: si no, tras un corte de luz puede quedar el nombre nuevo con el archivo vacío.
     try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
     fs.renameSync(tmp, file);

@@ -1,21 +1,26 @@
 // El proceso principal: la ventana del editor, la del juego, los menús y el disco. La interfaz no toca archivos: los pide por
 // los canales de `api.ts`, y solo de la carpeta abierta.
 import './esbuild-path';
+import type { PlayAsk, Reply } from '@tenfold-studio/agent';
 import { activePlugins, emptyProject, EXPORT_TARGETS, laterVersion, MANIFEST_FILE, PLUGIN_ID, type Project, parse, serialize, slug, starterProject, TiledError, type Files } from '@tenfold-studio/core';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, screen, session, shell, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, protocol, screen, session, shell, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AgentLink } from './agent';
+import { readGuides } from './agent-files';
+import { AgentGame, type Loaded } from './agent-play';
 import type { EditorApi, MenuCommand, Opened, Recent } from './api';
 import type { ExportDone } from './export';
 import { cancelExport, exporting, serveWeb, startExport, stopWeb } from './exporter';
+import { fence, gameWindow } from './game-window';
 import { ICON_SIZES, type IconSet } from './icons';
 import { AUDIO, IMAGES, importFiles, importTiledFiles } from './imports';
 import { compilePlugin, createPlugin, importPlugin, pluginFiles, words, writePlugin, writeTypes } from './plugins';
 import { createFolder, ProjectFolder, readJson, writeAtomic } from './project-fs';
 import { Recovery } from './recovery';
 import { skipped } from './walk-files';
-import { EDITOR, editorHandler, GAME, gameHandler, previewHandler } from './protocol';
+import { EDITOR, editorHandler, GAME, previewHandler } from './protocol';
 
 const DEV = app.isPackaged ? undefined : process.env.TENFOLD_DEV_URL;
 /** Las pruebas responden solas los cuadros del sistema; con la app instalada hay que pedirlo a propósito. */
@@ -33,9 +38,9 @@ protocol.registerSchemesAsPrivileged([EDITOR, GAME].map(scheme => ({ scheme, pri
 
 const es = () => state.lang === 'es', t = (a: string, b: string) => (es() ? a : b);
 const state = { lang: (app.getLocale?.() ?? '').startsWith('es') ? 'es' as const : 'en' as const, name: null as string | null, dirty: false } as { lang: 'es' | 'en'; name: string | null; dirty: boolean };
-let win: BrowserWindow | null = null, game: BrowserWindow | null = null, folder: ProjectFolder | null = null, recovery: Recovery | null = null, watcher: fs.FSWatcher | null = null, bundle = '{}';
-/** El código ya compilado de los plugins que se están jugando, y el paquete de cada vista previa. */
-let plugins = new Map<string, string>();
+let win: BrowserWindow | null = null, game: BrowserWindow | null = null, folder: ProjectFolder | null = null, recovery: Recovery | null = null, watcher: fs.FSWatcher | null = null;
+/** Lo que se está jugando, y el paquete de cada vista previa. */
+let playing: Pick<Loaded, 'bundle' | 'plugins'> = { bundle: '{}', plugins: new Map() };
 const previews = new Map<string, string>();
 
 // ---------- Recientes y recuperación ----------
@@ -51,7 +56,7 @@ const hash = (s: string) => crypto.createHash('sha256').update(s).digest('hex').
 
 let exported: ExportDone | null = null;
 /** Volver a leer el mismo proyecto no corta una exportación: ya tiene todo lo que necesita. */
-function closeFolder(same = false) { if (!same) { cancelExport(); stopWeb(); exported = null; } watcher?.close(); watcher = null; folder = null; recovery = null; previews.clear(); plugins.clear(); game?.destroy(); }
+function closeFolder(same = false) { if (!same) { cancelExport(); stopWeb(); exported = null; } watcher?.close(); watcher = null; folder = null; recovery = null; previews.clear(); playing = { bundle: '{}', plugins: new Map() }; game?.destroy(); if (!same) { agentGame.close(); link.closed(); } }
 
 function openFolder(dir: string): Opened {
   const next = new ProjectFolder(dir), files = next.read();
@@ -64,6 +69,7 @@ function openFolder(dir: string): Opened {
   folder = next;
   recovery = new Recovery(data('recovery'), next.root);
   watch(next);
+  link.opened(next.root);
   setRecents([{ dir: next.root, name, at: Date.now() }, ...recents().filter(r => r.dir !== next.root)]);
   return { dir: next.root, files, assets: next.assets(), recovery: recovery.pending() };
 }
@@ -108,14 +114,6 @@ function create(o: Parameters<EditorApi['create']>[0], parent: string): Opened {
 
 // ---------- Ventanas ----------
 
-/** Una página no abre ventanas ni se va a otra dirección. `links`: sus enlaces se abren en el navegador; el juego, que puede ser de otra persona, no lo abre nunca. */
-function fence(web: WebContents, origin: string, links = false) {
-  web.setWindowOpenHandler(({ url }) => { if (links && /^https:\/\//.test(url)) void shell.openExternal(url); return { action: 'deny' }; });
-  const stay = (e: { preventDefault(): void }, url: string) => { if (!url.startsWith(origin)) e.preventDefault(); };
-  web.on('will-navigate', stay); web.on('will-redirect', stay);
-  web.on('will-attach-webview', e => { e.preventDefault(); });
-}
-
 const GROUND = () => (nativeTheme.shouldUseDarkColors ? '#17191c' : '#eef1f4');
 function openEditor() {
   const area = screen.getPrimaryDisplay().workAreaSize;
@@ -126,7 +124,7 @@ function openEditor() {
   });
   fence(win.webContents, `${EDITOR}://app/`, true);
   // Si la interfaz se cae o se vuelve a cargar, el proyecto deja de estar abierto; la copia de lo que no se guardó queda.
-  const lost = () => { if (!folder) return; closeFolder(); Object.assign(state, { name: null, dirty: false }); buildMenu(); };
+  const lost = () => { link.drop('The editor was reloaded'); if (!folder) return; closeFolder(); Object.assign(state, { name: null, dirty: false }); buildMenu(); };
   win.webContents.on('did-navigate', lost);
   win.webContents.on('render-process-gone', (_, d) => {
     if (d.reason === 'clean-exit' || !win) return;
@@ -156,25 +154,22 @@ async function askClose() {
   if (r.response === 2) quitting = false;
 }
 
-function openGame() {
+/** Un paquete listo para jugarse: con sus plugins compilados. */
+async function loadGame(f: ProjectFolder, b: string): Promise<Loaded> {
+  const { project } = JSON.parse(b) as { project: Project }, on = activePlugins(project).filter(m => PLUGIN_ID.test(m.id));
+  if (on.length) writeTypes(f);
+  const made = await Promise.all(on.map(async m => [m, await compilePlugin(f, m)] as const));
+  return { bundle: b, plugins: new Map(made.filter(([, c]) => c.code).map(([m, c]) => [m.id, c.code])), errors: made.flatMap(([, c]) => c.errors), screen: project.manifest.screen, title: project.manifest.name };
+}
+
+function openGame({ screen: size }: Loaded) {
   if (!folder) return;
-  const { width, height } = (JSON.parse(bundle) as { project: { manifest: { screen: { width: number; height: number } } } }).project.manifest.screen;
-  // Cada proyecto juega en su propia sesión: sus partidas guardadas no se mezclan con las de otro.
-  const partition = `persist:game-${hash(folder.root)}`, ses = session.fromPartition(partition);
-  if (!ses.protocol.isProtocolHandled(GAME)) {
-    ses.protocol.handle(GAME, gameHandler({ player: PLAYER, folder: () => folder, bundle: () => bundle, plugin: id => plugins.get(id) }));
-    ses.setPermissionRequestHandler((_, permission, done) => { done(permission === 'fullscreen'); });
-    ses.setPermissionCheckHandler((_, permission) => permission === 'fullscreen');
-    ses.on('will-download', e => { e.preventDefault(); });
-  }
   if (game) { void game.loadURL(`${GAME}://play/`); game.focus(); return; }
-  const area = screen.getPrimaryDisplay().workAreaSize, fit = Math.min(1, (area.width - 80) / width, (area.height - 80) / height);
-  const w = game = new BrowserWindow({
-    width: Math.round(width * fit), height: Math.round(height * fit), useContentSize: true, title: state.name ?? 'Tenfold Studio', backgroundColor: '#000000', autoHideMenuBar: true,
-    webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false },
+  const w = game = gameWindow({
+    // Cada proyecto juega en su propia sesión: sus partidas guardadas no se mezclan con las de otro.
+    partition: `persist:game-${hash(folder.root)}`, screen: size, title: state.name ?? 'Tenfold Studio', onError: m => { win?.webContents.send('play-error', m); },
+    serve: { player: PLAYER, folder: () => folder, bundle: () => playing.bundle, plugin: id => playing.plugins.get(id) },
   });
-  fence(w.webContents, `${GAME}://play/`);
-  w.webContents.on('console-message', d => { if (d.level === 'error') win?.webContents.send('play-error', String(d.message).slice(0, 500)); });
   w.on('closed', () => { if (game === w) game = null; });
   void w.loadURL(`${GAME}://play/`);
 }
@@ -226,6 +221,16 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
 }
 
+// ---------- Agentes ----------
+
+const GUIDES = { studio: resource('guides/studio', '../../../docs'), engine: resource('guides/engine', '../../../node_modules/tenfold-engine/docs') };
+const agentGame = new AgentGame({ player: PLAYER, folder: () => folder });
+const link = new AgentLink({
+  data: app.getPath('userData'), version: app.isPackaged ? app.getVersion() : __VERSION__, script: app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked/dist/agent.cjs') : path.join(here, 'agent.cjs'),
+  send: a => { if (!win || win.webContents.isCrashed()) return false; win.webContents.send('agent-ask', a); return true; },
+  changed: s => { win?.webContents.send('agent-status', s); }, stopped: () => { agentGame.close(); },
+});
+
 // ---------- Canales ----------
 
 /** Solo responde a la ventana del editor: el juego no tiene preload, y aunque lo tuviera, aquí no entra. */
@@ -253,15 +258,19 @@ function channels() {
   handle('recents', listRecents);
   handle('forgetRecent', (dir: string) => { setRecents(recents().filter(r => r.dir !== dir)); return listRecents(); });
   handle('play', async (b: string) => {
-    const f = need(), { project } = JSON.parse(String(b)) as { project: Project }, on = activePlugins(project).filter(m => PLUGIN_ID.test(m.id));
-    if (on.length) writeTypes(f);
-    const made = await Promise.all(on.map(async m => [m, await compilePlugin(f, m)] as const));
+    const f = need(), made = await loadGame(f, String(b));
     if (folder !== f) return [];
-    bundle = String(b);
-    plugins = new Map(made.filter(([, c]) => c.code).map(([m, c]) => [m.id, c.code]));
-    openGame();
-    return made.flatMap(([, c]) => c.errors);
+    playing = made;
+    openGame(made);
+    return made.errors;
   });
+  handle('agent', () => link.status());
+  handle('setAgent', (v: Parameters<EditorApi['setAgent']>[0]) => { need(); return link.set({ ...(typeof v.on === 'boolean' ? { on: v.on } : {}), ...(typeof v.plugins === 'boolean' ? { plugins: v.plugins } : {}) }); });
+  handle('newAgentKey', () => link.renew());
+  handle('copyAgent', (how: 'command' | 'http') => { need(); clipboard.writeText(link.config(how === 'http' ? 'http' : 'command')); });
+  handle('agentReply', (id: number, r: Reply) => { link.answer(id, r); });
+  handle('agentPlay', (ask: PlayAsk, b: string | null) => { const f = need(); return agentGame.ask(ask, b === null ? undefined : () => loadGame(f, String(b))); });
+  handle('guides', () => readGuides(GUIDES));
   handle('preview', (slot: string, b: string | null) => { if (!/^[a-z0-9-]{1,40}$/.test(slot)) throw new Error('Marco no válido'); if (b === null) { previews.delete(slot); return; } need(); previews.set(slot, String(b)); });
   handle('writeSong', (name: string, bytes: Uint8Array, own: string | null) => { const f = need(); return { path: f.writeSong(String(name), new Uint8Array(bytes), typeof own === 'string' ? own : null), assets: f.assets() }; });
   words.t = t;
@@ -335,5 +344,6 @@ else {
     app.on('activate', () => { if (!win) openEditor(); });
   });
   app.on('before-quit', () => { quitting = true; });
+  app.on('will-quit', () => { link.leave(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

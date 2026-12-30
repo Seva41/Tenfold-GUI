@@ -91,6 +91,8 @@ come first and the rest are under *Advanced*. Previews run on the engine, so the
 - A problems panel lists broken references and takes you to each one. A story test plays through the game automatically and
   reports the maps and events it couldn't reach.
 - Each project is a folder of readable JSON files, which makes it easy to use with git.
+- [AI agents](docs/agents.md) such as Claude Code, Codex or Cursor can connect to your project to edit it, simulate battles
+  and play it. It's off until you turn it on.
 - [Plugins](docs/plugins.md) in TypeScript can add commands, menu entries and scenes.
 - Games can be [exported](docs/exporting.md) to web (including itch.io), Windows and macOS.
 
@@ -140,6 +142,7 @@ editor.
 | --- | --- |
 | `packages/core` | The project format, field descriptors, formulas, validation and references. No DOM, no Phaser. |
 | `packages/player` | The player that runs a project on the engine's scenes. |
+| `packages/agent` | The tools an AI agent uses to work on a project. |
 | `apps/editor` | The Electron app: main process and interface. |
 | `templates/village` | The example village. |
 
@@ -160,6 +163,7 @@ npm run dev            # the app, with hot reload for the interface
 npm run check          # types and unit tests
 npm run check:player   # plays the example village in Chromium
 npm run check:editor   # drives the real app: builds a game, edits, plays, undoes
+npm run check:agent    # connects a real agent to the app: edits, simulates, plays
 npm run check:export   # exports the village and plays the result
 ```
 

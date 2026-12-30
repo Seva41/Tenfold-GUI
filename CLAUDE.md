@@ -51,6 +51,12 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
 - Plugins: viven en el disco y se escriben al momento (`electron/plugins.ts`); el proyecto guarda cuáles están encendidos y sus
   ajustes. Se compilan con esbuild sin correrlos, y solo pueden importar lo suyo, Phaser y el motor. Su API está en
   `packages/player/src/plugin-api.d.ts`: un cambio ahí puede romper plugins ajenos.
+- Agentes (`docs/agents.md`): las herramientas están una sola vez en `packages/agent`, sobre `AgentHost`; los dos hosts son
+  `src/lib/agent.ts` (editor abierto) y `electron/agent-folder.ts` (carpeta). Lo que lee un agente va solo en inglés, corto y con tope
+  (`tests/agent.test.ts`): el detalle va en `schema` y `docs`, no en las descripciones de `defs.ts`. `server.ts` no se importa desde la
+  interfaz: el SDK arma código al vuelo y la CSP lo bloquea. Un cambio entra por `applyOps`, que lo prueba en una copia y rechaza
+  lo que deje errores nuevos (`validate` y `core/fieldcheck.ts`). Ninguna herramienta evalúa código ni sale de la carpeta. A la
+  ventana de juego de un agente solo se le piden `state` y `act` (`packages/player/src/agent.ts`).
 - Un ícono nuevo de un descriptor se agrega en `ui/icons.ts` (`tests/icons.test.ts` avisa si falta).
 - Exportar: `electron/export.ts` arma el juego en un proceso aparte (`export-worker.ts`, que `exporter.ts` lanza y corta) con
   `@electron/packager` y la plantilla de escritorio del motor. Ese proceso y sus módulos van fuera del `.asar` (`asarUnpack`), porque
@@ -77,5 +83,5 @@ imágenes salen de la app con `npx tsx tools/readme-shots.ts`: rehacerlas cuando
   llama `Tenfold` a propósito (`electron/main.ts`): si siguiera al nombre de la app se perderían los recientes y la recuperación.
 - `templates/village` se genera: `npx tsx tools/make-templates.ts`. No editarla a mano.
 - Verificar: `npm run check`; después de tocar el reproductor, `npm run check:player`; después de tocar la app, `npm run build &&
-  npm run check:editor` (acepta un escenario: `npx tsx tools/check-editor.ts <carpeta> making`). Mirar las capturas.
+  npm run check:editor && npm run check:agent` (la del editor acepta un escenario: `npx tsx tools/check-editor.ts <carpeta> making`). Mirar las capturas.
 - Commits: agregar los archivos por nombre o carpeta, no con `git add -A`.

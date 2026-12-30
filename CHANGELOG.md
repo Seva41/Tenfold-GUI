@@ -3,6 +3,15 @@
 While Tenfold Studio is at 0.x, minor versions may change how something works. Projects made with an older version are updated
 when you open them.
 
+## 0.2.0
+
+**AI agents**
+
+- Claude Code, Codex, Cursor and other agents can connect to a project, with the editor open or closed. They read and change it,
+  simulate battles, walk the story, play it, take screenshots and save. See the [guide](docs/agents.md).
+- It's off until you turn it on in *Settings → Editor*. Each change is a step you can undo, and one that adds an error is rejected.
+  Writing plugins needs a separate permission.
+
 ## 0.1.1
 
 The first release with installers. It has everything in [0.1.0](https://github.com/Seva41/Tenfold-Studio/blob/main/CHANGELOG.md#010),

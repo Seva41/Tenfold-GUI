@@ -42,7 +42,7 @@ export function splashes(): Phaser.Scene[] {
 /** Empieza una partida nueva, o sigue la que ya está cargada. */
 function begin(scene: Phaser.Scene, fresh: boolean, at?: Partial<MapEntry>) {
   const s = session();
-  if (fresh) { s.save = Save.fresh(s.project); s.dirty.forget(); }
+  if (fresh) { s.save = Save.fresh(s.project); if (s.bundle.setup) s.save.setUp(s.bundle.setup); s.dirty.forget(); }
   if (at) Object.assign(s.save, at);
   const { map, x, y, dir } = s.save, intro = s.project.manifest.start.intro;
   scene.scene.start('map', { map, x, y, dir, ...(fresh && !at && intro ? { intro } : {}) } satisfies FirstEntry);
