@@ -575,7 +575,8 @@ async function finishing() {
 /** Lo que sale mal: se corta la luz dos veces, falla una pantalla, el proyecto viene dañado o un juego ajeno prueba suerte. */
 async function surviving() {
   const nav = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first().click(), named = (p: Page) => p.locator('[data-field="name"] input').first();
-  const copies = () => { const d = path.join(tmp, 'survive-data/recovery'); return fs.existsSync(d) ? fs.readdirSync(d).map(f => fs.readFileSync(path.join(d, f), 'utf8')) : []; };
+  // Solo las terminadas: si la app se cierra mientras una es todavía `.tmp` (`writeAtomic`), esa copia no existe.
+  const copies = () => { const d = path.join(tmp, 'survive-data/recovery'); return fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith('.json')).map(f => fs.readFileSync(path.join(d, f), 'utf8')) : []; };
   const has = async (p: Page, text: string) => { for (let i = 0; i < 100 * SLOW && !copies().some(c => c.includes(text)); i++) await p.waitForTimeout(100); return copies().some(c => c.includes(text)); };
   let { app, page, errors, pick } = await launch('survive');
   await create(page, 'Aguanta');
